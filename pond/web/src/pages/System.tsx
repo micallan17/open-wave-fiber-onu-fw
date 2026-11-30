@@ -21,7 +21,7 @@ export { ResourcesPage } from "./system/Resources";
 export { SoftwarePage } from "./system/Software";
 
 /** The pages of System, by the name each has in the menu and in its address. */
-export const SYSTEM_PAGES = ["resources", "software", "device", "about", "panel", "ssh", "https"] as const;
+export const SYSTEM_PAGES = ["resources", "software", "device", "panel", "ssh", "https", "about"] as const;
 export type SystemPage = (typeof SYSTEM_PAGES)[number];
 
 /* The tabs of the page of before, by the page that holds what each held. */

@@ -94,10 +94,10 @@ const SYSTEM: Section = {
     { to: "/system/resources", key: "nav.resources" },
     { to: "/system/software", key: "nav.software" },
     { to: "/system/device", key: "nav.device" },
-    { to: "/system/about", key: "nav.about" },
     { to: "/system/panel", key: "nav.panelAccess" },
     { to: "/system/ssh", key: "nav.ssh" },
     { to: "/system/https", key: "nav.https" },
+    { to: "/system/about", key: "nav.about" },
   ],
 };
 
