@@ -351,7 +351,7 @@ function MgmtCard() {
             ) : (
               <a
                 className="btn btn-sm btn-primary"
-                href={`${window.location.protocol}//${pending.address.split("/")[0]}:${window.location.port || 8080}/sfp`}
+                href={`${window.location.protocol}//${pending.address.split("/")[0]}${window.location.port ? `:${window.location.port}` : ""}/switch/sfp`}
                 target="_blank"
                 rel="noreferrer"
               >

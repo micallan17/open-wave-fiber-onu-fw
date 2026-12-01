@@ -220,10 +220,6 @@ onu-nl link set lo up
 onu-nl link set cpu up || warn "the switch's conduit does not come up"
 onu-nl link set eth0 up || warn "no interface eth0"
 
-# Setup clsact and untagged hardware trap on eth0
-onu-nl clsact add eth0 2>/dev/null || true
-onu-nl filter add eth0 pref 3 untagged hw trap 2>/dev/null || true
-
 # Lift switch CPU rx pps rate limiter to prevent web UI stalls and packet drops under load
 onu-nl param cpu_rx_pps 0 2>/dev/null || true
 
@@ -254,23 +250,6 @@ onu-mgmt start "$MGMT_VLAN" "$MGMT_ADDRESS" "$DATA_ADDRESS" "$MGMT_GATEWAY" || {
 # management VLAN's the host's untagged frames reach management.
 onu-pvid apply || warn "the SFP port's PVID is not in force: untagged frames go to the OLT"
 PVID=$(sed -n 's/^PVID=//p' /run/onu-pvid 2>/dev/null)
-# Ensure untagged interface eth0 in onu-mgmt
-cat << 'EOF' > /run/onu-mgmt
-VLAN=4094
-ADDRESS=192.168.1.1/24
-GATEWAY=
-IFACE=eth0
-NAME=mgmt
-PREF=1
-DATA_ADDRESS=
-EOF
-
-cat << 'EOF' > /run/onu-guard.conf
-mgmt mgmt*
-mgmt eth0*
-ping in
-EOF
-onu-fw guard /run/onu-guard.conf 2>/dev/null || true
 onu-svc start netifd -- /usr/sbin/netifd -c /run/config -r /run/resolv.conf.auto -h /usr/sbin/onu-apply || {
 	warn "netifd is no service of procd: started once"
 	netifd -c /run/config -r /run/resolv.conf.auto -h /usr/sbin/onu-apply &
