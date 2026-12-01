@@ -152,6 +152,8 @@ gateway_conf() {
 	[ -n "$3" ] || return 0
 	printf "config rule\n\toption src '%s/32'\n\toption lookup '%s'\n\n" \
 		"${4%/*}" "$((120 + $2))"
+	printf "config route\n\toption interface '%s'\n\toption target '%s'\n" "$1" "$4"
+	printf "\toption table '%s'\n\n" "$((120 + $2))"
 	printf "config route\n\toption interface '%s'\n\toption target '0.0.0.0/0'\n" "$1"
 	printf "\toption gateway '%s'\n\toption table '%s'\n\n" "$3" "$((120 + $2))"
 	[ -z "${5:-}" ] && return 0
