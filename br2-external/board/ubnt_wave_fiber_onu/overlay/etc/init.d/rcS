@@ -333,9 +333,6 @@ onu-svc start time -l -- /usr/lib/onu/onu-run time || warn "the clock is not set
 onu-svc start pon -- /usr/sbin/pon keep ||
 	warn "a disable by the OLT is not kept across a restart"
 
-# Initialize Ubiquiti RTL8290C BOSA optical calibration before PON bringup
-[ -x /usr/sbin/ubnt-optics-init ] && /usr/sbin/ubnt-optics-init
-
 # The identity to the PON driver, which takes it before the PON comes up.
 onu-apply identity || warn "the PON stays down"
 

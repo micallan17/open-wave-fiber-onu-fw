@@ -4,7 +4,7 @@
 """isa-gate: fail when a target binary holds an instruction its core cannot run.
 
 Usage: isa-gate [--objdump PROGRAM] [--allow MNEMONIC]... [--archives]
-                [--no-flags] [--limit N] [--exclude GLOB]... [-q] PATH...
+                [--no-flags] [--limit N] [-q] PATH...
 
 PATH is an ELF file, a static archive, or a directory that is searched for ELF
 files (and for archives with --archives). Every code section is listed by objdump as MIPS II; anything
@@ -14,17 +14,12 @@ that names a later architecture. The exit status is 0 when nothing was found,
 objdump, an unreadable path, or nothing to scan. A gate that scanned
 nothing has proved nothing, so that is an error and not a pass.
 
---exclude GLOB skips any file whose path matches the given glob pattern
-(fnmatch-style, repeatable). Use this to whitelist pre-built vendor binaries
-that are known to work on the target SoC despite using later ISA encodings.
-
 The policy and the reasons for it are in README.rst.
 """
 
 from __future__ import annotations
 
 import argparse
-import fnmatch
 import os
 import re
 import shutil
@@ -237,19 +232,13 @@ def scan_file(path: str, kind: str, objdump: str, allowed: frozenset[str],
     return report
 
 
-def find_files(paths: Sequence[str], archives: bool = False,
-               excludes: Sequence[str] = ()) -> list[tuple[str, str]]:
+def find_files(paths: Sequence[str], archives: bool = False) -> list[tuple[str, str]]:
     """Every ELF file under the paths, in a stable order.
 
     A directory yields its ELF files, and its archives only when ``archives`` is
     set: a static library in a build tree holds members that no binary links, so
     it is judged where its members end up. A path named on the command line is
     scanned whatever it is.
-
-    ``excludes`` is a list of fnmatch-style glob patterns; any file whose path
-    matches at least one pattern is silently skipped. This is meant for
-    pre-built vendor binaries that are known to work on the target SoC despite
-    using ISA encodings beyond MIPS I.
     """
     found: list[tuple[str, str]] = []
     for path in paths:
@@ -260,14 +249,10 @@ def find_files(paths: Sequence[str], archives: bool = False,
                     full = os.path.join(root, name)
                     if os.path.islink(full) or not os.path.isfile(full):
                         continue
-                    if any(fnmatch.fnmatch(full, exc) for exc in excludes):
-                        continue
                     kind = kind_of(full)
                     if kind == "elf" or (kind == "archive" and archives):
                         found.append((full, kind))
         elif os.path.isfile(path):
-            if any(fnmatch.fnmatch(path, exc) for exc in excludes):
-                return found
             kind = kind_of(path)
             if kind is None:
                 raise GateError("%s is neither an ELF file nor an archive" % path)
@@ -293,10 +278,6 @@ def run(argv: Sequence[str], environ: dict[str, str] | None = None,
                         "${CROSS_COMPILE}objdump, else mips-linux-gnu-objdump)")
     parser.add_argument("--allow", action="append", default=[], metavar="MNEMONIC",
                         help="allow one more mnemonic (repeatable)")
-    parser.add_argument("--exclude", action="append", default=[], metavar="GLOB",
-                        help="skip files whose path matches this fnmatch glob (repeatable); "
-                             "use for pre-built vendor binaries that are known to run on the "
-                             "target SoC despite using later ISA encodings")
     parser.add_argument("--archives", action="store_true",
                         help="also scan the static archives found under a directory")
     parser.add_argument("--no-flags", action="store_true",
@@ -315,7 +296,7 @@ def run(argv: Sequence[str], environ: dict[str, str] | None = None,
         if shutil.which(objdump) is None and not os.path.isfile(objdump):
             raise GateError("%s is not installed (--objdump, $OBJDUMP or "
                             "$CROSS_COMPILE name another)" % objdump)
-        files = find_files(args.paths, args.archives, args.exclude)
+        files = find_files(args.paths, args.archives)
         if not files:
             raise GateError("no ELF file or archive under %s: a gate that scanned nothing "
                             "proves nothing" % " ".join(args.paths))

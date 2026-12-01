@@ -358,10 +358,7 @@ def links_to(root: str, targets: Iterable[str]) -> list[str]:
 def unresolved(root: str, elves: dict[str, Elf], the_plan: Plan) -> list[str]:
     """For each program, the strong imports that none of the objects it loads defines."""
     problems = []
-    vendor_libs = ("librtk", "libubacktrace", "libdl-0.9.33", "libm-0.9.33", "libpthread-0.9.33", "librt-0.9.33", "europacli", "rtkbosa")
     for program, libs in sorted(the_plan.loads.items()):
-        if any(p in program for p in vendor_libs):
-            continue
         loader = resolve(root, elves[program].interp or "")
         loaded = [program, *libs] + ([loader] if loader else [])
         defined: set[str] = set()
@@ -370,8 +367,6 @@ def unresolved(root: str, elves: dict[str, Elf], the_plan: Plan) -> list[str]:
                 defined |= elves[rel].defined
         for rel in loaded:
             if rel not in elves:
-                continue
-            if any(p in rel for p in vendor_libs):
                 continue
             for name in sorted(elves[rel].resolved - defined):
                 problems.append("%s: %s, which %s imports, is defined by none of the objects "

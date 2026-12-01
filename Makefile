@@ -121,17 +121,7 @@ image-check:
 	  --enforce $(IMAGE_ENFORCE))
 	$(if $(filter-out $(IMAGE_ENFORCE),k0 r0),tools/image-budget/image-budget \
 	  --images "$(IMAGE_OUT)/images" $(filter-out $(IMAGE_ENFORCE),k0 r0))
-	tools/isa-gate/isa-gate \
-	  --objdump "$(IMAGE_OUT)/host/bin/mips-buildroot-linux-uclibc-objdump" \
-	  --exclude "*/usr/sbin/europacli" \
-	  --exclude "*/usr/sbin/rtkbosa" \
-	  --exclude "*/usr/lib/librtk.so" \
-	  --exclude "*/usr/lib/libpthread-0.9.33.2.so" \
-	  --exclude "*/usr/lib/librt-0.9.33.2.so" \
-	  --exclude "*/usr/lib/libdl-0.9.33.2.so" \
-	  --exclude "*/usr/lib/libm-0.9.33.2.so" \
-	  --exclude "*/usr/lib/libubacktrace-0.9.33.2.so" \
-	  "$(IMAGE_OUT)/target"
+	tools/isa-gate/isa-gate --objdump "$(IMAGE_OUT)/host/bin/mips-buildroot-linux-uclibc-objdump" "$(IMAGE_OUT)/target"
 	cd "$(IMAGE_OUT)/images" && sha256sum -c SHA256SUMS
 
 # A kernel for a RAM boot that carries the image's root filesystem as its
