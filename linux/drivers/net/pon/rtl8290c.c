@@ -414,9 +414,9 @@ static int rtl8290c_sdadc_read(struct rtl8290c *rc, enum rtl8290c_sdadc_ch ch,
 	return err;
 }
 
-/* --------------------------------------------------------------------------
+/*
  * Hardware measurement routines (called under rtl8290c_lock)
- * -------------------------------------------------------------------------- */
+ */
 
 static int rtl8290c_read_temp_k1024(struct rtl8290c *rc, s32 *temp_k1024)
 {
@@ -675,9 +675,9 @@ static int rtl8290c_read_tx_power_uw(struct rtl8290c *rc, long *tx_uw)
 	return 0;
 }
 
-/* --------------------------------------------------------------------------
+/*
  * On-die constants & cold-boot initialization from rtl8290c_dev0.data
- * -------------------------------------------------------------------------- */
+ */
 
 static int rtl8290c_load_ondie_params(struct rtl8290c *rc)
 {
@@ -880,7 +880,7 @@ static int rtl8290c_apply_calibration(struct rtl8290c *rc, const u8 *buf)
 	      rtl8290c_write(rc, 0x380, 1);
 	if (err)
 		return err;
-	msleep(10);
+	usleep_range(10000, 12000);
 
 	err = rtl8290c_write_bit(rc, 0x2d2, 4, u[55] != 0) ?:
 	      rtl8290c_write_bits(rc, 0x2cf, 0x07, u[56]) ?:
@@ -1049,9 +1049,9 @@ static int rtl8290c_apply_calibration(struct rtl8290c *rc, const u8 *buf)
 	return 0;
 }
 
-/* --------------------------------------------------------------------------
+/*
  * Sysfs binary attribute for loading per-unit rtl8290c_dev0.data at boot
- * -------------------------------------------------------------------------- */
+ */
 
 static ssize_t rtl8290c_calibration_write(struct file *filp, struct kobject *kobj,
 					  const struct bin_attribute *attr,
@@ -1088,9 +1088,9 @@ static const struct bin_attribute rtl8290c_calib_attr = {
 	.write = rtl8290c_calibration_write,
 };
 
-/* --------------------------------------------------------------------------
+/*
  * hwmon interface
- * -------------------------------------------------------------------------- */
+ */
 
 #if IS_ENABLED(CONFIG_HWMON)
 
@@ -1194,9 +1194,9 @@ static int rtl8290c_hwmon_register(struct rtl8290c *rc)
 static int rtl8290c_hwmon_register(struct rtl8290c *rc) { return 0; }
 #endif
 
-/* --------------------------------------------------------------------------
+/*
  * PON optics interface
- * -------------------------------------------------------------------------- */
+ */
 
 static int rtl8290c_tx_disable(struct pon_optics *optics, bool disable)
 {
@@ -1223,9 +1223,9 @@ static const struct pon_optics_ops rtl8290c_optics_ops = {
 	.start = rtl8290c_start,
 };
 
-/* --------------------------------------------------------------------------
+/*
  * DebugFS diagnostic view
- * -------------------------------------------------------------------------- */
+ */
 
 #if IS_ENABLED(CONFIG_DEBUG_FS)
 
@@ -1289,9 +1289,9 @@ static void rtl8290c_debugfs_init(struct rtl8290c *rc)
 static void rtl8290c_debugfs_init(struct rtl8290c *rc) { }
 #endif
 
-/* --------------------------------------------------------------------------
+/*
  * I2C probe / remove
- * -------------------------------------------------------------------------- */
+ */
 
 static void rtl8290c_calib_attr_remove(void *data)
 {

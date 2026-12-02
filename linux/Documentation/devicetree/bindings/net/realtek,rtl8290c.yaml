@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/net/realtek,rtl8290c.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Realtek RTL8290C BOSA-on-Board PON laser driver and limiting amplifier
+
+maintainers:
+  - Allan <micallan17@users.noreply.github.com>
+
+description: |
+  An integrated BOSA-on-Board laser driver and limiting amplifier for GPON and
+  EPON optical network units (ONUs), such as the Ubiquiti Wave Fiber ONU. It
+  exposes A0h at I2C address 0x50 and A2h with paged control and Sigma-Delta
+  ADC banks at 0x51, initialized at boot from per-unit factory calibration
+  data stored in the board's read-only hardware flash partition.
+
+  The ONU's MAC references the part as its optics by phandle, and asserts or
+  releases its transmit-disable input according to the PON activation state.
+
+properties:
+  compatible:
+    const: realtek,rtl8290c
+
+  reg:
+    description:
+      The I2C address of the A0h page, normally 0x50. The A2h page is at the
+      next address (0x51).
+    maxItems: 1
+
+  tx-disable-gpios:
+    description:
+      The hard transmit-disable input. While it is asserted the transmitter
+      emits no light.
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/gpio/gpio.h>
+
+    i2c {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        laser-driver@50 {
+            compatible = "realtek,rtl8290c";
+            reg = <0x50>;
+            tx-disable-gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
+        };
+    };
