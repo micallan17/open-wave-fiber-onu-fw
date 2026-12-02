@@ -1129,8 +1129,9 @@ static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 		}
 		if (attr != hwmon_temp_input)
 			return -EOPNOTSUPP;
-		guard(rtl8290c)(rc);
-		return rtl8290c_read_temp_mc(rc, val);
+		scoped_guard(rtl8290c, rc)
+			err = rtl8290c_read_temp_mc(rc, val);
+		return err;
 	case hwmon_in:
 		if (attr == hwmon_in_lcrit) {
 			*val = RTL8290C_VCC_LCRIT_MV;
@@ -1142,8 +1143,9 @@ static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 		}
 		if (attr != hwmon_in_input)
 			return -EOPNOTSUPP;
-		guard(rtl8290c)(rc);
-		return rtl8290c_read_vdd_mv(rc, val);
+		scoped_guard(rtl8290c, rc)
+			err = rtl8290c_read_vdd_mv(rc, val);
+		return err;
 	case hwmon_curr:
 		if (attr == hwmon_curr_crit) {
 			*val = RTL8290C_BIAS_CRIT_MA;
@@ -1151,8 +1153,8 @@ static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 		}
 		if (attr != hwmon_curr_input)
 			return -EOPNOTSUPP;
-		guard(rtl8290c)(rc);
-		err = rtl8290c_read_bias_ua(rc, &bias_ua);
+		scoped_guard(rtl8290c, rc)
+			err = rtl8290c_read_bias_ua(rc, &bias_ua);
 		if (!err)
 			*val = DIV_ROUND_CLOSEST(bias_ua, 1000U);
 		return err;
@@ -1168,8 +1170,9 @@ static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 			}
 			if (attr != hwmon_power_input)
 				return -EOPNOTSUPP;
-			guard(rtl8290c)(rc);
-			return rtl8290c_read_tx_power_uw(rc, val);
+			scoped_guard(rtl8290c, rc)
+				err = rtl8290c_read_tx_power_uw(rc, val);
+			return err;
 		}
 		if (channel == 1) {
 			if (attr == hwmon_power_lcrit) {
@@ -1182,8 +1185,9 @@ static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 			}
 			if (attr != hwmon_power_input)
 				return -EOPNOTSUPP;
-			guard(rtl8290c)(rc);
-			return rtl8290c_read_rx_power_uw(rc, val);
+			scoped_guard(rtl8290c, rc)
+				err = rtl8290c_read_rx_power_uw(rc, val);
+			return err;
 		}
 		return -EOPNOTSUPP;
 	default:
