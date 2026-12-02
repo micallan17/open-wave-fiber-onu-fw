@@ -88,4 +88,20 @@ config PON_GN25L95_STORE
 
 	  If unsure, say N.
 
+config PON_RTL8290C
+	tristate "Realtek RTL8290C BOSA-on-Board PON laser driver"
+	depends on PON && I2C
+	depends on HWMON || HWMON=n
+	help
+	  Driver for the Realtek RTL8290C integrated BOSA-on-Board GPON/EPON
+	  laser driver and limiting amplifier over I2C (as fitted on the
+	  Ubiquiti Wave Fiber ONU). Accepts per-unit factory calibration data
+	  from the device's hw flash partition via sysfs, initializes the laser
+	  driver and APC/ERC loops, drives TX_DISABLE, and publishes calibrated
+	  temperature, supply voltage, bias current, TX power, and RX power
+	  through hwmon as "rtl8290c".
+
+	  To compile this driver as a module, choose M here: the module will
+	  be called rtl8290c.
+
 source "drivers/net/pon/rtl9602c/Kconfig"

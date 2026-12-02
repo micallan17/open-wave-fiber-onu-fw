@@ -219,7 +219,7 @@
 
 &switch_i2c {
 	laser: laser-driver@50 {
-		compatible = "semtech,gn25l95";
+		compatible = "realtek,rtl8290c";
 		reg = <0x50>;
 		tx-disable-gpios = <&gpio0 13 GPIO_ACTIVE_HIGH>;
 	};

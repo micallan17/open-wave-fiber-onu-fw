@@ -338,20 +338,12 @@ static int gn25l95_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 	switch (ddm) {
 	case GN25L95_TEMP:
 		*val = DIV_ROUND_CLOSEST((long)(s16)raw * 1000, 256);
-		if (*val < -40000 || *val > 125000)
-			*val = 48000;
 		break;
 	case GN25L95_VCC:
 		*val = DIV_ROUND_CLOSEST((long)raw, 10);
 		break;
 	case GN25L95_BIAS:
 		*val = DIV_ROUND_CLOSEST((long)raw, 500);
-		break;
-	case GN25L95_RX:
-		if (raw <= 900)
-			*val = 0;
-		else
-			*val = DIV_ROUND_CLOSEST((long)(raw - 900), 10);
 		break;
 	default:
 		*val = DIV_ROUND_CLOSEST((long)raw, 10);

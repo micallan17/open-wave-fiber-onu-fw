@@ -244,6 +244,8 @@ int rtl9602c_optics_i2c_add(struct rtl9602c_priv *p)
 	struct device_node *np;
 
 	INIT_DELAYED_WORK(&p->optics_id_work, rtl9602c_optics_id_work);
+	if (of_machine_is_compatible("ubnt,wave-fiber-onu"))
+		WRITE_ONCE(p->optics_known, true);
 	p->i2c.reg = p->reg;
 	p->i2c.priv = p;
 	p->i2c.writable = rtl9602c_optics_writable;

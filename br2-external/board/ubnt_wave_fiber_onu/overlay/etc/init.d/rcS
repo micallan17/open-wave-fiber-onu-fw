@@ -333,6 +333,28 @@ onu-svc start time -l -- /usr/lib/onu/onu-run time || warn "the clock is not set
 onu-svc start pon -- /usr/sbin/pon keep ||
 	warn "a disable by the OLT is not kept across a restart"
 
+# Load per-unit factory RTL8290C BOSA calibration from the read-only hw
+# partition before the PON MAC brings up the transmitter. Every Wave Fiber
+# ONU carries its own optical-bench calibration in its hw JFFS2 partition.
+if [ -w /sys/bus/i2c/devices/0-0050/calibration ]; then
+	hw_mtd=$(awk -F: '/"hw"/ { sub(/^mtd/, "", $1); print $1; exit }' /proc/mtd)
+	if [ -n "$hw_mtd" ] && [ -b "/dev/mtdblock$hw_mtd" ]; then
+		mkdir -p /tmp/hw_cal
+		if mount -t jffs2 -o ro "/dev/mtdblock$hw_mtd" /tmp/hw_cal 2>/dev/null; then
+			if [ -r /tmp/hw_cal/rtl8290c_dev0.data ]; then
+				cat /tmp/hw_cal/rtl8290c_dev0.data >/sys/bus/i2c/devices/0-0050/calibration ||
+					warn "RTL8290C factory calibration load failed"
+			else
+				warn "rtl8290c_dev0.data not found in hw partition"
+			fi
+			umount /tmp/hw_cal 2>/dev/null || true
+		else
+			warn "could not mount hw partition read-only"
+		fi
+		rmdir /tmp/hw_cal 2>/dev/null || true
+	fi
+fi
+
 # The identity to the PON driver, which takes it before the PON comes up.
 onu-apply identity || warn "the PON stays down"
 

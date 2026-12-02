@@ -518,7 +518,10 @@ int prov_optics(struct prov_buf *out)
 	};
 	char dir[512];
 	unsigned int i;
-	int err = hwmon_dir("gn25l95", dir, sizeof(dir));
+	int err = hwmon_dir("rtl8290c", dir, sizeof(dir));
+
+	if (err)
+		err = hwmon_dir("gn25l95", dir, sizeof(dir));
 
 	if (err)
 		return err;
@@ -569,6 +572,9 @@ int prov_thermal(struct prov_buf *out)
 
 		have[i] = !hwmon_dir(fields[i].device, dir, sizeof(dir)) &&
 			  !hwmon_value(dir, fields[i].file, &v[i]);
+		if (!have[i] && strcmp(fields[i].device, "gn25l95") == 0)
+			have[i] = !hwmon_dir("rtl8290c", dir, sizeof(dir)) &&
+				  !hwmon_value(dir, fields[i].file, &v[i]);
 		found += have[i];
 	}
 	if (!found)
