@@ -20,6 +20,7 @@
 
 #define ME_ANI_G 263u
 
+#define SELECT_TEST_DEFAULT 0u
 #define SELECT_TEST_OPTICAL 7u
 
 /*
@@ -155,8 +156,13 @@ bool omci_test_run(uint16_t class_id, uint16_t instance, uint8_t select_test,
 		.instance = instance,
 	};
 
-	/* Any other test gets a result with no measurement in it. */
-	if (select_test != SELECT_TEST_OPTICAL) {
+	/*
+	 * Standard G.988 requests select 7 (optical line supervision); Huawei
+	 * OLTs (MA5600T/MA5800) send select 0 on ANI-G for the same readings.
+	 * Any other test selector gets a result with no measurement in it.
+	 */
+	if (select_test != SELECT_TEST_OPTICAL &&
+	    select_test != SELECT_TEST_DEFAULT) {
 		OMCI_DEBUG(
 			"test: select %u on ME %u/%u is not a test this ONU runs — reporting no results",
 			select_test, class_id, instance);

@@ -1094,6 +1094,22 @@ static const struct bin_attribute rtl8290c_calib_attr = {
 
 #if IS_ENABLED(CONFIG_HWMON)
 
+/*
+ * ITU-T G.984.2 Class B+ optical alarm thresholds (hwmon units: mdegC, mV,
+ * mA, uW). The RTL8290C's volatile A2h SRAM does not carry an SFF-8472
+ * threshold table, so expose conservative Class B+ alarm limits for OMCI
+ * ANI-G policy checks (when the OLT leaves thresholds at 0xFF).
+ */
+#define RTL8290C_TEMP_LCRIT_MC		(-40000)
+#define RTL8290C_TEMP_CRIT_MC		85000
+#define RTL8290C_VCC_LCRIT_MV		2970
+#define RTL8290C_VCC_CRIT_MV		3630
+#define RTL8290C_BIAS_CRIT_MA		80
+#define RTL8290C_TX_LCRIT_UW		708	/* -1.5 dBm (Class B+ min +0.5 dBm) */
+#define RTL8290C_TX_CRIT_UW		5012	/* +7.0 dBm (Class B+ max +5.0 dBm) */
+#define RTL8290C_RX_LCRIT_UW		1	/* -30.0 dBm (Class B+ sens -28 dBm) */
+#define RTL8290C_RX_CRIT_UW		251	/* -6.0 dBm (Class B+ ovld -8 dBm) */
+
 static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 			       u32 attr, int channel, long *val)
 {
@@ -1101,30 +1117,74 @@ static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 	u32 bias_ua;
 	int err;
 
-	guard(rtl8290c)(rc);
 	switch (type) {
 	case hwmon_temp:
+		if (attr == hwmon_temp_lcrit) {
+			*val = RTL8290C_TEMP_LCRIT_MC;
+			return 0;
+		}
+		if (attr == hwmon_temp_crit) {
+			*val = RTL8290C_TEMP_CRIT_MC;
+			return 0;
+		}
 		if (attr != hwmon_temp_input)
 			return -EOPNOTSUPP;
+		guard(rtl8290c)(rc);
 		return rtl8290c_read_temp_mc(rc, val);
 	case hwmon_in:
+		if (attr == hwmon_in_lcrit) {
+			*val = RTL8290C_VCC_LCRIT_MV;
+			return 0;
+		}
+		if (attr == hwmon_in_crit) {
+			*val = RTL8290C_VCC_CRIT_MV;
+			return 0;
+		}
 		if (attr != hwmon_in_input)
 			return -EOPNOTSUPP;
+		guard(rtl8290c)(rc);
 		return rtl8290c_read_vdd_mv(rc, val);
 	case hwmon_curr:
+		if (attr == hwmon_curr_crit) {
+			*val = RTL8290C_BIAS_CRIT_MA;
+			return 0;
+		}
 		if (attr != hwmon_curr_input)
 			return -EOPNOTSUPP;
+		guard(rtl8290c)(rc);
 		err = rtl8290c_read_bias_ua(rc, &bias_ua);
 		if (!err)
 			*val = DIV_ROUND_CLOSEST(bias_ua, 1000U);
 		return err;
 	case hwmon_power:
-		if (attr != hwmon_power_input)
-			return -EOPNOTSUPP;
-		if (channel == 0)
+		if (channel == 0) {
+			if (attr == hwmon_power_lcrit) {
+				*val = RTL8290C_TX_LCRIT_UW;
+				return 0;
+			}
+			if (attr == hwmon_power_crit) {
+				*val = RTL8290C_TX_CRIT_UW;
+				return 0;
+			}
+			if (attr != hwmon_power_input)
+				return -EOPNOTSUPP;
+			guard(rtl8290c)(rc);
 			return rtl8290c_read_tx_power_uw(rc, val);
-		if (channel == 1)
+		}
+		if (channel == 1) {
+			if (attr == hwmon_power_lcrit) {
+				*val = RTL8290C_RX_LCRIT_UW;
+				return 0;
+			}
+			if (attr == hwmon_power_crit) {
+				*val = RTL8290C_RX_CRIT_UW;
+				return 0;
+			}
+			if (attr != hwmon_power_input)
+				return -EOPNOTSUPP;
+			guard(rtl8290c)(rc);
 			return rtl8290c_read_rx_power_uw(rc, val);
+		}
 		return -EOPNOTSUPP;
 	default:
 		return -EOPNOTSUPP;
@@ -1161,12 +1221,17 @@ static umode_t rtl8290c_hwmon_is_visible(const void *data,
 }
 
 static const struct hwmon_channel_info * const rtl8290c_hwmon_info[] = {
-	HWMON_CHANNEL_INFO(temp, HWMON_T_INPUT | HWMON_T_LABEL),
-	HWMON_CHANNEL_INFO(in, HWMON_I_INPUT | HWMON_I_LABEL),
-	HWMON_CHANNEL_INFO(curr, HWMON_C_INPUT | HWMON_C_LABEL),
+	HWMON_CHANNEL_INFO(temp, HWMON_T_INPUT | HWMON_T_LABEL |
+			   HWMON_T_LCRIT | HWMON_T_CRIT),
+	HWMON_CHANNEL_INFO(in, HWMON_I_INPUT | HWMON_I_LABEL |
+			   HWMON_I_LCRIT | HWMON_I_CRIT),
+	HWMON_CHANNEL_INFO(curr, HWMON_C_INPUT | HWMON_C_LABEL |
+			   HWMON_C_CRIT),
 	HWMON_CHANNEL_INFO(power,
-			   HWMON_P_INPUT | HWMON_P_LABEL,
-			   HWMON_P_INPUT | HWMON_P_LABEL),
+			   HWMON_P_INPUT | HWMON_P_LABEL |
+			   HWMON_P_LCRIT | HWMON_P_CRIT,
+			   HWMON_P_INPUT | HWMON_P_LABEL |
+			   HWMON_P_LCRIT | HWMON_P_CRIT),
 	NULL
 };
 

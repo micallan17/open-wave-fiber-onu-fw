@@ -2929,16 +2929,16 @@ static enum omci_status kernel_gem_counts(uint16_t port_id,
 	return OMCI_OK;
 }
 
-/* The hwmon device of the optics. */
+/* The hwmon device of the optics (RTL8290C on Wave Fiber, GN25L95 on SFP). */
 #define HWMON_DIR "/sys/class/hwmon"
-#define HWMON_NAME "gn25l95"
+static const char *const HWMON_NAMES[] = { "rtl8290c", "gn25l95" };
 
 /* Find the optics among the hwmon devices, once. */
 static bool hwmon_path(char *out, size_t cap)
 {
 	static char found[128];
 	static bool looked;
-	unsigned int i;
+	unsigned int i, n;
 
 	if (looked) {
 		if (!found[0])
@@ -2948,23 +2948,27 @@ static bool hwmon_path(char *out, size_t cap)
 	}
 	looked = true;
 
-	for (i = 0; i < 16; i++) {
-		char path[160];
-		char name[64] = "";
-		FILE *f;
+	for (n = 0; n < ARRAY_SIZE(HWMON_NAMES); n++) {
+		for (i = 0; i < 16; i++) {
+			char path[160];
+			char name[64] = "";
+			FILE *f;
 
-		snprintf(path, sizeof(path), "%s/hwmon%u/name", HWMON_DIR, i);
-		f = fopen(path, "re");
-		if (!f)
-			continue;
-		if (fgets(name, sizeof(name), f))
-			name[strcspn(name, "\n")] = '\0';
-		fclose(f);
-		if (strcmp(name, HWMON_NAME))
-			continue;
-		snprintf(found, sizeof(found), "%s/hwmon%u", HWMON_DIR, i);
-		snprintf(out, cap, "%s", found);
-		return true;
+			snprintf(path, sizeof(path), "%s/hwmon%u/name",
+				 HWMON_DIR, i);
+			f = fopen(path, "re");
+			if (!f)
+				continue;
+			if (fgets(name, sizeof(name), f))
+				name[strcspn(name, "\n")] = '\0';
+			fclose(f);
+			if (strcmp(name, HWMON_NAMES[n]))
+				continue;
+			snprintf(found, sizeof(found), "%s/hwmon%u", HWMON_DIR,
+				 i);
+			snprintf(out, cap, "%s", found);
+			return true;
+		}
 	}
 	return false;
 }

@@ -148,6 +148,17 @@ static void test_the_five_measurements_are_converted_and_placed(void)
 	CHECK_EQ(r[C_TEMP_TYPE], 12u);
 	CHECK_EQ(be16_at(r, C_TEMP_VAL), 12405u);
 
+	/* Huawei OLTs send select 0 on ANI-G for the same measurements. */
+	omci_t_tx_reset();
+	CHECK_EQ(send_test(fx.eng, 0x0058u, ME_ANI_G, ANI_INSTANCE, 0u, false),
+		 OMCI_OK);
+	CHECK_EQ(omci_t_tx.n, 2u);
+	CHECK_EQ(omci_t_tx.frame[1][C_VOLT_TYPE], 1u);
+	CHECK_EQ(omci_t_tx.frame[1][C_RX_TYPE], 3u);
+	CHECK_EQ(omci_t_tx.frame[1][C_TX_TYPE], 5u);
+	CHECK_EQ(omci_t_tx.frame[1][C_BIAS_TYPE], 9u);
+	CHECK_EQ(omci_t_tx.frame[1][C_TEMP_TYPE], 12u);
+
 	CHECK_EQ(be16_at(r, C_GP_BUF), 0u);
 
 	for (unsigned int i = C_GP_BUF + 2u; i < OMCI_FRAME_LEN - 8u; i++)
@@ -220,7 +231,7 @@ test_an_unrunnable_test_reports_no_results_rather_than_echoing_the_request(void)
 
 	omci_hw_optics_reset();
 
-	for (uint8_t sel = 0u; sel < 12u; sel++) {
+	for (uint8_t sel = 1u; sel < 12u; sel++) {
 		if (sel == SELECT_OPTICAL)
 			continue;
 
