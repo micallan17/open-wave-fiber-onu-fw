@@ -1,12 +1,12 @@
 # Open-Wave-Fiber (BuchOS for Ubiquiti Wave Fiber ONU)
 
+[![kernel](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/kernel.yml/badge.svg)](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/kernel.yml)
+[![WaveFiber CI & Build](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/wavefiber-ci.yml/badge.svg)](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/wavefiber-ci.yml)
 [![License: GPL-2.0-only](https://img.shields.io/badge/License-GPL--2.0--only-blue.svg)](LICENSES/preferred/GPL-2.0-only.txt)
-[![Target: Ubiquiti Wave Fiber ONU](https://img.shields.io/badge/Hardware-Ubiquiti%20Wave%20Fiber%20ONU-green.svg)](#hardware-specifications)
-[![SoC: Realtek RTL9601D](https://img.shields.io/badge/SoC-Realtek%20RTL9601D-orange.svg)](#hardware-specifications)
-[![LAN: 2.5GbE RTL8221B](https://img.shields.io/badge/LAN-2.5GbE%20RTL8221B-purple.svg)](#hardware-specifications)
 [![Kernel: Linux 6.18 LTS](https://img.shields.io/badge/Kernel-Linux%206.18%20LTS-brightgreen.svg)](#features)
+[![Zero Proprietary Blobs](https://img.shields.io/badge/Blobs-0%20Proprietary-success.svg)](#100-open-source--security)
 
-Open-source, fully rebuildable Linux firmware and modern web management panel for the **Ubiquiti Wave Fiber ONU** (`UF-Wave-ONU`).
+**100% open-source, fully rebuildable Linux 6.18 LTS firmware** and modern web management panel for the **Ubiquiti Wave Fiber ONU** (`UF-Wave-ONU`) — with a ground-up GPL-2.0 **Realtek RTL8290C BOSA** optical driver, full **2.5GbE LAN**, **ITU-T G.984.3 / G.988** GPON/OMCI compliance, and **failsafe dual-bank Ed25519-signed updates**.
 
 ---
 
@@ -14,9 +14,12 @@ Open-source, fully rebuildable Linux firmware and modern web management panel fo
 
 This project is a dedicated hardware port of **[open-dfp-34x-2c (BuchOS)](https://github.com/saquili/open-dfp-34x-2c)**, originally conceived, architected, and authored by **Paweł Phan** (`szop.hektar_1w@icloud.com`).
 
-* Upstream `open-dfp-34x-2c` was designed exclusively for the **ODI DFP-34X-2C2 / DFP-34X-2C3 GPON SFP stick** (a pluggable SFP module interfacing over SerDes).
-* **Open-Wave-Fiber** extends that foundation to support the standalone **Ubiquiti Wave Fiber ONU desktop chassis**, adding native support for the external **Realtek RTL8221B 2.5GbE PHY**, optical chassis status LEDs, physical reset button daemon, customized flash partitioning, browser time synchronization, and integrated Web UI factory reset functionality.
-* We express deep appreciation to **Paweł Phan** for the exceptional software architecture, clean C daemons (`omcid`, `pond`, `timed`, `onu-act`), and modern web management frontend.
+- Upstream `open-dfp-34x-2c` targets the **ODI DFP-34X-2C2 / DFP-34X-2C3 GPON SFP stick**.
+- **Open-Wave-Fiber** extends that architecture to the standalone **Ubiquiti Wave Fiber ONU desktop chassis**, adding:
+  - A ground-up GPL-2.0 Linux kernel driver ([`rtl8290c.c`](linux/drivers/net/pon/rtl8290c.c)) for the **Realtek RTL8290C BOSA** transceiver with dynamic per-unit factory calibration loading from the read-only `hw` flash partition.
+  - Native **Realtek RTL8221B 2.5GbE** RJ45 PHY support (`eth0`), front optical signal LEDs (`ubnt-ledmon`), and physical reset button daemon (`ubnt-btnmon`).
+  - Dual-bank 16 MiB SPI NOR partitioning, browser time sync, Web UI factory reset, policy-routed management gateway support, and Huawei/G.988 OLT OMCI optical test compatibility.
+- Huge thanks to **Paweł Phan** for the clean C daemons (`omcid`, `pond`, `timed`, `onu-act`), strict Lexra ISA gates, and modern web frontend.
 
 ---
 
@@ -24,124 +27,177 @@ This project is a dedicated hardware port of **[open-dfp-34x-2c (BuchOS)](https:
 
 | Component | Specification | Details |
 | :--- | :--- | :--- |
-| **SoC** | Realtek RTL9601D | MIPS32r2 (Lexra LX5281 @ 600 MHz), Otto switch core |
-| **System Memory** | 64 MiB DDR2 DRAM | Built-in |
-| **Storage / Flash** | 16 MiB SPI NOR Flash | Macronix MX25L128 (4 KiB erase sectors) |
-| **LAN PHY** | Realtek RTL8221B-VB-CG | **2.5 Gbps** / 1 Gbps / 100 Mbps RJ45 Ethernet (MDIO addr 5) |
-| **Optical Transceiver (BOSA)** | Realtek Europa RTL8290C | Class B+ GPON BOSA + Semtech GN25L95 laser driver with automatic ER loop |
+| **SoC** | Realtek RTL9601D | MIPS32r2 (Lexra LX5281 @ 600 MHz), Otto switch & GPON MAC |
+| **Memory** | 64 MiB DDR2 DRAM | Built-in |
+| **Flash Storage** | 16 MiB SPI NOR | Macronix MX25L128 (4 KiB erase sectors, dual-bank `k0/r0` + `k1/r1`) |
+| **LAN PHY** | Realtek RTL8221B-VB-CG | **2.5 Gbps** / 1 Gbps / 100 Mbps RJ45 Ethernet (`eth0`, MDIO addr 5) |
+| **Optical Transceiver (BOSA)** | Realtek RTL8290C (Europa) | Class B+ GPON BOSA driven by open-source [`rtl8290c`](linux/drivers/net/pon/rtl8290c.c) kernel driver (`I2C 0x50/0x51`) |
 | **Front Status LEDs** | 5 multi-color LEDs | Power, LAN 2.5G/1G, and 3x Optical Signal Level indicators (White / Red) |
-| **Reset Button** | Push Button (Active-LOW) | Connected to GPIO 19 (`sysfs 531`) |
-| **Console Port** | 3.3V TTL Serial UART | 115200 baud 8N1 (`ttyS0`, divisor 109 from 200 MHz bus) |
+| **Reset Button** | Push Button (Active-LOW) | GPIO 19 — short press reboots, long press (≥ 4 s) resets to factory defaults |
+| **Serial Console** | 3.3V TTL UART | `115200 8N1` (`ttyS0`) |
 
 ---
 
-## Features & Enhancements
+## 100% Open-Source & Security
 
-* **Modern Linux Kernel:** Runs mainline Linux **6.18 LTS** for Realtek Otto architecture with hardware PTP packet timestamping.
-* **Full 2.5GbE LAN Support:** Dedicated driver for the RTL8221B PHY with auto-negotiation, hardware flow control, and link status reporting.
-* **Optical Signal Level Monitoring (`ubnt-ledmon`):**
-  * Reads real-time optical receive power (dBm) from the hardware DDM registers.
-  * Dynamically controls the 3 signal LEDs based on measured signal strength:
-    * **3 White LEDs:** Signal ≥ -19 dBm (Excellent)
-    * **2 White LEDs:** -19 dBm > Signal ≥ -24 dBm (Good)
-    * **1 White LED:** -24 dBm > Signal ≥ -28 dBm (Fair)
-    * **Red Blinking / Solid:** Loss of Signal (LOS) or signal out of specification (< -28 dBm or > -8 dBm).
-* **Hardware Reset Button Monitor (`ubnt-btnmon`):**
-  * **Short Press (0.4s – 4.0s):** Performs a graceful reboot.
-  * **Long Press (≥ 4.0s):** Front LEDs strobe to indicate arming; releasing triggers a complete factory default reset.
-* **Web UI Factory Reset:** One-click *"Restore factory settings"* button with root password confirmation in **System → Device**.
-* **Browser Time Sync:** Built-in session persistence (`auth_shift_sessions`) so clicking *"Sync with browser"* never logs you out.
-* **Safe Default Authentication:** Automatically ignores old Ubiquiti factory crypt hashes, cleanly defaulting to `root` / `admin`, and permits SSH password logins out of the box.
-* **Failsafe Dual-Bank Updates:** Uses `onu-update` with Monocypher Ed25519 digital signatures. Factory calibration partitions (`hw`, `sec`, and `boot`) are permanently write-protected.
+- **Zero Proprietary Blobs:** Every binary, library, and kernel module in the image is built from open-source code (`GPL-2.0-only`). No vendor `europacli`, `rtkbosa`, `librtk.so`, or legacy uClibc blobs are bundled.
+- **Universal Per-Unit Optics Calibration:** No unit-specific calibration files are stored in this repository. At boot, `/etc/init.d/rcS` dynamically locates the board's read-only `hw` MTD partition, mounts it read-only, streams that unit's own factory-bench `rtl8290c_dev0.data` into `/sys/bus/i2c/devices/0-0050/calibration`, and unmounts it. Every Wave Fiber ONU automatically uses its own factory optical calibration.
+- **Strict Lexra ISA Gate (`isa-gate`):** Every ELF object in the rootfs is statically audited at build time (zero exclusions) to guarantee zero forbidden MIPS unaligned load/store (`lwl`/`lwr`/`swl`/`swr`) or `sync` instructions that would panic the Lexra LX5281 core.
+- **Signed Firmware Updates:** Images are verified with **Monocypher Ed25519** signatures (`onu-update`) before writing to flash.
+- **Read-Only Hardware Partitions:** `boot` (`mtd0`), `hw` (`mtd11`), and `sec` (`mtd12`) are permanently read-only in the kernel devicetree.
 
 ---
 
-## Quick Start
+## Features & Status
 
-### 1. Default Access
-Connect your PC to the 2.5GbE Ethernet port of the Wave Fiber ONU and set your network adapter to:
-* **IP Address:** `192.168.1.100`
-* **Subnet Mask:** `255.255.255.0`
-* **Gateway:** `192.168.1.1`
-
-### 2. Web Management Panel
-Open your browser and navigate to:
-```text
-https://192.168.1.1/
-```
-* **Username:** `root` (or `admin`)
-* **Default Password:** `admin`
-
-*(Upon first sign-in, the panel will prompt you to set your new personal password).*
-
-### 3. SSH Access
-```bash
-ssh root@192.168.1.1
-```
-* **Password:** `admin` (or your configured root password)
+| Feature | Status | Details |
+| :--- | :--- | :--- |
+| **Linux 6.18.64 LTS + RTL9601D Boot** | Verified | Dual-bank `k0/r0` & `k1/r1`, watchdog trial-boot rollback, `ramoops` crash dumps |
+| **2.5GbE LAN (`eth0` / RTL8221B)** | Verified | Auto-negotiation, wire-speed management (`cpu_rx_pps 0`), hardware DSA trap |
+| **Open-Source RTL8290C Optical Driver** | Verified | Chip ID `0x8290`, on-die eFuse constants, live SDADC temp / VCC / TX bias / TX & RX power, Class B+ thresholds |
+| **ITU-T G.984.3 / G.988 GPON & OMCI** | Verified | `omcid` wired to live `rtl8290c` `hwmon`, supports G.988 (`select=7`) & Huawei (`select=0`) `ME 263` optical tests |
+| **Web Panel & Persistence** | Verified | HTTPS/HTTP panel (`pond`), persistent passwords, OMCI identity, management VLAN/IP/gateway, browser time sync |
+| **LEDs & Physical Reset Button** | Verified | `ubnt-ledmon` optical bargraph (3/2/1 white LEDs + red LOS) & `ubnt-btnmon` reboot / factory reset |
+| **GitHub CI (`kernel` + `WaveFiber CI`)** | Passing | `checkpatch --strict`, `rtl9602c_defconfig` (`W=1`), `tinyconfig`, `dt-bindings`, `docs`, and tool checks |
 
 ---
 
-## Flash Layout & Safety
-
-The 16 MiB SPI NOR flash is divided into protected dual system banks and persistent storage:
-
-```
-0x000000 ┌──────────────────────────────────────┐ 256 KiB   (mtd0: boot - READ-ONLY)
-         │ U-Boot Bootloader                    │
-0x040000 ├──────────────────────────────────────┤ 8 KiB     (mtd1: env)
-         │ U-Boot Environment                   │
-0x042000 ├──────────────────────────────────────┤ 8 KiB     (mtd2: env2)
-         │ U-Boot Secondary Environment         │
-0x044000 ├──────────────────────────────────────┤ 240 KiB   (mtd3: config - JFFS2)
-         │ Persistent Settings & Secrets        │
-0x080000 ├──────────────────────────────────────┤ 2 MiB     (mtd4: k0 - Bank 0 Kernel)
-         │ Bank 0 Kernel (uImage)               │
-0x280000 ├──────────────────────────────────────┤ 5312 KiB  (mtd5: r0 - Bank 0 Rootfs)
-         │ Bank 0 Rootfs (SquashFS)             │
-0x7B0000 ├──────────────────────────────────────┤ 448 KiB   (mtd8: oops)
-         │ Kernel Crash Dumps (mtdoops)         │
-0x820000 ├──────────────────────────────────────┤ 64 KiB    (mtd9: rr)
-0x830000 ├──────────────────────────────────────┤ 2 MiB     (mtd6: k1 - Bank 1 Kernel)
-         │ Bank 1 Kernel (uImage)               │
-0xA30000 ├──────────────────────────────────────┤ 5312 KiB  (mtd7: r1 - Bank 1 Rootfs)
-         │ Bank 1 Rootfs (SquashFS)             │
-0xF60000 ├──────────────────────────────────────┤ 512 KiB   (mtd10: data)
-0xFE0000 ├──────────────────────────────────────┤ 64 KiB    (mtd11: hw - READ-ONLY)
-         │ Factory MAC, Calibration, & Board ID │
-0xFF0000 ├──────────────────────────────────────┤ 64 KiB    (mtd12: sec - READ-ONLY)
-         │ Factory Optical Calibration Data     │
-0x1000000 └──────────────────────────────────────┘
-```
+## Installing Safely from Stock Ubiquiti Firmware
 
 > [!IMPORTANT]
-> Partitions `mtd0` (`boot`), `mtd11` (`hw`), and `mtd12` (`sec`) are permanently marked **read-only** in the kernel device tree. They are never modified or overwritten during firmware updates, guaranteeing recovery.
+> **Never overwrite your running bank, `boot`, `hw`, or `sec`.**
+> Always install Open-Wave-Fiber into the **standby (unused) bank** so your original Ubiquiti stock firmware remains completely untouched as an instant fallback.
+
+### Method 1: Automated Safe Installer Script (Recommended — SSH or Serial)
+
+[`tools/install-wavefiber.sh`](tools/install-wavefiber.sh) automates standby-bank detection, flash layout verification, optional backup, read-back hash verification, and watchdog-protected trial boot (inspired by Peter-Pon's `install.sh`).
+
+**What the script enforces before writing a single byte:**
+1. Verifies `/proc/mtd` matches the exact 16 MiB Wave Fiber ONU partition map (`k0`/`k1` = `2 MiB`, `r0`/`r1` = `5312 KiB`, `boot`/`hw`/`sec` intact).
+2. Reads `/proc/cmdline` (`root=31:5` → Bank 0, `root=31:7` → Bank 1) to find the **running bank** and targets **only the standby bank**.
+3. Validates `uImage` (`0x27051956`) and `SquashFS` (`hsqs`) headers and size budgets.
+4. Marks `sw_valid<standby>=0` during erase/write, reads both partitions back from flash, and verifies exact `sha256sum`/`md5sum` parity **before** touching U-Boot boot selection.
+5. Arms **one-shot watchdog trial boot** by default (`sw_tryactive=<standby>`): if Open-Wave-Fiber fails to boot or nobody signs in within 5 minutes, U-Boot **automatically rolls back** to your untouched stock firmware!
+
+#### Step-by-Step (from Stock Firmware over SSH/Serial)
+1. Download `k0.uImage`, `r0.squashfs` (or `web-install.tar`), and [`tools/install-wavefiber.sh`](tools/install-wavefiber.sh) from the [Releases](https://github.com/micallan17/open-wave-fiber-onu-fw/releases) page.
+2. Copy them to `/tmp` on your Wave Fiber ONU:
+   ```bash
+   scp -O tools/install-wavefiber.sh k0.uImage r0.squashfs root@192.168.1.1:/tmp/
+   ```
+3. *(Recommended)* Run a **read-only dry run + factory backup** first, then copy the backups off to your PC:
+   ```bash
+   # On the ONU:
+   sh /tmp/install-wavefiber.sh /tmp/k0.uImage /tmp/r0.squashfs --dry-run --backup /tmp/backup
+
+   # From your PC (save mtd_hw.bin and mtd_sec.bin permanently!):
+   scp -O 'root@192.168.1.1:/tmp/backup/*' ./wavefiber-backup/
+   ```
+4. Flash to the standby bank and reboot into trial boot:
+   ```bash
+   # On the ONU:
+   sh /tmp/install-wavefiber.sh /tmp/k0.uImage /tmp/r0.squashfs
+   ```
+5. Within **5 minutes**, open `https://192.168.1.1/` (or `ssh root@192.168.1.1`) and sign in with `root` / `admin`. Once verified, `onu-trial` automatically commits the new bank! *(Pass `--commit` if you want to skip trial boot and commit immediately.)*
+
+### Method 2: U-Boot Serial TFTP Install (Recovery / Bench)
+
+If you have 3.3V TTL UART serial access (`115200 8N1`), power on the ONU, interrupt U-Boot (`9601D#`), set your PC to `192.168.1.7/24` running a TFTP server serving `uImage` (`k0.uImage`) and `rootfs` (`r0.squashfs`), and flash exclusively to **Bank 1**:
+
+```text
+setenv serverip 192.168.1.7
+run upk1
+run upr1
+setenv sw_valid1 1
+setenv sw_tryactive 1
+saveenv
+run b1
+```
+
+### Rolling Back to Your Previous (Stock) Firmware
+
+Because your stock bank is never overwritten during initial install, you can switch back at any time:
+
+- **From Open-Wave-Fiber SSH** (replace `0` with your stock bank):
+  ```bash
+  onu-update return 0 && reboot
+  ```
+- **From Stock SSH**:
+  ```bash
+  nv setenv sw_commit 0 && nv setenv sw_tryactive 2 && reboot
+  ```
+- **From U-Boot Serial (`9601D#`)**:
+  ```text
+  run b0
+  ```
 
 ---
 
-## Upgrades & Updates
+## Quick Start & First Sign-In
 
-### Web UI
-1. Navigate to **System → Software**.
-2. Select the signed firmware update file (`update-signed.bin`).
-3. Click **Upgrade**. The system verifies the digital signature, writes to the standby bank, and reboots cleanly.
+1. Connect your PC to the Wave Fiber ONU's 2.5GbE port and assign a static IP on `192.168.1.0/24` (e.g., `192.168.1.100/24`).
+2. Open the Web Management Panel at **`https://192.168.1.1/`** (or SSH to `ssh root@192.168.1.1`):
+   - **Username:** `root` (or `admin`)
+   - **Default Password:** `admin` *(you will be prompted to set a personal password on first sign-in)*
+3. **Configuring for your ISP OLT:**
+   - Navigate to **Operator → Identity** and set your ONU **Serial Number**, **Vendor ID**, **Equipment ID**, **Hardware Version**, and **Software Image Version** (for example, to match a Huawei `HG8145V5`: `HWTC`, `HG8145V5`, `26AD.A`, `V5R020C10S202`, `OMCC 0x80`).
+   - Connect your GPON fiber and check **Overview** / **Operator → OMCI database** for `O5 (In service)` and live TX/RX optical power.
 
-### Command Line (`onu-update`)
-From an SSH root prompt:
+---
+
+## Upgrading Open-Wave-Fiber
+
+Once running Open-Wave-Fiber, upgrades use Ed25519-signed `update-signed.bin` packages and automatically write to the standby bank while preserving all settings:
+
+### Web UI (Easiest)
+1. Go to **System → Software**.
+2. Upload **`update-signed.bin`**.
+3. Click **Upgrade** — the ONU verifies the Ed25519 signature, flashes the standby bank, and reboots into it.
+
+### Command Line (`onu-update` or `install-wavefiber.sh`)
 ```bash
-# Upload update-signed.bin to /tmp
+# On the ONU (expand /tmp RAM mount for the ~3.6 MiB update file):
 mount -o remount,size=16M /tmp
 
-# Write and verify update on standby bank
+# From your PC:
+scp -O update-signed.bin root@192.168.1.1:/tmp/
+
+# On the ONU:
 onu-update write /tmp/update-signed.bin
-
-# Check bank status
-onu-update status
-
-# Try the new bank on next boot
 onu-update try
-
 reboot
+```
+*(Or simply run `sh /tmp/install-wavefiber.sh /tmp/update-signed.bin` — it automatically detects Open-Wave-Fiber and uses `onu-update` with signature verification.)*
+
+---
+
+## Flash Layout
+
+```text
+0x000000 ┌──────────────────────────────────────┐ 256 KiB   (mtd0:  boot   — READ-ONLY)
+         │ U-Boot 2011.12 Bootloader            │
+0x040000 ├──────────────────────────────────────┤ 8 KiB     (mtd1:  env)
+         │ U-Boot Primary Environment           │
+0x042000 ├──────────────────────────────────────┤ 8 KiB     (mtd2:  env2)
+         │ U-Boot Redundant Environment         │
+0x044000 ├──────────────────────────────────────┤ 240 KiB   (mtd3:  config — JFFS2)
+         │ Persistent Settings & Identity       │
+0x080000 ├──────────────────────────────────────┤ 2 MiB     (mtd4:  k0     — Bank 0 Kernel)
+         │ Bank 0 Kernel (uImage)               │
+0x280000 ├──────────────────────────────────────┤ 5312 KiB  (mtd5:  r0     — Bank 0 Rootfs)
+         │ Bank 0 Rootfs (SquashFS)             │
+0x7B0000 ├──────────────────────────────────────┤ 448 KiB   (mtd8:  oops   — mtdoops)
+0x820000 ├──────────────────────────────────────┤ 64 KiB    (mtd9:  rr)
+0x830000 ├──────────────────────────────────────┤ 2 MiB     (mtd6:  k1     — Bank 1 Kernel)
+         │ Bank 1 Kernel (uImage)               │
+0xA30000 ├──────────────────────────────────────┤ 5312 KiB  (mtd7:  r1     — Bank 1 Rootfs)
+         │ Bank 1 Rootfs (SquashFS)             │
+0xF60000 ├──────────────────────────────────────┤ 512 KiB   (mtd10: data)
+0xFE0000 ├──────────────────────────────────────┤ 64 KiB    (mtd11: hw     — READ-ONLY)
+         │ Per-Unit RTL8290C Optical Cal Data   │
+0xFF0000 ├──────────────────────────────────────┤ 64 KiB    (mtd12: sec    — READ-ONLY)
+         │ Factory MAC, Board ID & Security     │
+0x1000000└──────────────────────────────────────┘
 ```
 
 ---
@@ -149,40 +205,44 @@ reboot
 ## Building from Source
 
 ### Prerequisites
-* A Linux host (Debian 12, Ubuntu 22.04/24.04, or WSL2).
-* Dependencies:
+- Linux host (Debian 13 / Ubuntu 24.04 / WSL2) with standard build tools:
   ```bash
   sudo apt update
   sudo apt install -y build-essential libncurses-dev bison flex libssl-dev \
-      libelf-dev u-boot-tools rsync git python3 python3-pip
+      libelf-dev u-boot-tools rsync git python3 cpio unzip bc file gawk \
+      cmake zstd xz-utils qemu-user
   ```
 
-### Build Steps
+### Build, Audit & Sign
 ```bash
-# Clone the repository
-git clone -b wave-fiber-onu https://github.com/micallan17/open-dfp-34x-2c.git
-cd open-dfp-34x-2c
+git clone https://github.com/micallan17/open-wave-fiber-onu-fw.git
+cd open-wave-fiber-onu-fw
 
-# Build the complete image (kernel, rootfs, and update package)
-make image
+# Build kernel, rootfs, update.bin, and web-install.tar (runs image-check + isa-gate)
+make BOARD=ubnt_wave_fiber_onu
 
-# Sign the resulting update package with your release key
+# Sign update.bin with your Ed25519 private key
 python3 br2-external/board/dfp-34x-2c3/signupdate.py sign \
     ~/.keys/wavefiber-release-key.pem \
     build/image/images/update.bin \
     build/image/images/update-signed.bin
+
+# Verify signature against the public keyring
+python3 br2-external/board/dfp-34x-2c3/signupdate.py check \
+    build/image/images/update-signed.bin \
+    br2-external/board/dfp-34x-2c3/overlay/etc/onu-update.keys
 ```
 
 ---
 
 ## License
 
-This software is released under the **GNU General Public License v2.0 only** (`GPL-2.0-only`), preserving all original upstream copyrights and licenses:
+Released under the **GNU General Public License v2.0 only** (`GPL-2.0-only`), preserving all upstream copyrights and licenses:
 
-* **Open-Wave-Fiber Port:** Copyright (C) 2026 Allan & Contributors.
-* **open-dfp-34x-2c / BuchOS Base:** Copyright (C) 2026 Paweł Phan (`szop.hektar_1w@icloud.com`).
-* **Linux Kernel:** Copyright (C) Linus Torvalds and Linux kernel contributors.
-* **Monocypher:** Dual-licensed under BSD-2-Clause / CC0.
+- **Open-Wave-Fiber Port:** Copyright (C) 2026 Allan & Contributors.
+- **open-dfp-34x-2c / BuchOS Base:** Copyright (C) 2026 Paweł Phan (`szop.hektar_1w@icloud.com`).
+- **Linux Kernel:** Copyright (C) Linus Torvalds and Linux kernel contributors.
+- **Monocypher:** Dual-licensed under BSD-2-Clause / CC0.
 
 For full license texts, see the [`LICENSES/`](LICENSES/) directory.
 
