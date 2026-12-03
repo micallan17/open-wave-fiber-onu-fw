@@ -486,9 +486,9 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
           <g className="pointer-events-none">
             <rect
               x={8}
-              y={156}
+              y={148}
               width={344}
-              height={426}
+              height={434}
               rx={16}
               fill="var(--color-base-200)"
               fillOpacity={0.2}
@@ -499,7 +499,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
             />
             <text
               x={22}
-              y={174}
+              y={163}
               className="fill-primary text-[10px] font-bold tracking-widest uppercase opacity-90"
             >
               Ubiquiti Wave Fiber ONU

@@ -62,9 +62,21 @@ This project is a dedicated hardware port of **[open-dfp-34x-2c (BuchOS)](https:
 
 ### Live ISP Field Test Summary (`2026.12.02-0151`)
 Verified on a live production **Huawei GPON OLT (`HWTC · 10`)**:
-- **GPON Lock & Stability:** `O3 → O4 → O5` ranging in **`0.21 s`** (`ONU-ID 13`, `EqD 286432 bits`), continuous `O5` operation with **0 drops**, **0 alarms**, **0 new BIP / PLOAM CRC errors** across **117M+ bandwidth maps** and **28M+ GEM frames**.
-- **Open-Source `rtl8290c` Optics:** Live calibrated **RX `−18.0` to `−18.2 dBm`**, **TX `+3.5 dBm`**, active **13–14 mA** laser bias with closed-loop APC temperature compensation, **3.29 V** VCC, and **3× solid white** front signal LEDs.
-- **Data Plane & Offload:** All 3 ISP VLANs (`307`, `3987`, `3988`) & T-CONTs provisioned automatically with **AES-128** on 2 GEM channels, passing **full ISP subscribed download speed** over **2.5GbE (`eth0`)** with hardware switch offload (**3.65 GB+** transferred, 0 TX drops).
+- **GPON Lock & Stability:** `O3 → O4 → O5` ranging in **`0.21 s`** (`ONU-ID 13`, `EqD 286432 bits`), multi-hour continuous `O5` operation with **0 drops**, **0 alarms**, **1,000+ OMCI messages (0 rejected)**, and **0 new BIP / PLOAM CRC errors** across **319M+ bandwidth maps** and **90.7M+ GEM frames**.
+- **Open-Source `rtl8290c` Optics:** Live calibrated **RX `−18.0` to `−18.2 dBm`**, **TX `+3.5 dBm`**, active **13–15 mA** laser bias with closed-loop APC temperature compensation, **3.29 V** VCC, thermally plateaued (~`78–80 °C`), and **3× solid white** front signal LEDs.
+- **Data Plane & Offload:** All 3 ISP VLANs (`307`, `3987`, `3988`) & T-CONTs provisioned automatically with **AES-128** on 2 GEM channels, passing **full ISP subscribed download speed** over **2.5GbE (`eth0`)** with hardware switch offload (**10+ GB** transferred, 0 TX drops, 0 bytes memory leaked).
+
+### OLT Compatibility & Testing Disclaimer
+
+> [!NOTE]
+> **Field-Testing Scope:** This firmware has currently been live-tested on a production **Huawei (`HWTC`)** GPON OLT (Class B+ optics, bridge mode / PPTP Ethernet UNI, AES-128 encryption). While the GPON and OMCI stacks implement standard **ITU-T G.984.3** and **ITU-T G.988**, compatibility with other OLT vendors and provisioning profiles (e.g., VEIP, PPPoE-on-ONU, IPTV multicast, or TX power levelling `Change_Power_Level` modes 1/2) has not yet been field-verified. Community test reports and issue feedback are warmly welcomed!
+
+| OLT Vendor | Status | Tested Profile / Notes |
+| :--- | :--- | :--- |
+| **Huawei (`HWTC`)** | **Verified Live** | MA5600T/MA5800 (`HWTC · 10`), PPTP ETH UNI bridge, multi-VLAN, AES-128, `ME 263` optical test (`select=0`) |
+| **Nokia / Alcatel-Lucent (`ALCL`)** | Untested | Standard G.984.3 / G.988 implemented — community reports welcome |
+| **ZTE (`ZTEG`)** | Untested | Standard G.984.3 / G.988 implemented — community reports welcome |
+| **Ubiquiti UFiber / Calix / FiberHome** | Untested | Standard G.984.3 / G.988 implemented — community reports welcome |
 
 ---
 

@@ -35,10 +35,10 @@ export function AboutPage() {
                 Lexra LX5281 MIPS architecture).
               </p>
               <p className="leading-relaxed text-base-content/80">
-                It provides an independent, fully open-source firmware alternative featuring modern Linux
-                6.18 LTS, hardware-offloaded GPON stack with OMCI management, native BOSA optical calibration
-                (Semtech GN25L95 &amp; Realtek RTL8290C), full 1GbE/2.5GbE wire-speed switching, and fail-safe
-                dual-bank (A/B) firmware lifecycle management.
+                It provides an independent, 100% open-source firmware alternative featuring modern Linux
+                6.18 LTS, a hardware-offloaded GPON stack with OMCI management, a ground-up GPL-2.0 Realtek
+                RTL8290C BOSA optical driver with per-unit factory calibration loading, full 1GbE/2.5GbE
+                wire-speed switching, and fail-safe dual-bank (A/B) firmware lifecycle management.
               </p>
             </div>
             <div className="mt-2 border-t border-base-300 pt-3">
