@@ -1,0 +1,90 @@
+name: OLT Compatibility Report
+description: Report your test results on a live GPON OLT (Huawei, Nokia, ZTE, Calix, Ubiquiti UFiber, etc.)
+title: "[OLT Report] <OLT Vendor / Model> - <O5 Working / Partial / Issue>"
+labels: ["olt-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for testing **Open-Wave-Fiber** on your OLT! Your report helps grow the OLT Compatibility Matrix in the README.
+        **Privacy reminder:** Please redact your GPON Serial Number, PLOAM password, LOID, and public IP addresses before posting logs.
+
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware Version / Build
+      description: Release tag or internal build version from System -> Firmware (e.g. v1.0.0-rc1 / 2026.12.03-0259)
+      placeholder: v1.0.0-rc1 (2026.12.03-0259)
+    validations:
+      required: true
+
+  - type: input
+    id: olt_vendor
+    attributes:
+      label: OLT Vendor & Model / Version
+      description: Shown in Fibre -> Stats ("Operator OLT") or known from your ISP (e.g. HWTC · 10, ALCL, ZTEG, UBNT, CXNK)
+      placeholder: Huawei (HWTC · 10) / Nokia (ALCL) / ZTE (ZTEG) / Unknown
+    validations:
+      required: true
+
+  - type: dropdown
+    id: gpon_state
+    attributes:
+      label: Highest GPON State Reached
+      options:
+        - O5 (Operation — fully working with internet traffic)
+        - O5 (Operation — registered, but no/partial traffic or VLAN issue)
+        - O4 (Ranging)
+        - O3 (Serial Number)
+        - O2 (Standby)
+        - O1 (Initial / No signal)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: link_speed
+    attributes:
+      label: LAN (2.5GbE) Link & Throughput
+      options:
+        - 2.5 Gb/s — full ISP speed
+        - 1 Gb/s — full ISP speed
+        - Linked, but reduced speed or packet drops
+        - Not tested / Other
+    validations:
+      required: false
+
+  - type: textarea
+    id: optics
+    attributes:
+      label: Optical Telemetry (Fibre -> Stats)
+      description: Optional — helps confirm rtl8290c calibration across different Wave Fiber ONU units.
+      placeholder: |
+        RX Power: -18.0 dBm
+        TX Power: +3.5 dBm
+        Laser Bias: 15 mA
+        VCC: 3.29 V
+        Module Temp: 79.3 C
+    validations:
+      required: false
+
+  - type: textarea
+    id: identity
+    attributes:
+      label: OMCI Identity / Auth Settings Used
+      description: Which fields did you need to set (without posting your actual serial/password)?
+      placeholder: |
+        - Cloned Vendor ID / Serial: Yes / No
+        - Equipment ID / Software Version override: Yes / No
+        - PLOAM Password / LOID: Yes / No
+        - ISP Auth: DHCP / PPPoE / Tagged VLAN(s)
+    validations:
+      required: false
+
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes, Quirks, or Logs
+      description: Any OMCI rejections, VLAN/multicast quirks, soak duration, or redacted dmesg snippets.
+      placeholder: Share any details that worked well or need fixing!
+    validations:
+      required: false

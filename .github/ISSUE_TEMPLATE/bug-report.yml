@@ -1,0 +1,62 @@
+name: Bug Report
+description: Report a bug in the kernel driver, OMCI daemon, Web UI, installer, or build system
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting an issue!
+        **Privacy reminder:** Please redact your GPON Serial Number, PLOAM password, LOID, and passwords before pasting logs.
+
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware Version / Commit
+      description: Release tag, internal build version, or Git commit hash.
+      placeholder: v1.0.0-rc1 (2026.12.03-0259)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      options:
+        - Optics / RTL8290C driver
+        - GPON / OMCI (omcid)
+        - Web UI / pond
+        - Switch / 2.5GbE (RTL8221B) / VLANs
+        - Installer / Dual-Bank Updates
+        - Build System / Toolchain
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected to happen instead.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Flash firmware to standby bank...
+        2. Open page / run command...
+        3. Observe error...
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs / Diagnostics
+      description: Output from `dmesg`, `onu-update status`, browser console, or `hwmon` (redacted).
+      render: shell
+    validations:
+      required: false
