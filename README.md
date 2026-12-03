@@ -55,10 +55,16 @@ This project is a dedicated hardware port of **[open-dfp-34x-2c (BuchOS)](https:
 | **Linux 6.18.64 LTS + RTL9601D Boot** | Verified | Dual-bank `k0/r0` & `k1/r1`, watchdog trial-boot rollback, `ramoops` crash dumps |
 | **2.5GbE LAN (`eth0` / RTL8221B)** | Verified | Auto-negotiation, wire-speed management (`cpu_rx_pps 0`), hardware DSA trap |
 | **Open-Source RTL8290C Optical Driver** | Verified | Chip ID `0x8290`, on-die eFuse constants, live SDADC temp / VCC / TX bias / TX & RX power, Class B+ thresholds |
-| **ITU-T G.984.3 / G.988 GPON & OMCI** | Verified | `omcid` wired to live `rtl8290c` `hwmon`, supports G.988 (`select=7`) & Huawei (`select=0`) `ME 263` optical tests |
-| **Web Panel & Persistence** | Verified | HTTPS/HTTP panel (`pond`), persistent passwords, OMCI identity, management VLAN/IP/gateway, browser time sync |
-| **LEDs & Physical Reset Button** | Verified | `ubnt-ledmon` optical bargraph (3/2/1 white LEDs + red LOS) & `ubnt-btnmon` reboot / factory reset |
+| **ITU-T G.984.3 / G.988 GPON & OMCI** | Verified Live | Tested on production **Huawei OLT (`HWTC · 10`)**: `O5 operation`, AES-128 encryption, `416` OMCI messages / `0` rejected, G.988 (`select=7`) & Huawei (`select=0`) `ME 263` optical tests |
+| **Web Panel & Persistence** | Verified | HTTPS/HTTP panel (`pond`), full-width live traffic flow diagram, persistent passwords, OMCI identity, management VLAN/IP/gateway, browser time sync |
+| **LEDs & Physical Reset Button** | Verified Live | `ubnt-ledmon` optical bargraph (3/2/1 white LEDs + red LOS) & `ubnt-btnmon` reboot / factory reset |
 | **GitHub CI (`kernel` + `WaveFiber CI`)** | Passing | `checkpatch --strict`, `rtl9602c_defconfig` (`W=1`), `tinyconfig`, `dt-bindings`, `docs`, and tool checks |
+
+### Live ISP Field Test Summary (`2026.12.02-0151`)
+Verified on a live production **Huawei GPON OLT (`HWTC · 10`)**:
+- **GPON Lock & Stability:** `O3 → O4 → O5` ranging in **`0.21 s`** (`ONU-ID 13`, `EqD 286432 bits`), continuous `O5` operation with **0 drops**, **0 alarms**, **0 new BIP / PLOAM CRC errors** across **117M+ bandwidth maps** and **28M+ GEM frames**.
+- **Open-Source `rtl8290c` Optics:** Live calibrated **RX `−18.0` to `−18.2 dBm`**, **TX `+3.5 dBm`**, active **13–14 mA** laser bias with closed-loop APC temperature compensation, **3.29 V** VCC, and **3× solid white** front signal LEDs.
+- **Data Plane & Offload:** All 3 ISP VLANs (`307`, `3987`, `3988`) & T-CONTs provisioned automatically with **AES-128** on 2 GEM channels, passing **full ISP subscribed download speed** over **2.5GbE (`eth0`)** with hardware switch offload (**3.65 GB+** transferred, 0 TX drops).
 
 ---
 

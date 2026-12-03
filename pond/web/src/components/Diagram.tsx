@@ -66,7 +66,7 @@ const WIDE: Layout = {
     sfp: { x: 644, y: 38, w: 168, h: 88 },
     host: { x: 872, y: 38, w: 170, h: 88 },
   },
-  gems: { x: 204, y: 156, cols: 3, w: 130, h: 54, gap: 8 },
+  gems: { x: 18, y: 156, cols: 4, w: 247, h: 56, gap: 12 },
 };
 
 const TALL: Layout = {
@@ -470,16 +470,15 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
 
   return (
     /*
-     * On a large screen the drawing takes the height the page leaves it and
-     * fits in it at its own proportions, which grow taller with every row of
-     * channels; on a smaller one it takes the width. The wrapper is always
-     * as wide as the card, so its width alone chooses the layout.
+     * Let the drawing fill the full width of the card at its natural aspect
+     * ratio rather than squeezing to a fixed viewport height with empty side
+     * margins. The wrapper's width still chooses the WIDE vs TALL layout.
      */
-    <div ref={wrap} className="w-full lg:min-h-0 lg:flex-1">
+    <div ref={wrap} className="w-full">
       {/* biome-ignore lint/a11y/useSemanticElements: the drawing groups its clickable parts */}
       <svg
         viewBox={`0 0 ${L.width} ${height}`}
-        className="w-full text-base-content lg:h-full"
+        className="block h-auto w-full text-base-content"
         role="group"
         aria-label={t("diagram.title")}
       >

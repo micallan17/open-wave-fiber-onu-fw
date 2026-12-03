@@ -2088,7 +2088,7 @@ int prov_network(struct prov_buf *out)
 #else
 
 #define NL_DUMP_CAP_LINKS (64 * 1024)
-#define NL_DUMP_CAP_OTHER (32 * 1024)
+#define NL_DUMP_CAP_OTHER (256 * 1024)
 
 #define NL_DUMP_CAP_ADDRS (16 * 1024)
 
