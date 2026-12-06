@@ -171,6 +171,17 @@ export function useToken() {
   return useQuery(tokenQuery);
 }
 
+/* Whether a read-only monitoring key is in force. */
+export const monitorQuery = queryOptions({
+  queryKey: ["monitor"],
+  queryFn: () => request<{ set: boolean }>("/api/monitor"),
+  staleTime: 60_000,
+});
+
+export function useMonitor() {
+  return useQuery(monitorQuery);
+}
+
 export function useTls() {
   return useQuery(tlsQuery);
 }
@@ -563,6 +574,35 @@ export function tokenOffOptions(qc: QueryClient) {
 export const useEndOthers = () => useMutation(endOthersOptions(useQueryClient()));
 export const useTokenNew = () => useMutation(tokenNewOptions(useQueryClient()));
 export const useTokenOff = () => useMutation(tokenOffOptions(useQueryClient()));
+
+/** A new read-only monitoring key, shown once in the reply. */
+export function monitorNewOptions(qc: QueryClient) {
+  return mutationOptions({
+    mutationKey: ["monitor", "new"],
+    mutationFn: ({ secret }: Keyed<object>) =>
+      request<{ ok: boolean; token?: string }>("/api/monitor/new", {
+        method: "POST",
+        ...withPassword(secret),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["monitor"] }),
+  });
+}
+
+/** Revoke the read-only monitoring key. */
+export function monitorOffOptions(qc: QueryClient) {
+  return mutationOptions({
+    mutationKey: ["monitor", "off"],
+    mutationFn: ({ secret }: Keyed<object>) =>
+      request<{ ok: boolean }>("/api/monitor/off", {
+        method: "POST",
+        ...withPassword(secret),
+      }),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["monitor"] }),
+  });
+}
+
+export const useMonitorNew = () => useMutation(monitorNewOptions(useQueryClient()));
+export const useMonitorOff = () => useMutation(monitorOffOptions(useQueryClient()));
 
 /** The SIP passwords of the phone's lines, which root's password shows. */
 export const usePhoneSecrets = () =>

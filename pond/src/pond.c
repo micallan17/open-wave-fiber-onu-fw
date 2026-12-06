@@ -89,10 +89,12 @@
 static const char *g_listen[POND_LISTEN_MAX];
 static int g_nlisten;
 static const char *g_tokenf;
+static const char *g_monitorf;
 static const char *g_keyf;
 static const char *g_ownf;
 static const char *g_web = "/usr/share/pond/www";
 static char g_token[128];
+static char g_monitor[128];
 static volatile sig_atomic_t g_stop;
 static time_t g_restart_at;
 
@@ -282,33 +284,42 @@ static void api_set(struct mg_connection *c, struct mg_http_message *hm,
  * at once and a removed one stops holding, with no restart that would end the
  * sessions.
  */
-static void load_token(void)
+static void load_token_file(const char *path, char *dst, size_t cap)
 {
 	size_t i;
 
-	g_token[0] = '\0';
-	if (!g_tokenf || prov_read_line(g_tokenf, g_token, sizeof(g_token))) {
-		g_token[0] = '\0';
+	dst[0] = '\0';
+	if (!path || prov_read_line(path, dst, cap)) {
+		dst[0] = '\0';
 		return;
 	}
-	for (i = 0; g_token[i]; i++)
-		if (g_token[i] == '\n' || g_token[i] == '\r' ||
-		    g_token[i] == ' ') {
-			g_token[i] = '\0';
+	for (i = 0; dst[i]; i++)
+		if (dst[i] == '\n' || dst[i] == '\r' || dst[i] == ' ') {
+			dst[i] = '\0';
 			break;
 		}
 }
 
-/* Whether the request carries the token, compared in constant time. */
-static bool authorised(struct mg_http_message *hm)
+static void load_token(void)
+{
+	load_token_file(g_tokenf, g_token, sizeof(g_token));
+}
+
+static void load_monitor(void)
+{
+	load_token_file(g_monitorf, g_monitor, sizeof(g_monitor));
+}
+
+/* Whether the request carries the bearer token in @path, compared in constant time. */
+static bool bearer_matches(struct mg_http_message *hm, const char *path, char *dst, size_t cap)
 {
 	const struct mg_str *h = mg_http_get_header(hm, "Authorization");
 	size_t n;
 
 	if (!h || h->len < 7 || strncmp(h->buf, "Bearer ", 7))
 		return false;
-	load_token();
-	n = strlen(g_token);
+	load_token_file(path, dst, cap);
+	n = strlen(dst);
 	if (!n || h->len != n + 7)
 		return false;
 
@@ -317,9 +328,58 @@ static bool authorised(struct mg_http_message *hm)
 		unsigned char diff = 0;
 
 		for (i = 0; i < n; i++)
-			diff |= (unsigned char)(h->buf[7 + i] ^ g_token[i]);
+			diff |= (unsigned char)(h->buf[7 + i] ^ dst[i]);
 		return diff == 0;
 	}
+}
+
+static bool authorised(struct mg_http_message *hm)
+{
+	return bearer_matches(hm, g_tokenf, g_token, sizeof(g_token));
+}
+
+static bool authorised_monitor(struct mg_http_message *hm)
+{
+	return bearer_matches(hm, g_monitorf, g_monitor, sizeof(g_monitor));
+}
+
+/* Safe read-only telemetry values allowed for the monitoring key. */
+static bool monitor_id_allowed(const char *name, size_t len)
+{
+	static const char *const allow[] = {
+		"onu", "optics", "thermal", "ports", "port_counters",
+		"gem_ports", "gem_counters", "tconts", "uptime",
+		"memory", "cpu", "firmware", "omci", "bridge",
+	};
+	size_t i;
+
+	for (i = 0; i < ARRAY_SIZE(allow); i++)
+		if (strlen(allow[i]) == len && !memcmp(allow[i], name, len))
+			return true;
+	return false;
+}
+
+static bool monitor_getm_allowed(struct mg_str query)
+{
+	char buf[256];
+	int n = mg_http_get_var(&query, "ids", buf, sizeof(buf));
+	const char *p = buf;
+	int count = 0;
+
+	if (n <= 0)
+		return false;
+	while (*p) {
+		const char *comma = strchr(p, ',');
+		size_t len = comma ? (size_t)(comma - p) : strlen(p);
+
+		if (!len || !monitor_id_allowed(p, len))
+			return false;
+		count++;
+		if (!comma)
+			break;
+		p = comma + 1;
+	}
+	return count > 0;
 }
 
 /* The session id of the request's cookie, or an empty string. */
@@ -658,6 +718,117 @@ static void api_token(struct mg_connection *c)
 {
 	load_token();
 	reply_json(c, 200, g_token[0] ? "{\"set\":true}" : "{\"set\":false}");
+}
+
+/* Whether a read-only monitoring key is in force; never the key. */
+static void api_monitor(struct mg_connection *c)
+{
+	load_monitor();
+	reply_json(c, 200, g_monitor[0] ? "{\"set\":true}" : "{\"set\":false}");
+}
+
+/* Prometheus OpenMetrics text exposition for direct scraping (/api/metrics). */
+static void api_metrics(struct mg_connection *c)
+{
+	char raw[4096];
+	char out[4096];
+	size_t len = 0;
+	struct prov_buf b;
+	double v = 0;
+
+	len += (size_t)snprintf(out + len, sizeof(out) - len,
+				"# HELP wavefiber_up Whether the Open-Wave-Fiber ONU daemon is responding.\n"
+				"# TYPE wavefiber_up gauge\n"
+				"wavefiber_up 1\n");
+
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_uptime(&b) == 0 && !b.overflow) {
+		struct mg_str js = mg_str_n(raw, b.len);
+		if (mg_json_get_num(js, "$.up_s", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_uptime_seconds counter\n"
+						"wavefiber_uptime_seconds %.2f\n", v);
+	}
+
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_memory(&b) == 0 && !b.overflow) {
+		struct mg_str js = mg_str_n(raw, b.len);
+		if (mg_json_get_num(js, "$.total_kb", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_memory_total_bytes gauge\n"
+						"wavefiber_memory_total_bytes %.0f\n", v * 1024.0);
+		if (mg_json_get_num(js, "$.available_kb", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_memory_available_bytes gauge\n"
+						"wavefiber_memory_available_bytes %.0f\n", v * 1024.0);
+	}
+
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_thermal(&b) == 0 && !b.overflow) {
+		struct mg_str js = mg_str_n(raw, b.len);
+		if (mg_json_get_num(js, "$.die_c", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_soc_temperature_celsius gauge\n"
+						"wavefiber_soc_temperature_celsius %.3f\n", v);
+	}
+
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_optics(&b) == 0 && !b.overflow) {
+		struct mg_str js = mg_str_n(raw, b.len);
+		if (mg_json_get_num(js, "$.temperature_c", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_optics_temperature_celsius gauge\n"
+						"wavefiber_optics_temperature_celsius %.3f\n", v);
+		if (mg_json_get_num(js, "$.vcc_v", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_optics_vcc_volts gauge\n"
+						"wavefiber_optics_vcc_volts %.3f\n", v);
+		if (mg_json_get_num(js, "$.bias_ma", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_optics_bias_milliamps gauge\n"
+						"wavefiber_optics_bias_milliamps %.3f\n", v);
+		if (mg_json_get_num(js, "$.tx_power_uw", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_optics_tx_power_microwatts gauge\n"
+						"wavefiber_optics_tx_power_microwatts %.0f\n", v);
+		if (mg_json_get_num(js, "$.rx_power_uw", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_optics_rx_power_microwatts gauge\n"
+						"wavefiber_optics_rx_power_microwatts %.0f\n", v);
+	}
+
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_onu(&b) == 0 && !b.overflow) {
+		struct mg_str js = mg_str_n(raw, b.len);
+		char *st = mg_json_get_str(js, "$.state");
+
+		if (st && (st[0] == 'o' || st[0] == 'O') && st[1] >= '1' && st[1] <= '7')
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_gpon_state gauge\n"
+						"wavefiber_gpon_state %d\n", st[1] - '0');
+		free(st);
+		if (mg_json_get_num(js, "$.counters.bip_errors", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_gpon_bip_errors_total counter\n"
+						"wavefiber_gpon_bip_errors_total %.0f\n", v);
+		if (mg_json_get_num(js, "$.counters.gem_frames", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_gpon_gem_frames_total counter\n"
+						"wavefiber_gpon_gem_frames_total %.0f\n", v);
+		if (mg_json_get_num(js, "$.counters.ploam_crc_errors", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_gpon_ploam_crc_errors_total counter\n"
+						"wavefiber_gpon_ploam_crc_errors_total %.0f\n", v);
+		if (mg_json_get_num(js, "$.counters.bwmap_rx", &v))
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"# TYPE wavefiber_gpon_bwmap_rx_total counter\n"
+						"wavefiber_gpon_bwmap_rx_total %.0f\n", v);
+	}
+
+	mg_http_reply(c, 200,
+		      "Content-Type: text/plain; version=0.0.4; charset=utf-8\r\n"
+		      "Cache-Control: no-store\r\n",
+		      "%s", out);
 }
 
 /* Restart the stick a moment after the reply has gone. */
@@ -1026,9 +1197,31 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 	cookie_session(hm, sid);
 	bool session = auth_session(sid, time(NULL));
 	bool token = !session && authorised(hm);
+	bool mon = !session && !token && authorised_monitor(hm);
 
-	if (!session && !token) {
+	if (!session && !token && !mon) {
 		reply_err(c, 401, "unauthorised", "sign in, or present a bearer token");
+		return;
+	}
+	/* Read-only monitoring key: GET-only on safe telemetry endpoints. */
+	if (mon) {
+		if (mg_strcmp(hm->method, mg_str("GET"))) {
+			reply_err(c, 403, "read_only", "the monitoring key can only read status");
+		} else if (mg_match(hm->uri, mg_str("/api/metrics"), NULL)) {
+			api_metrics(c);
+		} else if (mg_match(hm->uri, mg_str("/api/getm"), NULL)) {
+			if (monitor_getm_allowed(hm->query))
+				api_getm(c, hm->query);
+			else
+				reply_err(c, 403, "read_only", "value not allowed for monitoring key");
+		} else if (mg_match(hm->uri, mg_str("/api/get/*"), caps)) {
+			if (monitor_id_allowed(caps[0].buf, caps[0].len))
+				api_get(c, caps[0], hm->query);
+			else
+				reply_err(c, 403, "read_only", "value not allowed for monitoring key");
+		} else {
+			reply_err(c, 403, "read_only", "the monitoring key can only read status");
+		}
 		return;
 	}
 	/* A change made from a browser comes from this panel, not another site. */
@@ -1073,6 +1266,14 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 	}
 	if (mg_match(hm->uri, mg_str("/api/token"), NULL)) {
 		api_token(c);
+		return;
+	}
+	if (mg_match(hm->uri, mg_str("/api/monitor"), NULL)) {
+		api_monitor(c);
+		return;
+	}
+	if (mg_match(hm->uri, mg_str("/api/metrics"), NULL)) {
+		api_metrics(c);
 		return;
 	}
 	/* The servers' keys: answered now, or once onu-act has done the change. */
@@ -1198,6 +1399,8 @@ int main(int argc, char **argv)
 			g_listen[g_nlisten++] = argv[++i];
 		else if (!strcmp(argv[i], "-t") && i + 1 < argc)
 			g_tokenf = argv[++i];
+		else if (!strcmp(argv[i], "-m") && i + 1 < argc)
+			g_monitorf = argv[++i];
 		else if (!strcmp(argv[i], "-k") && i + 1 < argc)
 			g_keyf = argv[++i];
 		else if (!strcmp(argv[i], "-c") && i + 1 < argc)

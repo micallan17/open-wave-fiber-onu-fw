@@ -126,6 +126,10 @@ const struct act_method act_methods[] = {
 	  .needs_password = true },
 	{ .name = "token_off", .program = "/usr/sbin/onu-config", .fixed = { "token", "off" },
 	  .needs_password = true },
+	{ .name = "monitor_new", .program = "/usr/sbin/onu-config", .fixed = { "monitor", "new" },
+	  .needs_password = true },
+	{ .name = "monitor_off", .program = "/usr/sbin/onu-config", .fixed = { "monitor", "off" },
+	  .needs_password = true },
 	{ .name = "date_set", .program = "/bin/date", .fixed = { "-s" },
 	  .params = { { "time", "@" DIGITS, 20 } } },
 };

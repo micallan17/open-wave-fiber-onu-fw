@@ -466,7 +466,7 @@ static bool files_verb(const char *verb)
 {
 	static const char *const verbs[] = {
 		"load", "save", "identity", "password", "auth", "system", "pd",
-		"tls", "ssh", "token",
+		"tls", "ssh", "token", "monitor",
 	};
 
 	for (size_t i = 0; i < ARRAY_SIZE(verbs); i++)
@@ -1316,7 +1316,8 @@ int main(int argc, char **argv)
 		      "       onu-config slots DEVICE | erase-slots DEVICE\n"
 		      "       onu-config load | save | identity | password |\n"
 		      "                  auth HASH | system | pd N | tls | ssh\n"
-		      "       onu-config token [new | off | install]\n", stderr);
+		      "       onu-config token [new | off | install]\n"
+		      "       onu-config monitor [new | off | install]\n", stderr);
 		return 2;
 	}
 

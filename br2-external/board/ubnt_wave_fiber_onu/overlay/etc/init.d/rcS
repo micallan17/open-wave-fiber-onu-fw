@@ -302,6 +302,7 @@ onu-svc start trials -- /usr/lib/onu/onu-change watch ||
 onu-svc start act -- /usr/lib/onu/onu-act || warn "the panel can change nothing"
 mkdir -p /run/pond && chown pond:pond /run/pond && chmod 700 /run/pond
 onu-config token install || warn "the token of scripts is not the status daemon's"
+onu-config monitor install || warn "the monitoring key is not the status daemon's"
 # The panel's key, and the own certificate when the store keeps one, for the
 # status daemon alone to read (onu-config tls install, which a change through
 # the panel does again). The daemon starts as root, binds its ports, 80 and

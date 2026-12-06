@@ -57,7 +57,17 @@
 /* The most a body takes: a chain of 8 KiB in PEM, its key and their JSON. */
 #define KEYS_BODY_MAX (32u * 1024u)
 
-enum keys_kind { K_HOST, K_ADD, K_REMOVE, K_ONLY, K_TLS, K_TOKEN_NEW, K_TOKEN_OFF };
+enum keys_kind {
+	K_HOST,
+	K_ADD,
+	K_REMOVE,
+	K_ONLY,
+	K_TLS,
+	K_TOKEN_NEW,
+	K_TOKEN_OFF,
+	K_MONITOR_NEW,
+	K_MONITOR_OFF,
+};
 
 static const struct {
 	const char *path;
@@ -73,6 +83,8 @@ static const struct {
 	{ "/api/tls/self-signed", "tls_own_remove", K_TLS },
 	{ "/api/token/new", "token_new", K_TOKEN_NEW },
 	{ "/api/token/off", "token_off", K_TOKEN_OFF },
+	{ "/api/monitor/new", "monitor_new", K_MONITOR_NEW },
+	{ "/api/monitor/off", "monitor_off", K_MONITOR_OFF },
 };
 
 /* The token of scripts: 64 hexadecimal digits (onu-config token). */
@@ -182,7 +194,7 @@ static void done_reply(struct mg_connection *c, enum keys_kind kind, const char 
 		pv_comma(&b);
 		pv_key(&b, "tls");
 		prov_tls(&b);
-	} else if (kind == K_TOKEN_NEW && token_of(said, token)) {
+	} else if ((kind == K_TOKEN_NEW || kind == K_MONITOR_NEW) && token_of(said, token)) {
 		pv_comma(&b);
 		pv_key(&b, "token");
 		pv_str(&b, token);

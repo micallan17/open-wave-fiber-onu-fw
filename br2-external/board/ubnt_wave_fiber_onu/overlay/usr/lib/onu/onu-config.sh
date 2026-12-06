@@ -97,6 +97,7 @@ TLS_OWN=$RUN/onu-tls-own
 SSHKEY=$RUN/onu-ssh-key
 HOSTKEY=$RUN/dropbear/host_key
 TOKEN=$RUN/onu-pond-token
+MONITOR_TOKEN=$RUN/onu-pond-monitor-token
 POND_DIR=$RUN/pond
 SOURCE=$RUN/onu-identity-source
 STATE=$RUN/onu-store
@@ -265,11 +266,11 @@ load() {
 	}
 	umask 077
 	rm -f "$CONF.new" "$CREDS"*.new "$AUTH.new" "$SYSTEM.new" "$PD"* "$TLS.new" \
-		"$TLS_OWN.new" "$SSHKEY.new" "$TOKEN.new"
+		"$TLS_OWN.new" "$SSHKEY.new" "$TOKEN.new" "$MONITOR_TOKEN.new"
 	printf '%s\n' "$list" | awk -v conf="$CONF.new" \
 		-v creds="$CREDS" -v auth="$AUTH.new" -v max="$MAX_SESSIONS" \
 		-v sys="$SYSTEM.new" -v pd="$PD" -v tls="$TLS.new" -v ssh="$SSHKEY.new" \
-		-v tok="$TOKEN.new" -v own="$TLS_OWN.new" '
+		-v tok="$TOKEN.new" -v mon="$MONITOR_TOKEN.new" -v own="$TLS_OWN.new" '
 		{
 			i = index($0, "=")
 			if (i < 2)
@@ -292,6 +293,7 @@ load() {
 		# The keys root logs in with: onu-config ssh-keys install.
 		k ~ /^SSH_/ { next }
 		k == "POND_TOKEN" { if (v != "") print v > tok; next }
+		k == "POND_MONITOR_TOKEN" { if (v != "") print v > mon; next }
 		k ~ /^SYS_/ { if (v != "") print substr(k, 5) "=" v > sys; next }
 		k ~ /^PD[1-9]_HOST$/ {
 			if (v != "")
@@ -362,6 +364,11 @@ load() {
 		mv "$TOKEN.new" "$TOKEN"
 	else
 		rm -f "$TOKEN"
+	fi
+	if [ -e "$MONITOR_TOKEN.new" ]; then
+		mv "$MONITOR_TOKEN.new" "$MONITOR_TOKEN"
+	else
+		rm -f "$MONITOR_TOKEN"
 	fi
 	[ -n "$known" ] && [ -z "$list" ] && first_password
 	[ -n "$known" ] && [ -z "$list" ] && first_management
@@ -963,6 +970,71 @@ token() {
 	esac
 }
 
+# The read-only monitoring key in force: what load put in /run/onu-pond-monitor-token.
+current_monitor() {
+	hex=
+	[ -r "$MONITOR_TOKEN" ] && read -r hex <"$MONITOR_TOKEN"
+	is_token "$hex" || hex=
+	[ -n "$hex" ]
+}
+
+install_monitor() {
+	[ -d "$POND_DIR" ] || return 0
+	if ! current_monitor; then
+		rm -f "$POND_DIR/monitor-token" "$POND_DIR/monitor-token.new"
+		return 0
+	fi
+	(umask 077 && echo "$hex" >"$POND_DIR/monitor-token.new") &&
+		chown pond:pond "$POND_DIR/monitor-token.new" && chmod 400 "$POND_DIR/monitor-token.new" &&
+		mv "$POND_DIR/monitor-token.new" "$POND_DIR/monitor-token" || {
+		rm -f "$POND_DIR/monitor-token.new"
+		log "the monitoring key is not the status daemon's"
+		return 1
+	}
+}
+
+monitor() {
+	case ${1:-} in
+	"")
+		current_monitor || {
+			log "no monitoring key: onu-config monitor new makes one"
+			return 1
+		}
+		echo "$hex"
+		;;
+	new)
+		seeded
+		hex=$(tr -dc '0-9a-f' </dev/urandom | head -c 64)
+		is_token "$hex" || {
+			log "no monitoring key: no random numbers"
+			return 1
+		}
+		if [ -z "$STORE" ]; then
+			log "the monitoring key is not kept: no store"
+		elif ! echo "POND_MONITOR_TOKEN=$hex" | onu-config --store "$STORE" import; then
+			log "the monitoring key is not kept: the store refused it"
+			return 1
+		fi
+		(umask 077 && echo "$hex" >"$MONITOR_TOKEN.new" && mv "$MONITOR_TOKEN.new" "$MONITOR_TOKEN") || return 1
+		install_monitor
+		echo "$hex"
+		;;
+	off)
+		if [ -n "$STORE" ]; then
+			onu-config --store "$STORE" unset POND_MONITOR_TOKEN || return 1
+		fi
+		rm -f "$MONITOR_TOKEN"
+		install_monitor
+		;;
+	install)
+		install_monitor
+		;;
+	*)
+		return 2
+		;;
+	esac
+}
+
 if [ -z "${ONU_STORE:-}" ] && [ "${1:-}" = load ]; then
 	mount_config || log "the partition \"config\" is not mounted"
 fi
@@ -1024,6 +1096,9 @@ ssh)
 	;;
 token)
 	token "${2:-}"
+	;;
+monitor)
+	monitor "${2:-}"
 	;;
 *)
 	echo "usage: onu-config load|save|identity|password|auth HASH|system|pd N|tls|ssh" >&2

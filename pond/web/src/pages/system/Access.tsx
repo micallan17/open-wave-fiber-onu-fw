@@ -19,6 +19,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  Activity,
   Bot,
   Check,
   CircleAlert,
@@ -36,6 +37,9 @@ import { useForm } from "react-hook-form";
 import { useChangePassword, useSignOut } from "../../api/auth";
 import {
   useEndOthers,
+  useMonitor,
+  useMonitorNew,
+  useMonitorOff,
   useSessions,
   useSsh,
   useSshHostKey,
@@ -1095,6 +1099,177 @@ function AiAgentCard() {
   );
 }
 
+/* ---------------------------------------------------------- Monitoring */
+
+function MonitoringExamples({ origin, keyValue }: { origin: string; keyValue: string }) {
+  const { t } = useI18n();
+  const host = origin.replace(/^https?:\/\//, "");
+  const snippet = [
+    `# curl (Prometheus metrics)`,
+    `curl -sk -H "Authorization: Bearer ${keyValue}" "${origin}/api/metrics"`,
+    ``,
+    `# curl (JSON status for scripts)`,
+    `curl -sk -H "Authorization: Bearer ${keyValue}" "${origin}/api/getm?ids=onu,optics,thermal,ports,uptime,memory"`,
+    ``,
+    `# prometheus.yml`,
+    `scrape_configs:`,
+    `  - job_name: wavefiber_onu`,
+    `    scrape_interval: 60s`,
+    `    scheme: https`,
+    `    metrics_path: /api/metrics`,
+    `    tls_config: { insecure_skip_verify: true }`,
+    `    authorization: { credentials: "${keyValue}" }`,
+    `    static_configs: [{ targets: ["${host}"] }]`,
+    ``,
+    `# Home Assistant configuration.yaml`,
+    `rest:`,
+    `  - resource: "${origin}/api/getm?ids=onu,optics,thermal,uptime"`,
+    `    scan_interval: 60`,
+    `    verify_ssl: false`,
+    `    headers:`,
+    `      Authorization: "Bearer ${keyValue}"`,
+    `    sensor:`,
+    `      - name: "ONU GPON State"`,
+    `        value_template: "{{ value_json.onu.state | upper }}"`,
+    `      - name: "ONU RX Optical Power"`,
+    `        unit_of_measurement: "uW"`,
+    `        value_template: "{{ value_json.optics.rx_power_uw }}"`,
+    `      - name: "ONU BOSA Temperature"`,
+    `        unit_of_measurement: "°C"`,
+    `        value_template: "{{ value_json.optics.temperature_c | round(1) }}"`,
+  ].join("\n");
+
+  return (
+    <details className="rounded-box border border-base-300 px-3 py-2 text-xs">
+      <summary className="cursor-pointer select-none font-medium text-base-content/80">
+        {t("access.monExamples")}
+      </summary>
+      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-field bg-base-200 p-2.5 font-mono text-[11px] leading-relaxed">
+        {snippet}
+      </pre>
+    </details>
+  );
+}
+
+/* Dedicated read-only monitoring key + Prometheus / Home Assistant examples. */
+function MonitoringCard() {
+  const { t } = useI18n();
+  const mon = useMonitor();
+  const made = useMonitorNew();
+  const off = useMonitorOff();
+  const confirm = useConfirm();
+  const [copied, setCopied] = useState(false);
+  const enabled = !!mon.data?.set;
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://192.168.1.1";
+  const shownKey = made.isSuccess && made.data?.token ? made.data.token : null;
+
+  const enableOrRotate = () => {
+    off.reset();
+    setCopied(false);
+    confirm.open({
+      title: t("access.monEnableTitle"),
+      body: t("access.monEnableConfirm"),
+      action: t("access.monEnableAction"),
+      run: (secret) => made.mutateAsync({ secret }),
+    });
+  };
+
+  const disable = () => {
+    made.reset();
+    setCopied(false);
+    confirm.open({
+      title: t("access.monOffTitle"),
+      body: t("access.monOffConfirm"),
+      action: t("access.monOffAction"),
+      danger: true,
+      run: (secret) => off.mutateAsync({ secret }),
+    });
+  };
+
+  return (
+    <Card
+      title={
+        <span className="inline-flex items-center gap-2">
+          <Activity className="size-4 text-primary" aria-hidden />
+          {t("access.monTitle")}
+        </span>
+      }
+      action={
+        <Badge tone={enabled ? "good" : "neutral"}>
+          {t(enabled ? "access.tokenSet" : "access.tokenNone")}
+        </Badge>
+      }
+    >
+      <label className="flex cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          className="toggle toggle-success"
+          checked={enabled}
+          disabled={!mon.data || made.isPending || off.isPending}
+          onChange={(e) => (e.currentTarget.checked ? enableOrRotate() : disable())}
+        />
+        <span className="text-sm font-medium">{t("access.monToggle")}</span>
+      </label>
+      <Hint>{t(enabled ? "access.monActive" : "access.monOff")}</Hint>
+      <Warn>{t("access.monWarn")}</Warn>
+      {enabled && (
+        <>
+          <Facts
+            rows={[
+              ["Prometheus", <Mono key="prom">{origin}/api/metrics</Mono>],
+              ["JSON", <Mono key="json">{origin}/api/getm?ids=onu,optics,thermal,ports,uptime,memory</Mono>],
+            ]}
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-outline btn-sm"
+              disabled={made.isPending}
+              onClick={enableOrRotate}
+            >
+              <RotateCw className="size-4" />
+              {t("access.monRotate")}
+            </button>
+          </div>
+        </>
+      )}
+      {shownKey && (
+        <div role="status" className="grid gap-2 rounded-box border border-base-300 p-3">
+          <p className="flex items-start gap-2 text-sm">
+            <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+            <span>{t("access.monOnce")}</span>
+          </p>
+          <code className="break-all rounded-field bg-base-200 px-2 py-1.5 font-mono text-xs">
+            {shownKey}
+          </code>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(shownKey);
+                  setCopied(true);
+                } catch {
+                  setCopied(false);
+                }
+              }}
+            >
+              {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+              {t(copied ? "access.copied" : "access.copy")}
+            </button>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => made.reset()}>
+              {t("access.hide")}
+            </button>
+          </div>
+        </div>
+      )}
+      {enabled && <MonitoringExamples origin={origin} keyValue={shownKey ?? "<YOUR_MONITOR_KEY>"} />}
+      {confirm.dialog}
+    </Card>
+  );
+}
+
 /*
  * The ways in, a page each, each on one screen: two columns of cards that
  * keep their own heights.
@@ -1111,6 +1286,7 @@ export function PanelAccessPage() {
         <Stack>
           <SessionsCard />
           <TokenCard />
+          <MonitoringCard />
         </Stack>
       </Columns>
     </Page>
