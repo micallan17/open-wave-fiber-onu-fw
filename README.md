@@ -269,4 +269,10 @@ Released under the **GNU General Public License v2.0 only** (`GPL-2.0-only`), pr
 
 For full license texts, see the [`LICENSES/`](LICENSES/) directory.
 
+---
+
+## AI-Assisted Development Note
+
+Portions of this port — including kernel driver drafting (`rtl8290c`), userspace C/TypeScript changes, CI workflows, and documentation — were developed with the assistance of **Google Antigravity (Gemini)**. All code was reviewed, statically audited (`isa-gate`, `checkpatch --strict`, `dt_binding_check`), and verified directly on physical Ubiquiti Wave Fiber ONU hardware and a live ISP GPON line.
+
 *Disclaimer: Ubiquiti, EdgePoint, UFiber, and Wave are trademarks or registered trademarks of Ubiquiti Inc. This open-source project is independent and has no official affiliation, sponsorship, or endorsement from Ubiquiti Inc.*
