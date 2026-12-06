@@ -52,7 +52,6 @@ jobs:
             }
 
       - name: AI Triage with Gemini (opt-in via GEMINI_API_KEY)
-        if: ${{ secrets.GEMINI_API_KEY != '' }}
         uses: actions/github-script@v7
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -61,6 +60,10 @@ jobs:
         with:
           script: |
             const apiKey = process.env.GEMINI_API_KEY;
+            if (!apiKey) {
+              core.info("GEMINI_API_KEY secret is not configured; skipping AI triage.");
+              return;
+            }
             const title = process.env.ISSUE_TITLE || "";
             // Redact obvious GPON serials / bearer tokens before sending externally
             const body = (process.env.ISSUE_BODY || "")
