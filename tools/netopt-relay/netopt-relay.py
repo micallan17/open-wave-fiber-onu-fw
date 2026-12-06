@@ -38,6 +38,24 @@ def uw_to_dbm(uw):
     return round(10.0 * math.log10(float(uw) / 1000.0), 2)
 
 
+def hex_ascii(h):
+    if not h or not isinstance(h, str):
+        return ""
+    try:
+        return bytes.fromhex(h).replace(b"\x00", b"").decode("ascii", errors="ignore").strip()
+    except ValueError:
+        return ""
+
+
+def hex_int(h):
+    if not h or not isinstance(h, str):
+        return None
+    try:
+        return int(h, 16)
+    except ValueError:
+        return None
+
+
 def fetch_json(path):
     headers = {"Accept": "application/json"}
     if MONITOR_KEY:
@@ -102,11 +120,6 @@ def build_payload():
         gtc_status["onu_response_time"] = int(onu["eqd"])
     if isinstance(gem_ports, list) and gem_ports:
         gtc_status["gem_ports"] = len(gem_ports)
-        enc = sum(1 for g in gem_ports if isinstance(g, dict) and g.get("encrypted"))
-        out["encryption"] = {
-            "aes_active": enc > 0,
-            "gem_ports_encrypted": enc,
-        }
     if gtc_status:
         out["gtc_status"] = gtc_status
 
@@ -152,21 +165,52 @@ def build_payload():
             out["sfp_fw_version"] = f"Open-Wave-Fiber {b['version']}"
             break
 
-    # 8. Optional OMCI summary (fetched separately since omci is marked slow in getm)
+    # 8. OMCI summary, AES-128 encryption state (ME 268), and OLT-G (ME 131)
     try:
         omci_resp = fetch_json("/api/get/omci")
         omci = omci_resp.get("value") if isinstance(omci_resp, dict) else None
         if isinstance(omci, dict):
             omci_out = {"up": 1}
-            if omci.get("messages") is not None:
-                omci_out["rx_frames"] = int(omci["messages"])
-            if omci.get("services") is not None:
-                omci_out["services"] = int(omci["services"])
+            frames = omci.get("frames") or {}
+            if frames.get("handled") is not None:
+                omci_out["rx_frames"] = int(frames["handled"])
+
+            mes = omci.get("mes") or []
+            enc_count = 0
+            svc_count = 0
+            for me in mes:
+                if not isinstance(me, dict):
+                    continue
+                cls = me.get("class")
+                attrs = me.get("attrs") or {}
+                if cls == 268:
+                    st = hex_int(attrs.get("8"))
+                    if st is not None and st > 0:
+                        enc_count += 1
+                elif cls == 266:
+                    svc_count += 1
+                elif cls == 2:
+                    mds = hex_int(attrs.get("1"))
+                    if mds is not None:
+                        omci_out["mib_data_sync"] = mds
+                elif cls == 131:
+                    vid = hex_ascii(attrs.get("1"))
+                    eqid = hex_ascii(attrs.get("2"))
+                    ver = hex_ascii(attrs.get("3"))
+                    if vid:
+                        out["olt_vendor_id"] = vid
+                    if eqid:
+                        out["olt_model"] = eqid
+                    if ver:
+                        out["olt_version"] = ver
+
+            if svc_count > 0:
+                omci_out["services"] = svc_count
             out["omci"] = omci_out
-            if omci.get("olt_vendor"):
-                out["olt_vendor_id"] = str(omci["olt_vendor"])
-            if omci.get("olt_version"):
-                out["olt_version"] = str(omci["olt_version"])
+            out["encryption"] = {
+                "aes_active": enc_count > 0,
+                "gem_ports_encrypted": enc_count,
+            }
     except Exception:
         pass
 
