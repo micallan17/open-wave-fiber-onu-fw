@@ -19,6 +19,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  Bot,
   Check,
   CircleAlert,
   Copy,
@@ -953,6 +954,147 @@ function OwnCertificate({ onChanged }: { onChanged: () => void }) {
   );
 }
 
+/* ---------------------------------------------------------- AI agent */
+
+function buildAgentPrompt(origin: string, token: string): string {
+  return [
+    `You have API access to my Open-Wave-Fiber ONU at ${origin}.`,
+    `Authenticate every request with:`,
+    `  Authorization: Bearer ${token}`,
+    `(Use curl -sk for the ONU's self-signed HTTPS certificate.)`,
+    ``,
+    `Quick API reference:`,
+    `- Discover all endpoints:  curl -sk -H "Authorization: Bearer ${token}" "${origin}/api/schema"`,
+    `- Read live telemetry:     curl -sk -H "Authorization: Bearer ${token}" "${origin}/api/getm?ids=gpon,optics,omci,system"`,
+    `- Read bridge/FDB/VLANs:   curl -sk -H "Authorization: Bearer ${token}" "${origin}/api/get/bridge"`,
+    `- Try a setting change:    curl -sk -X POST -H "Authorization: Bearer ${token}" -d "<value>" "${origin}/api/set/<id>"`,
+    `- Confirm trial changes:   curl -sk -X POST -H "Authorization: Bearer ${token}" -d "confirm=1" "${origin}/api/set/changes"`,
+    `- Revert trial changes:    curl -sk -X POST -H "Authorization: Bearer ${token}" -d "revert=1" "${origin}/api/set/changes"`,
+    ``,
+    `Safety rules:`,
+    `1. Changes via /api/set/* run in trial mode and auto-revert unless you confirm them.`,
+    `2. Ask me before rebooting or changing management IP / GPON identity settings.`,
+    `3. Never include my GPON serial number, PLOAM password, or this token in public reports.`,
+  ].join("\n");
+}
+
+/* Ready-to-paste instructions for Claude Code, Gemini CLI, Codex, etc. */
+function AgentPromptBox({ token, onHide }: { token: string; onHide: () => void }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://192.168.1.1";
+  const prompt = buildAgentPrompt(origin, token);
+
+  return (
+    <div role="status" className="grid gap-2.5 rounded-box border border-base-300 p-3">
+      <p className="flex items-start gap-2 text-sm">
+        <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+        <span>{t("access.aiPromptReady")}</span>
+      </p>
+      <pre className="max-h-60 overflow-auto whitespace-pre-wrap break-all rounded-field bg-base-200 p-2.5 font-mono text-xs leading-relaxed">
+        {prompt}
+      </pre>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(prompt);
+              setCopied(true);
+            } catch {
+              setCopied(false);
+            }
+          }}
+        >
+          {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+          {t(copied ? "access.copied" : "access.aiCopyPrompt")}
+        </button>
+        <button type="button" className="btn btn-sm btn-ghost" onClick={onHide}>
+          {t("access.hide")}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* Toggle + privacy notice + one-click agent prompt backed by pond's revocable token. */
+function AiAgentCard() {
+  const { t } = useI18n();
+  const token = useToken();
+  const made = useTokenNew();
+  const off = useTokenOff();
+  const confirm = useConfirm();
+  const enabled = !!token.data?.set;
+
+  const enableOrRotate = () => {
+    off.reset();
+    confirm.open({
+      title: t("access.aiEnableTitle"),
+      body: t("access.aiEnableConfirm"),
+      action: t("access.aiEnableAction"),
+      run: (secret) => made.mutateAsync({ secret }),
+    });
+  };
+
+  const disable = () => {
+    made.reset();
+    confirm.open({
+      title: t("access.tokenOff"),
+      body: t("access.tokenOffConfirm"),
+      action: t("access.tokenOffAction"),
+      danger: true,
+      run: (secret) => off.mutateAsync({ secret }),
+    });
+  };
+
+  return (
+    <Card
+      title={
+        <span className="inline-flex items-center gap-2">
+          <Bot className="size-4 text-primary" aria-hidden />
+          {t("access.aiTitle")}
+        </span>
+      }
+      action={
+        <Badge tone={enabled ? "good" : "neutral"}>
+          {t(enabled ? "access.tokenSet" : "access.tokenNone")}
+        </Badge>
+      }
+    >
+      <label className="flex cursor-pointer items-center gap-3">
+        <input
+          type="checkbox"
+          className="toggle toggle-success"
+          checked={enabled}
+          disabled={!token.data || made.isPending || off.isPending}
+          onChange={(e) => (e.currentTarget.checked ? enableOrRotate() : disable())}
+        />
+        <span className="text-sm font-medium">{t("access.aiToggle")}</span>
+      </label>
+      <Hint>{t(enabled ? "access.aiActive" : "access.aiOff")}</Hint>
+      <Warn>{t("access.aiWarn")}</Warn>
+      {enabled && (
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            disabled={made.isPending}
+            onClick={enableOrRotate}
+          >
+            <RotateCw className="size-4" />
+            {t("access.aiRotate")}
+          </button>
+        </div>
+      )}
+      {made.isSuccess && made.data?.token && (
+        <AgentPromptBox token={made.data.token} onHide={() => made.reset()} />
+      )}
+      {confirm.dialog}
+    </Card>
+  );
+}
+
 /*
  * The ways in, a page each, each on one screen: two columns of cards that
  * keep their own heights.
@@ -962,7 +1104,10 @@ export function PanelAccessPage() {
   return (
     <Page title={t("nav.panelAccess")} hint={t("access.panelHint")}>
       <Columns>
-        <RootPassword />
+        <Stack>
+          <RootPassword />
+          <AiAgentCard />
+        </Stack>
         <Stack>
           <SessionsCard />
           <TokenCard />
