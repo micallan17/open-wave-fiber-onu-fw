@@ -10,6 +10,33 @@
 
 ---
 
+## SAFETY NOTICE
+
+Custom third-party **GPON ONU firmware** operates outside standard ISP-controlled environments and must be handled with extreme caution.
+
+Improper configuration, corrupted optical calibration, or non-compliant laser behavior can destabilize a shared passive optical network. A single faulty or rogue ONU may trigger a **PON-wide disruption**, impacting every subscriber sharing the same fiber splitter. Network operators actively monitor optical anomalies and may enforce **service suspension, OLT blacklisting/account bans, or financial penalties**.
+
+### Operational Risks
+
+- **PON Blackout Events:** Misbehaving ONUs (such as uncalibrated or continuously transmitting lasers) can disrupt upstream TDMA synchronization, knocking out all users on the same GPON segment. Never erase or modify the read-only `hw` factory calibration partition.
+- **ISP Enforcement Actions:** Unauthorized devices, cloned credentials, or non-compliant configurations may violate your ISP's terms of service and result in immediate disconnection, permanent ONU disable (`O7`), blacklisting, or penalties.
+- **Unpredictable Stability:** Custom firmware and OLT-specific OMCI quirks may cause intermittent connectivity, degraded performance, or complete service failure. Always test updates in dual-bank **trial mode** first.
+
+### RESPONSIBILITY & SUPPORT
+
+This project promotes **open knowledge, hardware freedom, and interoperability**, not reckless deployment.
+
+All experimentation is performed **at your own risk**.
+Contributors may provide guidance when available, but support is **voluntary, limited, and not guaranteed**.
+
+Do not endanger shared infrastructure.
+Do not disrupt others.
+Proceed with discipline.
+
+**OPEN NETWORKING REQUIRES RESPONSIBILITY!**
+
+---
+
 ## Origin & Credits
 
 This project is a dedicated hardware port of **[open-dfp-34x-2c (BuchOS)](https://github.com/saquili/open-dfp-34x-2c)**, originally conceived, architected, and authored by **Paweł Phan** (`szop.hektar_1w@icloud.com`).
