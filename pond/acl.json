@@ -47,6 +47,8 @@
                 "tls_own_remove",
                 "token_new",
                 "token_off",
+                "monitor_new",
+                "monitor_off",
                 "restart",
                 "factory_reset",
                 "date_set"

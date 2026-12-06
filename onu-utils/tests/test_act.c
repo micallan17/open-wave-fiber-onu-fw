@@ -143,6 +143,8 @@ static void test_values_in_their_places(void)
 	CHECK(!strcmp(run("token_new", NULL, &bad), "/usr/sbin/onu-config token new"));
 	CHECK(!strcmp(run("token_off", NULL, &bad), "/usr/sbin/onu-config token off"));
 	CHECK(!act_find("token_new")->input && !act_find("token_new")->background);
+	CHECK(!strcmp(run("monitor_new", NULL, &bad), "/usr/sbin/onu-config monitor new"));
+	CHECK(!strcmp(run("monitor_off", NULL, &bad), "/usr/sbin/onu-config monitor off"));
 	/*
 	 * What would give a caller root, or change the keys of the stick's
 	 * servers or the token of scripts, needs root's password, and no more.
@@ -155,6 +157,7 @@ static void test_values_in_their_places(void)
 						  !strcmp(n, "update_write") ||
 						  !strcmp(n, "update_try") ||
 						  !strcmp(n, "update_return") ||
+						  !strcmp(n, "update_commit") ||
 						  !strcmp(n, "update_backup") ||
 						  !strcmp(n, "ssh_host_key_new") ||
 						  !strcmp(n, "ssh_key_add") ||
@@ -164,7 +167,9 @@ static void test_values_in_their_places(void)
 						  !strcmp(n, "tls_own_store") ||
 						  !strcmp(n, "tls_own_remove") ||
 						  !strcmp(n, "token_new") ||
-						  !strcmp(n, "token_off")));
+						  !strcmp(n, "token_off") ||
+						  !strcmp(n, "monitor_new") ||
+						  !strcmp(n, "monitor_off")));
 	}
 }
 
