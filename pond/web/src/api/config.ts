@@ -580,10 +580,7 @@ export function monitorNewOptions(qc: QueryClient) {
   return mutationOptions({
     mutationKey: ["monitor", "new"],
     mutationFn: ({ secret }: Keyed<object>) =>
-      request<{ ok: boolean; token?: string }>("/api/monitor/new", {
-        method: "POST",
-        ...withPassword(secret),
-      }),
+      request<{ ok: boolean; token?: string }>("/api/monitor/new", "", passwordHeader(secret)),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["monitor"] }),
   });
 }
@@ -593,10 +590,7 @@ export function monitorOffOptions(qc: QueryClient) {
   return mutationOptions({
     mutationKey: ["monitor", "off"],
     mutationFn: ({ secret }: Keyed<object>) =>
-      request<{ ok: boolean }>("/api/monitor/off", {
-        method: "POST",
-        ...withPassword(secret),
-      }),
+      request<{ ok: boolean }>("/api/monitor/off", "", passwordHeader(secret)),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["monitor"] }),
   });
 }
