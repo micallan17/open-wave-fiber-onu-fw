@@ -1,0 +1,14 @@
+services:
+  wavefiber-netopt-relay:
+    image: python:3.12-alpine
+    container_name: wavefiber-netopt-relay
+    restart: unless-stopped
+    command: python3 /app/netopt-relay.py
+    volumes:
+      - ./netopt-relay.py:/app/netopt-relay.py:ro
+    environment:
+      ONU_URL: "https://192.168.10.1"
+      MONITOR_KEY: "PASTE_YOUR_READ_ONLY_MONITORING_KEY_HERE"
+      LISTEN_PORT: "10012"
+    ports:
+      - "10012:10012"
