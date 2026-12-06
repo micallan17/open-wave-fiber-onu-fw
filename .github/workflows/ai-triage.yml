@@ -1,0 +1,109 @@
+name: AI Issue Triage & Privacy Check
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  triage:
+    name: Privacy Scan & AI Triage
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check for unredacted GPON secrets or tokens
+        id: privacy
+        uses: actions/github-script@v7
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        with:
+          script: |
+            const body = process.env.ISSUE_BODY || "";
+            const findings = [];
+
+            // Match common 12-char GPON serial numbers (4-char vendor + 8 hex) excluding placeholders
+            const serialRe = /\b(HWTC|ALCL|ZTEG|UBNT|CXNK|FHTT|SCOM|GPON)[0-9A-Fa-f]{8}\b/g;
+            const serials = [...body.matchAll(serialRe)].map(m => m[0]);
+            if (serials.length > 0) {
+              findings.push("a possible **GPON Serial Number** (`" + serials[0].slice(0, 4) + "********`)");
+            }
+
+            if (/Authorization:\s*Bearer\s+[A-Za-z0-9._~+/=-]{16,}/i.test(body)) {
+              findings.push("an **Authorization: Bearer token**");
+            }
+
+            if (/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(body)) {
+              findings.push("a **private key block**");
+            }
+
+            if (findings.length > 0) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body: [
+                  "> [!WARNING]",
+                  "> **Privacy check:** Your issue appears to contain " + findings.join(" and ") + ".",
+                  "> Please edit your post to redact any real GPON serial numbers, PLOAM passwords, LOIDs, or Bearer tokens (and rotate any exposed token in **System -> Panel**)."
+                ].join("\n")
+              });
+            }
+
+      - name: AI Triage with Gemini (opt-in via GEMINI_API_KEY)
+        if: ${{ secrets.GEMINI_API_KEY != '' }}
+        uses: actions/github-script@v7
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        with:
+          script: |
+            const apiKey = process.env.GEMINI_API_KEY;
+            const title = process.env.ISSUE_TITLE || "";
+            // Redact obvious GPON serials / bearer tokens before sending externally
+            const body = (process.env.ISSUE_BODY || "")
+              .replace(/\b(HWTC|ALCL|ZTEG|UBNT|CXNK|FHTT|SCOM|GPON)[0-9A-Fa-f]{8}\b/g, "$1********")
+              .replace(/(Authorization:\s*Bearer\s+)[A-Za-z0-9._~+/=-]{8,}/gi, "$1[REDACTED]")
+              .slice(0, 6000);
+
+            const systemPrompt = [
+              "You are a concise technical triage assistant for Open-Wave-Fiber (open-source Linux 6.18 LTS firmware for the Ubiquiti Wave Fiber ONU: RTL9601D Lexra RLX5281, RTL8221B 2.5GbE, GPL-2.0 RTL8290C BOSA driver, omcid, pond Web UI).",
+              "Given a newly opened GitHub issue, write a short, helpful triage comment (under 180 words) with:",
+              "1. Likely component(s) involved (rtl8290c optics, omcid/GPON, pond Web UI, switch/VLANs, installer, or OLT compatibility report).",
+              "2. Key observations or likely causes (if a bug) or a brief thank-you noting whether all OLT matrix fields are present (if an OLT report).",
+              "3. 1-3 safe read-only diagnostic commands the reporter can run if more info is needed (never suggest modifying boot/hw/sec flash partitions)."
+            ].join("\n");
+
+            const resp = await fetch(
+              "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + encodeURIComponent(apiKey),
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  system_instruction: { parts: [{ text: systemPrompt }] },
+                  contents: [{ role: "user", parts: [{ text: "Title: " + title + "\n\n" + body }] }],
+                  generationConfig: { maxOutputTokens: 350, temperature: 0.2 }
+                })
+              }
+            );
+
+            if (!resp.ok) {
+              core.warning("Gemini API returned HTTP " + resp.status);
+              return;
+            }
+
+            const data = await resp.json();
+            const reply = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+            if (!reply) {
+              core.warning("Gemini API returned an empty response.");
+              return;
+            }
+
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: "### Automated Triage\n\n" + reply + "\n\n<sub>Generated automatically for quick triage — a maintainer will follow up shortly.</sub>"
+            });
