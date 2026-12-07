@@ -68,13 +68,13 @@ This project is a dedicated hardware port of **[open-dfp-34x-2c (BuchOS)](https:
 | **LEDs & Physical Reset Button** | Verified Live | `ubnt-ledmon` optical bargraph (3/2/1 white LEDs + red LOS) & `ubnt-btnmon` reboot / factory reset |
 | **GitHub CI (`kernel` + `WaveFiber CI`)** | Passing | `checkpatch --strict`, `rtl9602c_defconfig` (`W=1`), `tinyconfig`, `dt-bindings`, `docs`, and tool checks |
 
-### Live ISP Field Test Summary (`v1.0.1` / `v1.1.0`)
+### Live ISP Field Test Summary (`24+ Hour Soak` · `v1.0.0` → `v1.1.0`)
 Verified on a live production **Huawei GPON OLT (`HWTC · 10`)**:
 - **Fast Boot & Recovery (~25 s Reboot-to-Online):** From Linux start to **2.5GbE link up in `6.8 s`**, **`O5` GPON lock in `17.1 s`** (`O3 → O4 → O5` ranging in **`0.22 s`**), **all ISP VLANs/GEM ports forwarding in `20.9 s`**, and **AES-128 encryption active in `25.1 s`** — total firmware upgrade downtime under 30 seconds.
-- **GPON Lock & Long-Run Stability:** **17+ hours continuous `O5`** operation with **0 drops**, **0 alarms**, **4,400+ OMCI messages (`0` rejected)**, and **0 new BIP / PLOAM CRC errors** across **1.96B+ bandwidth maps** and **314.6M+ GEM frames**.
-- **Low Resource Footprint:** **`8.3%` average idle CPU** (`0.08` load), **`40+ MiB` free RAM** (0 bytes memory leaked over 17 hours), and **`66%` free rootfs flash headroom**.
+- **24+ Hour GPON Stability:** **24h 24m combined live ISP operation** across `v1.0.0`, `v1.0.1`, and `v1.1.0` with **0 unplanned drops**, **0 alarms**, **4,400+ OMCI messages (`0` rejected)**, and **0 new BIP / PLOAM CRC errors** across **2.2B+ bandwidth maps** and **380M+ GEM frames**.
+- **Low Resource Footprint & Thermals:** **`8.3–9.0%` average idle CPU** (`0.08–0.16` load), **`41+ MiB` free RAM** (0 bytes memory leaked), **`66%` free rootfs flash headroom**, and **`71–72 °C`** SoC/BOSA with light external 5V airflow (`80–82 °C` passive).
 - **Open-Source `rtl8290c` Optics:** Live calibrated **RX `−18.0` to `−18.2 dBm`**, **TX `+3.5 dBm`**, active **14 mA** laser bias with closed-loop APC temperature compensation, **3.29 V** VCC, and **3× solid white** front signal LEDs.
-- **Data Plane & Offload:** All 3 ISP VLANs (`307`, `3987`, `3988`) & T-CONTs provisioned automatically with **AES-128**, passing **full ISP subscribed speed** over **2.5GbE (`eth0`)** with hardware switch offload (**23.4+ GB** transferred, **0 errors / 0 drops**).
+- **Data Plane & Offload:** All 3 ISP VLANs (`307`, `3987`, `3988`) & T-CONTs provisioned automatically with **AES-128**, passing **full ISP subscribed speed** over **2.5GbE (`eth0`)** with hardware switch offload (**41.4+ GB** transferred, **0 errors / 0 drops**).
 
 ### OLT Compatibility & Testing Disclaimer
 
