@@ -110,7 +110,7 @@ mv "$images/r0.squashfs.part" "$images/r0.squashfs"
 version=$(sed -n 's/^VERSION_ID=//p' "$root/etc/os-release" 2>/dev/null || true)
 [ -n "$version" ] || version=$(sed -n 's/^BUILD_ID=//p' "$root/etc/os-release" 2>/dev/null || true)
 [ -n "$version" ] || die "no VERSION_ID or BUILD_ID in $root/etc/os-release"
-"$python" "$(dirname "$0")/mkupdate.py" --board "$board" --version "$version" --time "$epoch" \
+"$python" "$(dirname "$0")/mkupdate.py" --board "$board" --version "$version" \
 	"$images/k0.uImage" "$images/r0.squashfs" "$images/update.bin" ||
 	die "mkupdate.py failed"
 "$python" "$(dirname "$0")/mkweb.py" --version "$version" --time "$epoch" \
