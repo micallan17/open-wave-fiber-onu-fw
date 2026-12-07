@@ -1,36 +1,35 @@
-<!-- SPDX-License-Identifier: GPL-2.0-only -->
-<!-- SPDX-FileCopyrightText: 2026 Allan & Contributors -->
-<!-- SPDX-FileCopyrightText: 2026 Paweł Phan <szop.hektar_1w@icloud.com> -->
-
 # Security Policy
 
-The Ubiquiti Wave Fiber ONU (`open-wave-fiber-onu-fw`) sits between an operator's GPON optical line and a local network or router, providing an SSH server and a web management panel on the LAN side.
+## Supported Versions
 
-Please report any suspected vulnerabilities or weaknesses privately before disclosing them publicly.
+Security fixes and CVE updates are provided for the latest stable **ReefOS** release series:
 
-## How to Report
+| Version | Supported |
+| :--- | :--- |
+| `v1.1.x` | Yes |
+| `v1.0.x` | Security backports (best-effort) |
+| Pre-releases (`-rc*`) | No — upgrade to the latest release |
 
-* **Through GitHub (Recommended):** Use this repository's [**Security tab → Report a vulnerability**](https://github.com/micallan17/open-wave-fiber-onu-fw/security/advisories/new) to open a private advisory.
-* **Upstream Issues:** If a finding is within the upstream core BuchOS daemons (`omcid`, `timed`, `onu-act`, upstream `pond`) and not specific to the Wave Fiber ONU port, it should also be reported to Paweł Phan (`szop.hektar_1w@icloud.com`) at [saquili/open-dfp-34x-2c](https://github.com/saquili/open-dfp-34x-2c/security).
+## Automated CVE Auditing
 
-When submitting a report, please include:
-1. The affected component or service (kernel, `pond`, `ubnt-ledmon`, `ubnt-btnmon`, etc.).
-2. The specific commit hash or firmware build version.
-3. Steps to reproduce the issue and an assessment of its impact.
-4. **Do not include** personal or operator credentials, private keys, MAC addresses, or line captures in public issues.
+ReefOS inherits a 5-layer vulnerability scanner (`tools/vulns/vulns`, run weekly via `.github/workflows/vulns.yml`) covering:
 
-## Scope
+1. **Linux 6.18 LTS kernel** (against `kernel.org` and the Linux `vulns.git` CVE feed)
+2. **Buildroot target packages** (uClibc-ng, BusyBox, Dropbear SSH, etc., via `pkg-stats` + NVD)
+3. **Mongoose HTTP/TLS server** (`pond/third_party/mongoose`)
+4. **Buildroot LTS point releases** (`buildroot/VERSION`)
+5. **Web UI dependencies** (`pond/web` `npm audit`)
 
-### In Scope
-* Code developed for this hardware port:
-  * Linux 6.18 kernel on RTL9601D and Device Tree (`ubnt-wave-fiber-onu.dts`).
-  * Realtek RTL8221B 2.5GbE PHY integration.
-  * Realtek Europa RTL8290C BOSA & GN25L95 laser driver integration.
-  * Hardware daemons: `ubnt-ledmon`, `ubnt-btnmon`, and `/usr/sbin/onu-factory-reset`.
-  * Panel web interface, session management (`auth_shift_sessions`), and factory reset routines.
-  * Firmware update packaging and Monocypher digital signing mechanisms.
+Non-applicable CVEs are documented with rationale in `tools/vulns/accepted` and `tools/vulns/accepted-npm`.
 
-### Out of Scope
-* Physical attacks requiring direct board disassembly and SPI flash desoldering/clip programming.
-* The stock Ubiquiti U-Boot bootloader (`mtd0: boot`), which remains unmodified.
-* Upstream operator OLT infrastructure.
+## Reporting a Vulnerability
+
+Please **do not** open a public GitHub issue for security vulnerabilities.
+
+Instead, report privately via **GitHub Security Advisories** (**Security → Advisories → Report a vulnerability** on this repository). Include:
+
+- Affected ReefOS version and hardware (`UF-Wave-ONU`)
+- Steps to reproduce or proof of concept
+- Potential impact (note whether access requires VLAN 4094 management LAN or is reachable from the GPON/WAN side)
+
+Confirmed vulnerabilities will be patched, signed with the Ed25519 release key, and published as a new release so users can upgrade safely via dual-bank trial mode.

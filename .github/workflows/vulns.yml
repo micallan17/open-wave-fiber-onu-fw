@@ -13,6 +13,9 @@
 name: vulns
 
 on:
+  schedule:
+    # Weekly Monday 06:00 UTC CVE & upstream security check
+    - cron: "0 6 * * 1"
   workflow_dispatch:
   pull_request:
     paths:
@@ -63,7 +66,7 @@ jobs:
             commit -q --allow-empty -m "Buildroot $(sed -n 's/^VERSION=//p' buildroot/VERSION)"
           OPEN_DFP_34X_2C_KERNEL_ARCHIVE=/dev/null \
             make -s -C "$br" O="$PWD/build/vulns" BR2_EXTERNAL="$PWD/br2-external" \
-            odi_dfp_34x_2c3_defconfig
+            ubnt_wave_fiber_onu_defconfig
       - name: The NVD's data
         # The repository that pkg-stats reads the NVD from, its last state alone.
         run: git clone -q --depth 1 https://github.com/fkie-cad/nvd-json-data-feeds build/nvd/git

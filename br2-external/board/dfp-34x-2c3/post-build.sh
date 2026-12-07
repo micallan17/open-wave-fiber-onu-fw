@@ -40,8 +40,14 @@ release=$1/etc/os-release
 top=$(cd "$(dirname "$0")/../../.." && pwd)
 git=${GIT:-git}
 if rev=$("$git" -C "$top" rev-parse --short=12 HEAD 2>/dev/null); then
-	version=$(TZ=UTC0 "$git" -C "$top" log -1 --format=%cd \
-		--date=format-local:%Y.%m.%d-%H%M 2>/dev/null) || version=
+	if [ -n "${RELEASE_VERSION:-}" ]; then
+		version=$RELEASE_VERSION
+	elif tag=$("$git" -C "$top" describe --tags --exact-match HEAD 2>/dev/null); then
+		version=$tag
+	else
+		version=$(TZ=UTC0 "$git" -C "$top" log -1 --format=%cd \
+			--date=format-local:%Y.%m.%d-%H%M 2>/dev/null) || version=
+	fi
 	[ -n "$version" ] || version=unknown
 	if [ -n "$("$git" -C "$top" status --porcelain 2>/dev/null)" ]; then
 		rev=$rev-dirty
