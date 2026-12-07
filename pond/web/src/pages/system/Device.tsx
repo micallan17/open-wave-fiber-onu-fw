@@ -388,10 +388,12 @@ function NtpServerForm({ current }: { current: string }) {
 function serialToHex(s: string): string | null {
   /* Standard 12-char GPON serial: 4 ASCII vendor chars + 8 hex digits -> 16 lowercase hex chars. */
   const m = /^([A-Za-z0-9]{4})([0-9a-fA-F]{8})$/.exec(s.trim());
-  if (!m) return null;
+  const vendor = m?.[1];
+  const tail = m?.[2];
+  if (!vendor || !tail) return null;
   let hex = "";
-  for (let i = 0; i < 4; i++) hex += m[1].charCodeAt(i).toString(16).padStart(2, "0");
-  return (hex + m[2]).toLowerCase();
+  for (let i = 0; i < 4; i++) hex += vendor.charCodeAt(i).toString(16).padStart(2, "0");
+  return (hex + tail).toLowerCase();
 }
 
 function redactReport(values: Record<string, unknown>): Record<string, unknown> {
