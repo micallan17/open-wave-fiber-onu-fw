@@ -79,12 +79,17 @@ export function AboutPage() {
                   OMCI daemon, and this modern web interface.
                 </li>
                 <li>
-                  <strong>The Linux Kernel Team &amp; Buildroot Maintainers</strong>: For the modern,
-                  dependable embedded Linux foundation.
+                  <strong>Peter-Pon</strong>: Inspiration for the standby-bank safe installer workflow,
+                  animated traffic flow visualization, and PON diagnostic logging concepts.
                 </li>
                 <li>
-                  <strong>The Ubiquiti &amp; GPON Modding Community</strong>: Enthusiasts, developers,
-                  and testers collaborating to advance hardware freedom and fiber interoperability.
+                  <strong>Anime4000/RTL960x &amp; the 8311 Community (pon.wiki)</strong>: Pioneering
+                  public Realtek RTL960x hardware documentation, OMCI/VLAN research, and OLT
+                  interoperability knowledge.
+                </li>
+                <li>
+                  <strong>The Linux Kernel Team, Buildroot &amp; Open-Source Foundations</strong>: Linux
+                  6.18 LTS, Buildroot, uClibc-ng, BusyBox, Dropbear, Mongoose, Monocypher, and Preact.
                 </li>
               </ul>
             </div>

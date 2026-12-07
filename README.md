@@ -29,6 +29,13 @@ This project is a dedicated hardware port of **[open-dfp-34x-2c (BuchOS)](https:
   - Dual-bank 16 MiB SPI NOR partitioning, browser time sync, Web UI factory reset, policy-routed management gateway support, and Huawei/G.988 OLT OMCI optical test compatibility.
 - Huge thanks to **Paweł Phan** for the clean C daemons (`omcid`, `pond`, `timed`, `onu-act`), strict Lexra ISA gates, and modern web frontend.
 
+### Community Inspiration & Acknowledgements
+While ReefOS contains **no code** from the projects below, it owes a great deal to the broader open GPON & Realtek research community:
+- **Peter-Pon:** Inspiration for the standby-bank safe installer workflow (`install-wavefiber.sh`), animated traffic flow visualization in the web UI, and PON/boot diagnostic logging ideas.
+- **[Anime4000/RTL960x](https://github.com/Anime4000/RTL960x) & the 8311 Community (`pon.wiki`):** Pioneering public research and documentation on Realtek RTL960x/RTL9601D GPON hardware, OMCI/VLAN behavior, and multi-vendor OLT interoperability.
+- **Network Optimizer:** Custom PON Stats JSON Contract v1 supported by [`tools/netopt-relay`](tools/netopt-relay/netopt-relay.py).
+- **Upstream Open-Source Foundations:** Linux Kernel, Buildroot, uClibc-ng, BusyBox, Dropbear, Mongoose (Cesanta), Monocypher (Ed25519), and Preact / Vite / Tailwind CSS / DaisyUI / Lucide.
+
 ---
 
 ## Hardware Specifications
