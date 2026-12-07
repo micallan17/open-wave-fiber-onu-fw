@@ -64,7 +64,7 @@ This project is a dedicated hardware port of **[open-dfp-34x-2c (BuchOS)](https:
 | **2.5GbE LAN (`eth0` / RTL8221B)** | Verified | Auto-negotiation, wire-speed management (`cpu_rx_pps 0`), hardware DSA trap |
 | **Open-Source RTL8290C Optical Driver** | Verified | Chip ID `0x8290`, on-die eFuse constants, live SDADC temp / VCC / TX bias / TX & RX power, Class B+ thresholds |
 | **ITU-T G.984.3 / G.988 GPON & OMCI** | Verified Live | Tested on production **Huawei OLT (`HWTC · 10`)**: `O5 operation`, AES-128 encryption, `416` OMCI messages / `0` rejected, G.988 (`select=7`) & Huawei (`select=0`) `ME 263` optical tests |
-| **Web Panel & Persistence** | Verified | HTTPS/HTTP panel (`pond`), full-width live traffic flow diagram, persistent passwords, OMCI identity, management VLAN/IP/gateway, browser time sync |
+| **Web Panel & Persistence** | Verified | HTTPS/HTTP panel (`pond`) with **Dark/Light/System theme**, full-width live traffic flow diagram, Prometheus `/api/metrics`, AI agent access, persistent passwords, OMCI identity, management VLAN/IP/gateway, browser time sync |
 | **LEDs & Physical Reset Button** | Verified Live | `ubnt-ledmon` optical bargraph (3/2/1 white LEDs + red LOS) & `ubnt-btnmon` reboot / factory reset |
 | **GitHub CI (`kernel` + `WaveFiber CI`)** | Passing | `checkpatch --strict`, `rtl9602c_defconfig` (`W=1`), `tinyconfig`, `dt-bindings`, `docs`, and tool checks |
 
@@ -85,6 +85,20 @@ Verified on a live production **Huawei GPON OLT (`HWTC · 10`)**:
 | **Nokia / Alcatel-Lucent (`ALCL`)** | Untested | Standard G.984.3 / G.988 implemented — community reports welcome |
 | **ZTE (`ZTEG`)** | Untested | Standard G.984.3 / G.988 implemented — community reports welcome |
 | **Ubiquiti UFiber / Calix / FiberHome** | Untested | Standard G.984.3 / G.988 implemented — community reports welcome |
+
+---
+
+## Web UI Screenshots
+
+ReefOS ships with a responsive single-page web interface (`pond`) featuring **built-in Dark Mode, Light Mode, and System theme switching**, real-time telemetry, and English/Polish localization. *(Captured in Dark Mode using `pond/web`'s synthetic mock data.)*
+
+| Overview & Live Hardware Offload | Fibre, Optics & OLT Registration |
+| :---: | :---: |
+| ![ReefOS Overview](docs/screenshots/overview.png) | ![ReefOS Fibre & Optics](docs/screenshots/optics.png) |
+| **2.5GbE LAN / Switch Port** | **System, Device & `ramoops` Crash Viewer** |
+| ![ReefOS Switch](docs/screenshots/switch.png) | ![ReefOS Device](docs/screenshots/device.png) |
+| **Panel Access, AI Agent & Prometheus Monitoring** | **About ReefOS & Upstream BuchOS Credits** |
+| ![ReefOS Panel & Monitoring](docs/screenshots/panel.png) | ![About ReefOS](docs/screenshots/about.png) |
 
 ---
 
