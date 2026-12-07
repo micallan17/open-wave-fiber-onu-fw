@@ -32,85 +32,93 @@ all_off() {
 
 all_off
 cycle=1
+last_mode=""
+
+# Cache the optical RX power hwmon sysfs path once
+RX_PATH=""
+for p in /sys/class/hwmon/hwmon*/power2_input; do
+    if [ -f "$p" ]; then
+        RX_PATH="$p"
+        break
+    fi
+done
 
 while true; do
     pon_status=$(pon -s 2>/dev/null)
 
-    # Check for O5 Operation (Authenticated & Linked)
-    if echo "$pon_status" | grep -q "O5 operation"; then
-        # Red alarm LEDs completely OFF
-        set_led "$PON1_R" 0
-        set_led "$PON2_R" 0
-        set_led "$PON3_R" 0
-
-        # Read optical Rx power in microWatts from GN25L95 laser driver hwmon
+    case "$pon_status" in
+    *"O5 operation"*)
+        # Read optical Rx power in microWatts (zero-fork builtin read)
         rx_uw=0
-        for p in /sys/class/hwmon/hwmon*/power2_input; do
-            if [ -f "$p" ]; then
-                rx_uw=$(cat "$p" 2>/dev/null || echo 0)
-                break
-            fi
-        done
-
-        # If hwmon power unavailable or 0, default to 3 bars on O5
-        if [ -z "$rx_uw" ] || [ "$rx_uw" -ge 10 ] || [ "$rx_uw" -eq 0 ]; then
-            # >= -20 dBm (10 uW): 3 solid white bars
-            set_led "$PON1_W" 1
-            set_led "$PON2_W" 1
-            set_led "$PON3_W" 1
-        elif [ "$rx_uw" -ge 3 ]; then
-            # -25 dBm to -20 dBm (3 to 10 uW): 2 solid white bars
-            set_led "$PON1_W" 1
-            set_led "$PON2_W" 1
-            set_led "$PON3_W" 0
-        else
-            # < -25 dBm (< 3 uW): 1 solid white bar
-            set_led "$PON1_W" 1
-            set_led "$PON2_W" 0
-            set_led "$PON3_W" 0
+        if [ -n "$RX_PATH" ] && [ -f "$RX_PATH" ]; then
+            read -r rx_uw < "$RX_PATH" 2>/dev/null || rx_uw=0
         fi
-        sleep 2
 
-    # Check for Ranging / Connecting (O2, O3, O4)
-    elif echo "$pon_status" | grep -E -q "O2 standby|O3 serial|O4 ranging"; then
-        set_led "$PON1_R" 0
-        set_led "$PON2_R" 0
-        set_led "$PON3_R" 0
+        if [ -z "$rx_uw" ] || [ "$rx_uw" -ge 10 ] || [ "$rx_uw" -eq 0 ]; then
+            mode="o5_3"
+        elif [ "$rx_uw" -ge 3 ]; then
+            mode="o5_2"
+        else
+            mode="o5_1"
+        fi
+
+        if [ "$mode" != "$last_mode" ]; then
+            set_led "$PON1_R" 0
+            set_led "$PON2_R" 0
+            set_led "$PON3_R" 0
+            case "$mode" in
+                o5_3)
+                    set_led "$PON1_W" 1; set_led "$PON2_W" 1; set_led "$PON3_W" 1
+                    ;;
+                o5_2)
+                    set_led "$PON1_W" 1; set_led "$PON2_W" 1; set_led "$PON3_W" 0
+                    ;;
+                o5_1)
+                    set_led "$PON1_W" 1; set_led "$PON2_W" 0; set_led "$PON3_W" 0
+                    ;;
+            esac
+            last_mode="$mode"
+        fi
+        sleep 5
+        ;;
+
+    *"O2 standby"*|*"O3 serial"*|*"O4 ranging"*)
+        if [ "$last_mode" != "ranging" ]; then
+            set_led "$PON1_R" 0
+            set_led "$PON2_R" 0
+            set_led "$PON3_R" 0
+            last_mode="ranging"
+        fi
 
         # Chase white LEDs to indicate ranging in progress
         case $cycle in
             1)
-                set_led "$PON1_W" 1
-                set_led "$PON2_W" 0
-                set_led "$PON3_W" 0
+                set_led "$PON1_W" 1; set_led "$PON2_W" 0; set_led "$PON3_W" 0
                 cycle=2
                 ;;
             2)
-                set_led "$PON1_W" 1
-                set_led "$PON2_W" 1
-                set_led "$PON3_W" 0
+                set_led "$PON1_W" 1; set_led "$PON2_W" 1; set_led "$PON3_W" 0
                 cycle=3
                 ;;
             3)
-                set_led "$PON1_W" 1
-                set_led "$PON2_W" 1
-                set_led "$PON3_W" 1
+                set_led "$PON1_W" 1; set_led "$PON2_W" 1; set_led "$PON3_W" 1
                 cycle=1
                 ;;
         esac
         sleep 1
+        ;;
 
-    # Otherwise: Loss of Signal (LOS / LOF / LOM / O1 initial / O7 disabled)
-    else
-        # Extinguish all white LEDs
-        set_led "$PON1_W" 0
-        set_led "$PON2_W" 0
-        set_led "$PON3_W" 0
-
-        # Turn ON solid Red LOS LED (Position 1)
-        set_led "$PON1_R" 1
-        set_led "$PON2_R" 0
-        set_led "$PON3_R" 0
-        sleep 2
-    fi
+    *)
+        if [ "$last_mode" != "los" ]; then
+            set_led "$PON1_W" 0
+            set_led "$PON2_W" 0
+            set_led "$PON3_W" 0
+            set_led "$PON1_R" 1
+            set_led "$PON2_R" 0
+            set_led "$PON3_R" 0
+            last_mode="los"
+        fi
+        sleep 5
+        ;;
+    esac
 done

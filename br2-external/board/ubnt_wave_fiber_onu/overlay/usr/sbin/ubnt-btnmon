@@ -36,12 +36,12 @@ strobe_leds() {
 ticks=0
 
 while true; do
-    val=$(cat "$BTN_VAL" 2>/dev/null || echo 1)
+    read -r val < "$BTN_VAL" 2>/dev/null || val=1
 
     if [ "$val" = "0" ]; then
         ticks=$((ticks + 1))
 
-        # At exactly 5 seconds (20 * 0.2s): visual alert that reset threshold is reached
+        # At 4 seconds (20 * 0.2s): visual alert that reset threshold is reached
         if [ "$ticks" -eq 20 ]; then
             echo "ubnt-btnmon: [RESET BUTTON] Hold threshold (4s) reached! Factory reset armed." >/dev/console
             logger -t ubnt-btnmon "Hold threshold (4s) reached! Factory reset armed."
@@ -55,6 +55,7 @@ while true; do
                 set_all_leds 0
             fi
         fi
+        sleep 0.2
     else
         # Button released
         if [ "$ticks" -ge 20 ]; then
@@ -86,7 +87,6 @@ while true; do
             exit 0
         fi
         ticks=0
+        sleep 1
     fi
-
-    sleep 0.2
 done
