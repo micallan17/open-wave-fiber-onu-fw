@@ -385,11 +385,26 @@ function NtpServerForm({ current }: { current: string }) {
   );
 }
 
+function serialToHex(s: string): string | null {
+  /* Standard 12-char GPON serial: 4 ASCII vendor chars + 8 hex digits -> 16 lowercase hex chars. */
+  const m = /^([A-Za-z0-9]{4})([0-9a-fA-F]{8})$/.exec(s.trim());
+  if (!m) return null;
+  let hex = "";
+  for (let i = 0; i < 4; i++) hex += m[1].charCodeAt(i).toString(16).padStart(2, "0");
+  return (hex + m[2]).toLowerCase();
+}
+
 function redactReport(values: Record<string, unknown>): Record<string, unknown> {
   const out = structuredClone(values);
   const secrets: string[] = [];
+  const hexSecrets: string[] = [];
   const collect = (v: unknown) => {
-    if (typeof v === "string" && v.length >= 6) secrets.push(v);
+    if (typeof v === "string" && v.length >= 6) {
+      secrets.push(v);
+      const h = serialToHex(v);
+      if (h) hexSecrets.push(h);
+      if (/^[0-9a-fA-F]{16}$/.test(v.trim())) hexSecrets.push(v.trim().toLowerCase());
+    }
   };
 
   /* Omit keys that carry host/user secrets, certificates, or LAN client lists. */
@@ -397,7 +412,7 @@ function redactReport(values: Record<string, unknown>): Record<string, unknown> 
     if (k in out) out[k] = "[REDACTED]";
   }
 
-  /* Redact GPON identity & PLOAM/LOID credentials (and remember serial for log scrubbing). */
+  /* Redact GPON identity & PLOAM/LOID credentials (and remember serial for log/OMCI scrubbing). */
   const id = out.identity as Record<string, unknown> | undefined;
   if (id && typeof id === "object") {
     for (const k of ["serial", "ploam_password", "loid", "loid_password", "mac", "equipment_id"]) {
@@ -413,16 +428,37 @@ function redactReport(values: Record<string, unknown>): Record<string, unknown> 
     onu.serial = "[REDACTED]";
   }
 
-  /* Mask ME 256 (ONU-G) serial number (attr 4) and LOID/password (attrs 10, 11). */
+  /* Mask ME 256 (ONU-G) serial number (attr 3) & LOID/password (attrs 10, 11), plus ME 6 (Circuit pack) serial (attr 3). */
   const omci = out.omci as { mes?: Array<{ class?: number; attrs?: Record<string, unknown> }> } | undefined;
   if (omci?.mes && Array.isArray(omci.mes)) {
     for (const me of omci.mes) {
       if (me.class === 256 && me.attrs) {
-        for (const a of ["4", "10", "11"]) {
+        if (me.attrs["3"]) collect(me.attrs["3"]);
+        for (const a of ["3", "10", "11"]) {
           if (a in me.attrs) me.attrs[a] = "[REDACTED]";
         }
+      } else if (me.class === 6 && me.attrs && "3" in me.attrs) {
+        collect(me.attrs["3"]);
+        me.attrs["3"] = "[REDACTED]";
       }
     }
+  }
+
+  /* Scrub 16-hex GPON serial occurrences inside raw OMCI frame dumps (frames + boot_frames). */
+  const scrubFrames = (list: unknown) => {
+    if (!Array.isArray(list) || hexSecrets.length === 0) return;
+    for (const f of list as Array<{ frame?: string }>) {
+      if (f && typeof f.frame === "string") {
+        let h = f.frame.toLowerCase();
+        for (const hs of hexSecrets) h = h.split(hs).join("0000000000000000");
+        f.frame = h;
+      }
+    }
+  };
+  const of = out.omci_frames as { frames?: unknown; boot_frames?: unknown } | undefined;
+  if (of && typeof of === "object") {
+    scrubFrames(of.frames);
+    scrubFrames(of.boot_frames);
   }
 
   /* Mask PPPoE session usernames/secrets if present. */
