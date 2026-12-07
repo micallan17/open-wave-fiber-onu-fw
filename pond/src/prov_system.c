@@ -645,8 +645,84 @@ int prov_clock(struct prov_buf *out)
 	pv_comma(out);
 	pv_key(out, "olt");
 	pv_source(out, text, olt_keys, ARRAY_SIZE(olt_keys));
+	pv_comma(out);
+	pv_key(out, "ntp_server_configured");
+	{
+		char sys[1024], srv[129];
+
+		if (!prov_slurp("/run/onu-system", sys, sizeof(sys), NULL) &&
+		    line_of(sys, "NTP_SERVER", srv, sizeof(srv)) && *srv)
+			pv_str(out, srv);
+		else
+			pv_null(out);
+	}
 	pv_close(out, '}');
 	return 0;
+}
+
+/* NTP_SERVER: empty to clear, or an IPv4/IPv6 address or hostname (not starting with '-'). */
+static bool ntp_server_ok(const char *v)
+{
+	size_t n = strlen(v);
+
+	if (!n)
+		return true;
+	if (n > 128 || !ascii_alnum(v[0]))
+		return false;
+	for (size_t i = 0; i < n; i++) {
+		char c = v[i];
+
+		if (!ascii_alnum(c) && c != '.' && c != '-' && c != ':')
+			return false;
+	}
+	return true;
+}
+
+static struct prov_change g_clock;
+
+static void clock_restarted(void *ctx, int code, const char *output)
+{
+	(void)ctx;
+	(void)code;
+	(void)output;
+	prov_change_end(&g_clock, 0, "the NTP server is stored");
+}
+
+static void clock_stored(void *ctx, int code, const char *output)
+{
+	(void)ctx;
+	(void)output;
+	if (code) {
+		prov_change_end(&g_clock, -EIO, "the NTP server was not stored");
+		return;
+	}
+	if (bus_act_begin("timed_restart", NULL, NULL, 0, NULL, clock_restarted, NULL))
+		prov_change_end(&g_clock, 0, "the NTP server is stored");
+}
+
+int prov_clock_write(const char *val, char *err, size_t errcap,
+		     prov_done done, void *ctx)
+{
+	char server[136], input[160];
+	int rc;
+
+	if (!line_of(val, "NTP_SERVER", server, sizeof(server)) ||
+	    !ntp_server_ok(server)) {
+		snprintf(err, errcap,
+			 "NTP_SERVER: an IP address or hostname (empty to clear)");
+		return -EINVAL;
+	}
+	rc = prov_change_take(&g_clock, done, ctx, err, errcap);
+	if (rc)
+		return rc;
+	snprintf(input, sizeof(input), "NTP_SERVER=%s\n", server);
+	rc = bus_act_begin("system_store", NULL, NULL, 0, input, clock_stored, NULL);
+	if (rc) {
+		prov_change_drop(&g_clock);
+		snprintf(err, errcap, "the NTP server was not stored");
+		return -EIO;
+	}
+	return -EINPROGRESS;
 }
 
 void ssh_key_json(struct prov_buf *out, const char *line, const char *source)

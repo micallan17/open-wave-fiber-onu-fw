@@ -252,7 +252,8 @@ int prov_image(struct prov_buf *out)
 	return 0;
 }
 
-#define POND_LOG_LINES 200
+/* Keep enough kernel messages to cover full boot, BOSA calibration, and GPON/PLOAM bring-up. */
+#define POND_LOG_LINES 1000
 
 int prov_log(struct prov_buf *out)
 {

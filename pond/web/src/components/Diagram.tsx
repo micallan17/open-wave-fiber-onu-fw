@@ -225,10 +225,20 @@ function Node({
   );
 }
 
+function flowDur(bps: number): string {
+  if (bps > 200e6) return "0.55s";
+  if (bps > 25e6) return "0.8s";
+  if (bps > 1e6) return "1.15s";
+  if (bps > 10_000) return "1.6s";
+  return "2.4s";
+}
+
 function Edge({
   from,
   to,
   bps = 0,
+  downBps,
+  upBps,
   dashed,
   color = "var(--color-base-content)",
   opacity = 0.35,
@@ -238,6 +248,8 @@ function Edge({
   from: Pt;
   to: Pt;
   bps?: number;
+  downBps?: number;
+  upBps?: number;
   dashed?: boolean;
   color?: string;
   opacity?: number;
@@ -245,6 +257,23 @@ function Edge({
   reverse?: boolean;
 }) {
   const isMoving = animated || bps > 1000;
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const len = Math.hypot(dx, dy) || 1;
+  /* Unit perpendicular vector so DL and UL packet beads glide in parallel lanes. */
+  const nx = (-dy / len) * 2.5;
+  const ny = (dx / len) * 2.5;
+  const dlActive = downBps != null ? downBps > 500 || (animated && (upBps ?? 0) <= 500) : isMoving && !reverse;
+  const ulActive = upBps != null ? upBps > 500 : isMoving && reverse;
+  const dlCx = `${from.x + nx};${to.x + nx}`;
+  const dlCy = `${from.y + ny};${to.y + ny}`;
+  const ulCx = `${to.x - nx};${from.x - nx}`;
+  const ulCy = `${to.y - ny};${from.y - ny}`;
+  const dlDur = flowDur(downBps ?? bps);
+  const ulDur = flowDur(upBps ?? bps);
+  const dlHalf = `-${parseFloat(dlDur) / 2}s`;
+  const ulHalf = `-${parseFloat(ulDur) / 2}s`;
+
   return (
     <g>
       <line
@@ -265,19 +294,48 @@ function Edge({
           x2={to.x}
           y2={to.y}
           stroke={color}
-          strokeOpacity={0.85}
-          strokeWidth={Math.max(2.5, width(bps))}
+          strokeOpacity={0.55}
+          strokeWidth={Math.max(2, width(bps))}
           strokeLinecap="round"
-          strokeDasharray="6 12"
+          strokeDasharray="6 14"
+          className="motion-reduce:hidden"
         >
           <animate
             attributeName="stroke-dashoffset"
-            from={reverse ? "0" : "36"}
-            to={reverse ? "36" : "0"}
-            dur={bps > 1e6 ? "0.8s" : bps > 0 ? "1.4s" : "2.2s"}
+            from={reverse ? "0" : "40"}
+            to={reverse ? "40" : "0"}
+            dur={flowDur(bps)}
             repeatCount="indefinite"
           />
         </line>
+      )}
+      {dlActive && (
+        <g className="motion-reduce:hidden pointer-events-none">
+          <circle r={3.2} fill="var(--color-info)" fillOpacity={0.95}>
+            <animate attributeName="cx" values={dlCx} dur={dlDur} repeatCount="indefinite" />
+            <animate attributeName="cy" values={dlCy} dur={dlDur} repeatCount="indefinite" />
+          </circle>
+          {(downBps ?? bps) > 5e6 && (
+            <circle r={2.4} fill="var(--color-info)" fillOpacity={0.65}>
+              <animate attributeName="cx" values={dlCx} dur={dlDur} begin={dlHalf} repeatCount="indefinite" />
+              <animate attributeName="cy" values={dlCy} dur={dlDur} begin={dlHalf} repeatCount="indefinite" />
+            </circle>
+          )}
+        </g>
+      )}
+      {ulActive && (
+        <g className="motion-reduce:hidden pointer-events-none">
+          <circle r={3.0} fill="var(--color-success)" fillOpacity={0.95}>
+            <animate attributeName="cx" values={ulCx} dur={ulDur} repeatCount="indefinite" />
+            <animate attributeName="cy" values={ulCy} dur={ulDur} repeatCount="indefinite" />
+          </circle>
+          {(upBps ?? 0) > 5e6 && (
+            <circle r={2.2} fill="var(--color-success)" fillOpacity={0.65}>
+              <animate attributeName="cx" values={ulCx} dur={ulDur} begin={ulHalf} repeatCount="indefinite" />
+              <animate attributeName="cy" values={ulCy} dur={ulDur} begin={ulHalf} repeatCount="indefinite" />
+            </circle>
+          )}
+        </g>
       )}
     </g>
   );
@@ -576,6 +634,8 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
           from={ponOlt[0]}
           to={ponOlt[1]}
           bps={(rate?.wanDown ?? 0) + (rate?.wanUp ?? 0)}
+          downBps={rate?.wanDown ?? 0}
+          upBps={rate?.wanUp ?? 0}
           dashed
           color={TONE_COLOR[LIGHT_TONE[f.quality]]}
           opacity={0.9}
@@ -586,6 +646,8 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
           from={switchPon[0]}
           to={switchPon[1]}
           bps={(rate?.wanDown ?? 0) + (rate?.wanUp ?? 0)}
+          downBps={rate?.wanDown ?? 0}
+          upBps={rate?.wanUp ?? 0}
           animated={((rate?.wanDown ?? 0) + (rate?.wanUp ?? 0)) > 0}
           reverse={(rate?.wanUp ?? 0) > (rate?.wanDown ?? 0)}
         />
@@ -599,6 +661,8 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
           from={sfpSwitch[0]}
           to={sfpSwitch[1]}
           bps={(rate?.lanDown ?? 0) + (rate?.lanUp ?? 0)}
+          downBps={rate?.lanDown ?? 0}
+          upBps={rate?.lanUp ?? 0}
           animated={link.up}
           reverse={(rate?.lanUp ?? 0) > (rate?.lanDown ?? 0)}
         />
@@ -606,6 +670,8 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
           from={hostSfp[0]}
           to={hostSfp[1]}
           bps={(rate?.lanDown ?? 0) + (rate?.lanUp ?? 0)}
+          downBps={rate?.lanDown ?? 0}
+          upBps={rate?.lanUp ?? 0}
           animated={link.up}
           reverse={(rate?.lanUp ?? 0) > (rate?.lanDown ?? 0)}
         />

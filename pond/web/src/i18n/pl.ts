@@ -1234,12 +1234,17 @@ export const pl: Dictionary = {
     clockStamps: "Znaczniki PTP",
     clockStampsHw: "sprzętowe, zegar przełącznika {freq}, zegar systemowy {offset} od niego",
     clockStampsSw: "programowe (jądro)",
+    clockNtpServer: "Serwer NTP",
+    clockNtpServerHint:
+      "Adres IP lub nazwa hosta lokalnego lub publicznego serwera NTP (np. routera lub NAS). Puste pole używa bramy zarządzania.",
+    clockNtpServerRule: "Wpisz poprawny adres IPv4/IPv6 lub nazwę hosta, albo zostaw puste.",
     clockHint:
       "Wkładka bierze czas z hosta: przez PTP, gdy host ma mastera, a inaczej przez NTP od routera po drugiej stronie łącza zarządzania albo od serwera z ustawień. Datę z OLT bierze tylko wtedy, gdy host nic nie daje. Czasu nie zapisuje: do pierwszego ustawienia zegar wskazuje rok 1970.",
     restart: "Uruchom wkładkę ponownie",
     restartConfirm: "Połączenie zniknie na około pół minuty, a strona połączy się sama.",
     restartAction: "Uruchom ponownie",
     report: "Pobierz raport diagnostyczny",
+    reportRedacted: "Pobierz raport zanonimizowany (GitHub)",
     maintenance: "Konserwacja",
     restarting: "Wkładka uruchamia się ponownie. Strona połączy się sama.",
     factoryReset: "Przywróć ustawienia fabryczne",

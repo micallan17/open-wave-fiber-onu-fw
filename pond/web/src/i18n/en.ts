@@ -1243,6 +1243,10 @@ export const en = {
     clockStamps: "PTP stamps",
     clockStampsHw: "hardware, switch clock {freq}, system clock {offset} from it",
     clockStampsSw: "software (kernel)",
+    clockNtpServer: "NTP server",
+    clockNtpServerHint:
+      "IP address or hostname of a local or public NTP server (for example your router or NAS). Leave empty to use the management link peer.",
+    clockNtpServerRule: "Enter a valid IPv4/IPv6 address or hostname, or leave empty.",
     clockHint:
       "The ONU takes its time from the host: by PTP when the host has a master, otherwise by NTP from the router at the other end of the management link, or from the server in the settings. It takes the OLT's date only when the host gives nothing. The time is not saved: until the first setting the clock reads 1970.",
     restart: "Restart the ONU",
@@ -1250,6 +1254,7 @@ export const en = {
       "The connection drops for about half a minute, and this page reconnects by itself.",
     restartAction: "Restart",
     report: "Download a diagnostic report",
+    reportRedacted: "Download redacted report (GitHub-safe)",
     maintenance: "Maintenance",
     restarting: "The ONU is restarting. This page reconnects by itself.",
     factoryReset: "Restore factory settings",

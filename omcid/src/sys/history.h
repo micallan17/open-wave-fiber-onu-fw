@@ -19,8 +19,9 @@
 
 struct omci_publish_ops;
 
-/* The frames kept, and the most frames one answer to a reader holds. */
+/* The frames kept, the frozen boot provisioning snapshot, and one answer page. */
 #define OMCI_HISTORY_LEN 1024u
+#define OMCI_BOOT_HISTORY_LEN 200u
 #define OMCI_HISTORY_PAGE 200u
 
 /**
@@ -48,7 +49,9 @@ struct omci_history_rec {
  */
 struct omci_history {
 	struct omci_history_rec rec[OMCI_HISTORY_LEN];
+	struct omci_history_rec boot[OMCI_BOOT_HISTORY_LEN];
 	uint32_t head;
+	uint32_t boot_len;
 };
 
 /**

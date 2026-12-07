@@ -17,6 +17,8 @@
 int prov_banks(struct prov_buf *out);
 int prov_bridge(struct prov_buf *out);
 int prov_clock(struct prov_buf *out);
+int prov_clock_write(const char *val, char *err, size_t errcap,
+		     prov_done done, void *ctx);
 int prov_cpu(struct prov_buf *out);
 int prov_firmware(struct prov_buf *out);
 int prov_gem_counters(struct prov_buf *out);

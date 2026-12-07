@@ -97,6 +97,10 @@ void omci_history_add(struct omci_history *h, uint32_t sec, uint16_t ms,
 	r->type = type;
 	memcpy(r->frame, frame, OMCI_FRAME_LEN);
 	r->masked = mask_password(r->frame);
+	if (h->head < OMCI_BOOT_HISTORY_LEN) {
+		h->boot[h->head] = *r;
+		h->boot_len = h->head + 1u;
+	}
 	h->head++;
 }
 
@@ -143,4 +147,10 @@ void omci_publish_frames(const struct omci_history *h, uint32_t since,
 	for (uint32_t seq = from; seq < from + n; seq++)
 		write_rec(seq, &h->rec[seq % OMCI_HISTORY_LEN], ops, ctx);
 	ops->close(ctx, true);
+	if (since == 0u && first > 0u && h->boot_len > 0u) {
+		ops->open(ctx, "boot_frames", true);
+		for (uint32_t seq = 0u; seq < h->boot_len; seq++)
+			write_rec(seq, &h->boot[seq], ops, ctx);
+		ops->close(ctx, true);
+	}
 }

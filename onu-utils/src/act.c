@@ -132,6 +132,8 @@ const struct act_method act_methods[] = {
 	  .needs_password = true },
 	{ .name = "date_set", .program = "/bin/date", .fixed = { "-s" },
 	  .params = { { "time", "@" DIGITS, 20 } } },
+	{ .name = "timed_restart", .program = "/usr/bin/killall",
+	  .fixed = { "timed" } },
 };
 
 const size_t act_method_count = ARRAY_SIZE(act_methods);

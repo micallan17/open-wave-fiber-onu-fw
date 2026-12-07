@@ -316,27 +316,163 @@ function ClockCard() {
           ],
         ]}
       />
+      <NtpServerForm current={c.ntp_server_configured ?? c.ntp?.server ?? ""} />
       <Hint>{t("system.clockHint")}</Hint>
     </Card>
   );
 }
 
-async function report() {
+function NtpServerForm({ current }: { current: string }) {
+  const { t } = useI18n();
+  const queryClient = useQueryClient();
+  const [value, setValue] = useState(current);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
+  useEffect(() => {
+    if (!dirty) setValue(current);
+  }, [current, dirty]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const v = value.trim();
+    if (v && !/^[A-Za-z0-9][A-Za-z0-9.:-]{0,127}$/.test(v)) {
+      setErr(t("system.clockNtpServerRule"));
+      return;
+    }
+    setErr(null);
+    setSaving(true);
+    try {
+      await request("/api/set/clock", `NTP_SERVER=${v}\n`);
+      setDirty(false);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2500);
+      await queryClient.refetchQueries({ queryKey: ["clock"] });
+    } catch (ex) {
+      setErr(reason(t, ex));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="grid gap-2 border-t border-base-300 pt-3">
+      <Field
+        label={t("system.clockNtpServer")}
+        hint={t("system.clockNtpServerHint")}
+        error={err ?? undefined}
+        placeholder="192.168.1.1"
+        value={value}
+        onChange={(e) => {
+          setValue((e.currentTarget as HTMLInputElement).value);
+          setDirty(true);
+          setErr(null);
+        }}
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" className="btn btn-primary btn-sm" disabled={!dirty || saving}>
+          {t("internet.save")}
+        </button>
+        {saved && (
+          <span className="inline-flex items-center gap-1 text-xs text-success">
+            <Check className="size-3.5" />
+            {t("system.clockSynced")}
+          </span>
+        )}
+      </div>
+    </form>
+  );
+}
+
+function redactReport(values: Record<string, unknown>): Record<string, unknown> {
+  const out = structuredClone(values);
+  const secrets: string[] = [];
+  const collect = (v: unknown) => {
+    if (typeof v === "string" && v.length >= 6) secrets.push(v);
+  };
+
+  /* Omit keys that carry host/user secrets, certificates, or LAN client lists. */
+  for (const k of ["ssh", "tls", "phone", "leases", "fixed"]) {
+    if (k in out) out[k] = "[REDACTED]";
+  }
+
+  /* Redact GPON identity & PLOAM/LOID credentials (and remember serial for log scrubbing). */
+  const id = out.identity as Record<string, unknown> | undefined;
+  if (id && typeof id === "object") {
+    for (const k of ["serial", "ploam_password", "loid", "loid_password", "mac", "equipment_id"]) {
+      if (k in id && id[k]) {
+        collect(id[k]);
+        id[k] = "[REDACTED]";
+      }
+    }
+  }
+  const onu = out.onu as Record<string, unknown> | undefined;
+  if (onu && typeof onu === "object" && "serial" in onu && onu.serial) {
+    collect(onu.serial);
+    onu.serial = "[REDACTED]";
+  }
+
+  /* Mask ME 256 (ONU-G) serial number (attr 4) and LOID/password (attrs 10, 11). */
+  const omci = out.omci as { mes?: Array<{ class?: number; attrs?: Record<string, unknown> }> } | undefined;
+  if (omci?.mes && Array.isArray(omci.mes)) {
+    for (const me of omci.mes) {
+      if (me.class === 256 && me.attrs) {
+        for (const a of ["4", "10", "11"]) {
+          if (a in me.attrs) me.attrs[a] = "[REDACTED]";
+        }
+      }
+    }
+  }
+
+  /* Mask PPPoE session usernames/secrets if present. */
+  const settings = out.settings as Record<string, unknown> | undefined;
+  if (settings && typeof settings === "object" && Array.isArray(settings.sessions)) {
+    for (const s of settings.sessions as Array<Record<string, unknown>>) {
+      if (s && typeof s === "object") {
+        if ("user" in s && s.user) s.user = "[REDACTED]";
+        if ("password" in s && s.password) s.password = "[REDACTED]";
+      }
+    }
+  }
+
+  /* Scrub collected serial/MAC strings from kernel logs. */
+  if (secrets.length > 0 && Array.isArray(out.log)) {
+    for (const entry of out.log as Array<{ text?: string }>) {
+      if (entry && typeof entry.text === "string") {
+        let txt = entry.text;
+        for (const s of secrets) txt = txt.split(s).join("[REDACTED]");
+        entry.text = txt;
+      }
+    }
+  }
+
+  return out;
+}
+
+async function report(redacted = false) {
   const ids = (await schema()).items.map((i) => i.id);
   const values: Record<string, unknown> = {};
   for (const id of ids) {
+    if (redacted && ["ssh", "tls", "phone", "leases", "fixed"].includes(id)) {
+      values[id] = "[REDACTED]";
+      continue;
+    }
     try {
       values[id] = (await request<{ value: unknown }>(`/api/get/${id}`)).value;
     } catch (e) {
       values[id] = { error: String(e) };
     }
   }
-  const blob = new Blob([JSON.stringify({ taken: new Date().toISOString(), values }, null, 2)], {
-    type: "application/json",
-  });
+  const payload = redacted ? redactReport(values) : values;
+  const blob = new Blob(
+    [JSON.stringify({ taken: new Date().toISOString(), redacted, values: payload }, null, 2)],
+    { type: "application/json" },
+  );
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `stick-report-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.json`;
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  a.download = redacted ? `reefos-report-redacted-${stamp}.json` : `reefos-report-${stamp}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
 }
@@ -450,29 +586,54 @@ function Maintenance() {
   return (
     <Card title={t("system.maintenance")}>
       <div className="grid gap-1">
-        <button
-          type="button"
-          className="btn btn-sm w-fit"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            setFailed(null);
-            try {
-              await report();
-            } catch (e) {
-              setFailed(e);
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          {busy ? (
-            <span className="loading loading-spinner loading-xs" />
-          ) : (
-            <Download className="size-4" />
-          )}
-          {t("system.report")}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-sm btn-primary w-fit"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setFailed(null);
+              try {
+                await report(true);
+              } catch (e) {
+                setFailed(e);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? (
+              <span className="loading loading-spinner loading-xs" />
+            ) : (
+              <Download className="size-4" />
+            )}
+            {t("system.reportRedacted")}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm w-fit"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              setFailed(null);
+              try {
+                await report(false);
+              } catch (e) {
+                setFailed(e);
+              } finally {
+                setBusy(false);
+              }
+            }}
+          >
+            {busy ? (
+              <span className="loading loading-spinner loading-xs" />
+            ) : (
+              <Download className="size-4" />
+            )}
+            {t("system.report")}
+          </button>
+        </div>
         <Hint>{t("system.reportHint")}</Hint>
         {failed != null && (
           <p role="alert" className="text-sm text-error">

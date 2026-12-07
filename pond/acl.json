@@ -51,7 +51,8 @@
                 "monitor_off",
                 "restart",
                 "factory_reset",
-                "date_set"
+                "date_set",
+                "timed_restart"
             ]
         },
         "omcid": {

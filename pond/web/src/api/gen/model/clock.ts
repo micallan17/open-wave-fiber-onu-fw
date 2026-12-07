@@ -40,4 +40,6 @@ export interface Clock {
   ptp: ClockPtp;
   /** @nullable */
   olt: ClockOlt;
+  /** @nullable */
+  ntp_server_configured?: string | null;
 }
