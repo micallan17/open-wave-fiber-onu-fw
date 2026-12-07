@@ -79,8 +79,9 @@ export function AboutPage() {
                   OMCI daemon, and this modern web interface.
                 </li>
                 <li>
-                  <strong>Peter-Pon</strong>: Inspiration for the standby-bank safe installer workflow,
-                  animated traffic flow visualization, and PON diagnostic logging concepts.
+                  <strong>Peter-Pon (metal-stress)</strong>: Inspiration for the interactive hardware
+                  cutaway and Under-the-Hood overview visualizations, standby-bank safe installer
+                  workflow, animated traffic flow, and PON diagnostic logging concepts.
                 </li>
                 <li>
                   <strong>Anime4000/RTL960x &amp; the 8311 Community (pon.wiki)</strong>: Pioneering

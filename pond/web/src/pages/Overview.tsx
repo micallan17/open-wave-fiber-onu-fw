@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-2.0-only
 // SPDX-FileCopyrightText: 2026 Paweł Phan <szop.hektar_1w@icloud.com>
 
-/* The first page: is it working, how the traffic flows, how much of it. */
+/* The first page: is it working, what the hardware is doing, how the traffic flows. */
 
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Activity, ChevronRight, Cpu, EthernetPort, Globe } from "lucide-react";
 import type { ReactNode } from "react";
+import { banksQuery, useFirmware } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
-import { Diagram } from "../components/Diagram";
+import { HardwareCutaway } from "../components/HardwareCutaway";
+import { ArcGauge, FlashMap, OpticalRangeBar } from "../components/OverviewGauges";
 import { Page } from "../components/Page";
 import { HistoryNote, TrafficChart } from "../components/TrafficChart";
 import { Badge, Card, Figure } from "../components/ui";
@@ -98,6 +101,8 @@ const shareTone = (v: number | null): Tone =>
 export function Overview() {
   const { t, lang } = useI18n();
   const { data: live } = useLive();
+  const { data: firmware } = useFirmware();
+  const { data: banks } = useQuery(banksQuery);
   const traffic = useTraffic();
   const now = traffic.at(-1);
 
@@ -111,14 +116,26 @@ export function Overview() {
   const hardware = now && now.wanDown + now.wanUp > 20e6 && now.cpuFrames < 200;
   const netTone: Tone = s.configured ? (s.up ? "good" : "warn") : f.connected ? "info" : "bad";
 
+  const bosaC = f.temperature;
+  const bosaTone: Tone =
+    bosaC == null ? "neutral" : bosaC >= 85 ? "bad" : bosaC >= 78 ? "warn" : "good";
+  const dieC = th?.dieC ?? null;
+  const dieTone: Tone = th?.tone ?? "neutral";
+  const memAvailMib =
+    live?.memory?.available_kb != null ? live.memory.available_kb / 1024 : null;
+  const memTotalMib =
+    live?.memory?.total_kb != null ? live.memory.total_kb / 1024 : 64;
+  const memFreeShare =
+    memAvailMib != null && memTotalMib > 0 ? memAvailMib / memTotalMib : null;
+
   return (
     <Page title={t("overview.title")}>
       {/*
-       * On a large screen the traffic keeps the height its figures need and
-       * the drawing takes the rest; when even that is too little, the page
-       * scrolls rather than cut either.
+       * Scrollable multi-section overview: KPI tiles, interactive Wave Fiber
+       * hardware cutaway, live traffic chart, traffic path & GEM channels, and
+       * Under-the-Hood gauges + 16 MB SPI NOR flash map.
        */}
-      <div className="grid min-h-0 flex-1 gap-4 lg:grid-rows-[auto_auto_minmax(12rem,1fr)]">
+      <div className="grid gap-4 pb-6">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Tile
             to="/switch/fibre"
@@ -130,8 +147,13 @@ export function Overview() {
               value={dbmText(f.rxDbm, lang).replace(" dBm", "")}
               unit="dBm"
               tone={LIGHT_TONE[f.quality]}
-              caption={`${t("overview.received")} · ${t(`light.${f.quality}`)}`}
+              caption={
+                f.txDbm != null
+                  ? `${t("overview.received")} · TX ${dbmText(f.txDbm, lang)}`
+                  : `${t("overview.received")} · ${t(`light.${f.quality}`)}`
+              }
             />
+            <OpticalRangeBar rxDbm={f.rxDbm} quality={f.quality} />
           </Tile>
 
           <Tile
@@ -209,10 +231,10 @@ export function Overview() {
         </div>
 
         <Card
-          title={t("diagram.title")}
-          action={<span className="text-xs text-base-content/70">{t("diagram.hint")}</span>}
+          title={t("hardware.title")}
+          action={<span className="text-xs text-base-content/70">{t("hardware.subtitle")}</span>}
         >
-          <Diagram live={live} rate={now} />
+          <HardwareCutaway live={live} rate={now} firmware={firmware} banks={banks} />
         </Card>
 
         <Card
@@ -233,13 +255,65 @@ export function Overview() {
             ))
           }
         >
-          <div className="grid min-h-0 flex-1 gap-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
+          <div className="grid min-h-[14rem] gap-4 sm:grid-cols-[11rem_minmax(0,1fr)]">
             <div className="grid content-start grid-cols-2 gap-3 sm:grid-cols-1">
               <Figure value={bitrate(now?.wanDown, lang)} caption={`↓ ${t("overview.download")}`} />
               <Figure value={bitrate(now?.wanUp, lang)} caption={`↑ ${t("overview.upload")}`} />
               <HistoryNote />
             </div>
             <TrafficChart data={traffic} down={(r) => r.wanDown} up={(r) => r.wanUp} fill />
+          </div>
+        </Card>
+
+        <Card
+          title={t("hardware.underHood")}
+          action={<span className="text-xs text-base-content/70">{t("hardware.underHoodHint")}</span>}
+        >
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+              <ArcGauge
+                label={t("hardware.gaugeCpu")}
+                valueText={now?.cpuBusy != null ? decimal(now.cpuBusy * 100, 1, lang) : "–"}
+                unit="%"
+                sublabel="Lexra LX5281"
+                share={now?.cpuBusy ?? null}
+                tone={shareTone(now?.cpuBusy ?? null)}
+                minLabel="0%"
+                maxLabel="100%"
+              />
+              <ArcGauge
+                label={t("hardware.gaugeSocTemp")}
+                valueText={dieC != null ? decimal(dieC, 0, lang) : "–"}
+                unit="°C"
+                sublabel="RTL9601D"
+                share={dieC != null ? Math.min(1, dieC / 110) : null}
+                tone={dieTone}
+                minLabel="0 °C"
+                maxLabel="110 °C"
+              />
+              <ArcGauge
+                label={t("hardware.gaugeBosaTemp")}
+                valueText={bosaC != null ? decimal(bosaC, 1, lang) : "–"}
+                unit="°C"
+                sublabel="RTL8290C"
+                share={bosaC != null ? Math.min(1, bosaC / 100) : null}
+                tone={bosaTone}
+                minLabel="0 °C"
+                maxLabel="100 °C"
+              />
+              <ArcGauge
+                label={t("hardware.gaugeRam")}
+                valueText={memAvailMib != null ? decimal(memAvailMib, 1, lang) : "–"}
+                unit="MiB"
+                sublabel={t("hardware.available")}
+                share={memFreeShare}
+                tone={memFreeShare == null ? "neutral" : memFreeShare < 0.15 ? "bad" : memFreeShare < 0.3 ? "warn" : "good"}
+                minLabel="0"
+                maxLabel={`${Math.round(memTotalMib)} MiB`}
+              />
+            </div>
+
+            <FlashMap banks={banks} firmware={firmware} />
           </div>
         </Card>
       </div>

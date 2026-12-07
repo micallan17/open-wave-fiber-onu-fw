@@ -31,7 +31,7 @@ This project is a dedicated hardware port of **[open-dfp-34x-2c (BuchOS)](https:
 
 ### Community Inspiration & Acknowledgements
 While ReefOS contains **no code** from the projects below, it owes a great deal to the broader open GPON & Realtek research community:
-- **Peter-Pon:** Inspiration for the standby-bank safe installer workflow (`install-wavefiber.sh`), animated traffic flow visualization in the web UI, and PON/boot diagnostic logging ideas.
+- **[Peter-Pon](https://github.com/metal-stress/peter-pon-falcon)** ([`peter-pon-openwrt-falcon`](https://github.com/metal-stress/peter-pon-openwrt-falcon)): Inspiration for the interactive hardware cutaway and Under-the-Hood overview visualizations, standby-bank safe installer workflow (`install-wavefiber.sh`), animated traffic flow visualization, and PON/boot diagnostic logging ideas.
 - **[Anime4000/RTL960x](https://github.com/Anime4000/RTL960x) & the 8311 Community (`pon.wiki`):** Pioneering public research and documentation on Realtek RTL960x/RTL9601D GPON hardware, OMCI/VLAN behavior, and multi-vendor OLT interoperability.
 - **Network Optimizer:** Custom PON Stats JSON Contract v1 supported by [`tools/netopt-relay`](tools/netopt-relay/netopt-relay.py).
 - **Upstream Open-Source Foundations:** Linux Kernel, Buildroot, uClibc-ng, BusyBox, Dropbear, Mongoose (Cesanta), Monocypher (Ed25519), and Preact / Vite / Tailwind CSS / DaisyUI / Lucide.
@@ -99,15 +99,17 @@ Verified on a live production **Huawei GPON OLT (`HWTC · 10`)**:
 
 ## Web UI Screenshots
 
-ReefOS ships with a responsive single-page web interface (`pond`) featuring **built-in Dark Mode, Light Mode, and System theme switching**, real-time telemetry, and English/Polish localization. *(Captured in Dark Mode using `pond/web`'s synthetic mock data.)*
+ReefOS ships with a responsive single-page web interface (`pond`) featuring **built-in True OLED Dark Mode, crisp Light Mode, and System theme switching**, interactive Wave Fiber hardware cutaway, live arc gauges, 16 MB flash partition map, and English/Polish localization. *(Captured in True Dark Mode using `pond/web`'s synthetic mock data.)*
 
-| Overview & Live Hardware Offload | Fibre, Optics & OLT Registration |
+| Overview & Interactive Hardware Cutaway | Under the Hood: Gauges & Flash Map |
 | :---: | :---: |
-| ![ReefOS Overview](docs/screenshots/overview.png) | ![ReefOS Fibre & Optics](docs/screenshots/optics.png) |
-| **2.5GbE LAN / Switch Port** | **System, Device & `ramoops` Crash Viewer** |
-| ![ReefOS Switch](docs/screenshots/switch.png) | ![ReefOS Device](docs/screenshots/device.png) |
-| **Panel Access, AI Agent & Prometheus Monitoring** | **About ReefOS & Upstream BuchOS Credits** |
-| ![ReefOS Panel & Monitoring](docs/screenshots/panel.png) | ![About ReefOS](docs/screenshots/about.png) |
+| ![ReefOS Overview](docs/screenshots/overview.png) | ![ReefOS Under the Hood](docs/screenshots/under-the-hood.png) |
+| **Fiber, Optics & OLT Registration** | **2.5GbE LAN / Switch Port** |
+| ![ReefOS Fiber & Optics](docs/screenshots/optics.png) | ![ReefOS Switch](docs/screenshots/switch.png) |
+| **System, Device & `ramoops` Crash Viewer** | **Panel Access, AI Agent & Prometheus Monitoring** |
+| ![ReefOS Device](docs/screenshots/device.png) | ![ReefOS Panel & Monitoring](docs/screenshots/panel.png) |
+| **About ReefOS & Upstream BuchOS Credits** | |
+| ![About ReefOS](docs/screenshots/about.png) | |
 
 ---
 
