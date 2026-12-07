@@ -1193,7 +1193,7 @@ export const en = {
       "This ONU cannot change its name from the panel yet (it needs a software update).",
     product: "Product name",
     productHint:
-      "The name of this system in the panel's title and the browser's tab; the names of the files downloaded from the ONU begin with {slug}-gpon-. Empty brings back Wave Fiber.",
+      "The name of this system in the panel's title and the browser's tab; the names of the files downloaded from the ONU begin with {slug}-gpon-. Empty brings back ReefOS.",
     productRule:
       "Up to {max} characters: letters A–Z, digits, spaces, hyphens and dots, with a letter or a digit first and last",
     productUnavailable:

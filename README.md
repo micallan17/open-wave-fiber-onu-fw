@@ -1,4 +1,4 @@
-# Open-Wave-Fiber (BuchOS for Ubiquiti Wave Fiber ONU)
+# ReefOS — Open-Wave-Fiber (BuchOS for Ubiquiti Wave Fiber ONU)
 
 [![kernel](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/kernel.yml/badge.svg)](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/kernel.yml)
 [![WaveFiber CI & Build](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/wavefiber-ci.yml/badge.svg)](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/wavefiber-ci.yml)
@@ -6,7 +6,7 @@
 [![Kernel: Linux 6.18 LTS](https://img.shields.io/badge/Kernel-Linux%206.18%20LTS-brightgreen.svg)](#features)
 [![Zero Proprietary Blobs](https://img.shields.io/badge/Blobs-0%20Proprietary-success.svg)](#100-open-source--security)
 
-**100% open-source, fully rebuildable Linux 6.18 LTS firmware** and modern web management panel for the **Ubiquiti Wave Fiber ONU** (`UF-Wave-ONU`) — with a ground-up GPL-2.0 **Realtek RTL8290C BOSA** optical driver, full **2.5GbE LAN**, **ITU-T G.984.3 / G.988** GPON/OMCI compliance, and **failsafe dual-bank Ed25519-signed updates**.
+**ReefOS** is a **100% open-source, fully rebuildable Linux 6.18 LTS firmware** and modern web management panel for the **Ubiquiti Wave Fiber ONU** (`UF-Wave-ONU`) — with a ground-up GPL-2.0 **Realtek RTL8290C BOSA** optical driver, full **2.5GbE LAN**, **ITU-T G.984.3 / G.988** GPON/OMCI compliance, and **failsafe dual-bank Ed25519-signed updates**.
 
 ---
 
@@ -17,10 +17,13 @@
 
 ## Origin & Credits
 
+### About the Name: ReefOS
+**ReefOS** is named after the **Belize Barrier Reef** — home to the project's maintainer — pairing Belizean coastal heritage with open-source fiber-optic engineering. It gives the Wave Fiber ONU port its own clean community identity while remaining 100% transparent about its upstream BuchOS roots.
+
 This project is a dedicated hardware port of **[open-dfp-34x-2c (BuchOS)](https://github.com/saquili/open-dfp-34x-2c)**, originally conceived, architected, and authored by **Paweł Phan** (`szop.hektar_1w@icloud.com`).
 
 - Upstream `open-dfp-34x-2c` targets the **ODI DFP-34X-2C2 / DFP-34X-2C3 GPON SFP stick**.
-- **Open-Wave-Fiber** extends that architecture to the standalone **Ubiquiti Wave Fiber ONU desktop chassis**, adding:
+- **ReefOS** (`open-wave-fiber-onu-fw`) extends that architecture to the standalone **Ubiquiti Wave Fiber ONU desktop chassis**, adding:
   - A ground-up GPL-2.0 Linux kernel driver ([`rtl8290c.c`](linux/drivers/net/pon/rtl8290c.c)) for the **Realtek RTL8290C BOSA** transceiver with dynamic per-unit factory calibration loading from the read-only `hw` flash partition.
   - Native **Realtek RTL8221B 2.5GbE** RJ45 PHY support (`eth0`), front optical signal LEDs (`ubnt-ledmon`), and physical reset button daemon (`ubnt-btnmon`).
   - Dual-bank 16 MiB SPI NOR partitioning, browser time sync, Web UI factory reset, policy-routed management gateway support, and Huawei/G.988 OLT OMCI optical test compatibility.

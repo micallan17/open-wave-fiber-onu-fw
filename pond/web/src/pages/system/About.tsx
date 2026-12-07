@@ -23,14 +23,14 @@ export function AboutPage() {
             title={
               <div className="flex items-center gap-2">
                 <Info className="size-4 text-primary" />
-                <span>Open-Wave-Fiber</span>
+                <span>ReefOS</span>
               </div>
             }
             action={<Badge tone="good">Community Edition</Badge>}
           >
             <div className="grid gap-3 text-sm">
               <p className="leading-relaxed">
-                <strong>Open-Wave-Fiber</strong> is a dedicated open-source BuchOS port engineered
+                <strong>ReefOS</strong> (Open-Wave-Fiber) is a dedicated open-source BuchOS port engineered
                 specifically for the <strong>Ubiquiti Wave Fiber ONU</strong> (<code>UF-Wave-ONU</code>,
                 Lexra LX5281 MIPS architecture).
               </p>
@@ -40,10 +40,16 @@ export function AboutPage() {
                 RTL8290C BOSA optical driver with per-unit factory calibration loading, full 1GbE/2.5GbE
                 wire-speed switching, and fail-safe dual-bank (A/B) firmware lifecycle management.
               </p>
+              <p className="leading-relaxed text-base-content/80">
+                <strong>Why ReefOS?</strong> Named after the <strong>Belize Barrier Reef</strong> — home
+                to the project&apos;s maintainer — ReefOS pairs Belizean coastal heritage with open-source
+                fiber-optic engineering.
+              </p>
             </div>
             <div className="mt-2 border-t border-base-300 pt-3">
               <Facts
                 rows={[
+                  ["Firmware", "ReefOS (Open-Wave-Fiber)"],
                   ["Platform", "Ubiquiti Wave Fiber ONU (UF-Wave-ONU)"],
                   ["Processor", "Realtek RTL9601D (Lexra LX5281 MIPS32)"],
                   ["Kernel", "Linux 6.18 LTS (upstream hardened)"],
@@ -64,7 +70,7 @@ export function AboutPage() {
           >
             <div className="grid gap-3 text-sm text-base-content/80 leading-relaxed">
               <p>
-                Open-Wave-Fiber stands on the shoulders of remarkable open-source engineering:
+                ReefOS stands on the shoulders of remarkable open-source engineering:
               </p>
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>
@@ -151,7 +157,7 @@ export function AboutPage() {
               </p>
               <p>
                 <strong>Flashing Risk:</strong> Operating third-party firmware carries inherent risks, including
-                potential service disruption or warranty voidance. While Open-Wave-Fiber is built with A/B dual-bank
+                potential service disruption or warranty voidance. While ReefOS is built with A/B dual-bank
                 protection to safeguard the factory bootloader and EEPROM calibration partitions, users assume
                 full responsibility for installing and using this software.
               </p>

@@ -165,7 +165,7 @@ int prov_uptime(struct prov_buf *out);
  * one that is not one, %PRODUCT_NAME_DEFAULT, the author's own name for the
  * system. It labels the panel and its downloads alone.
  */
-#define PRODUCT_NAME_DEFAULT "Wave Fiber ONU"
+#define PRODUCT_NAME_DEFAULT "ReefOS"
 #define PRODUCT_NAME_MAX 20
 
 bool product_name_ok(const char *v);

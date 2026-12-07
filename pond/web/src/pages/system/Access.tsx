@@ -962,7 +962,7 @@ function OwnCertificate({ onChanged }: { onChanged: () => void }) {
 
 function buildAgentPrompt(origin: string, token: string): string {
   return [
-    `You have API access to my Open-Wave-Fiber ONU at ${origin}.`,
+    `You have API access to my ReefOS ONU at ${origin}.`,
     `Authenticate every request with:`,
     `  Authorization: Bearer ${token}`,
     `(Use curl -sk for the ONU's self-signed HTTPS certificate.)`,

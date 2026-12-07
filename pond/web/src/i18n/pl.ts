@@ -1184,7 +1184,7 @@ export const pl: Dictionary = {
       "Ta wkładka nie pozwala jeszcze zmieniać nazwy z panelu (wymaga aktualizacji oprogramowania).",
     product: "Nazwa produktu",
     productHint:
-      "Nazwa tego systemu w tytule panelu i na karcie przeglądarki; nazwy plików pobieranych z wkładki zaczynają się od {slug}-gpon-. Puste pole przywraca BuchOS.",
+      "Nazwa tego systemu w tytule panelu i na karcie przeglądarki; nazwy plików pobieranych z wkładki zaczynają się od {slug}-gpon-. Puste pole przywraca ReefOS.",
     productRule:
       "Do {max} znaków: litery A–Z (bez ą, ę, ł…), cyfry, spacje, myślniki i kropki; pierwszy i ostatni znak to litera lub cyfra",
     productUnavailable:
