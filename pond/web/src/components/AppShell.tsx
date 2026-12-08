@@ -15,7 +15,6 @@
 
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
-  Cable,
   CircleAlert,
   FileWarning,
   Globe,
@@ -43,6 +42,7 @@ import { crashLine, crashWhen, kernelRecord } from "../lib/crash";
 import { clock } from "../lib/format";
 import { useProductName } from "../lib/product";
 import { reason } from "../lib/read";
+import { ReefLogo } from "./ReefLogo";
 import { THEMES, type Theme, useTheme } from "../lib/theme";
 import { confirmable, trialsToConfirm } from "../lib/trial";
 import { INTERNET_PAGES, useInternetCounts } from "../pages/Internet";
@@ -548,7 +548,7 @@ export function AppShell({ children }: { children?: ReactNode }) {
         <label htmlFor="nav-drawer" aria-label="close" className="drawer-overlay" />
         <aside className="flex min-h-full w-60 flex-col gap-4 border-r border-base-300 bg-base-100 p-3">
           <div className="flex items-center gap-2 px-2 pt-1">
-            <Cable className="size-5 shrink-0 text-primary" />
+            <ReefLogo className="size-6 shrink-0 text-primary" />
             <span className="truncate font-semibold" title={product}>
               {product}
             </span>
