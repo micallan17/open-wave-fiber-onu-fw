@@ -153,6 +153,12 @@ state trial
 log "bank $running runs on trial, bank $committed is committed; waiting for a sign-in from the host's side"
 waited=0
 while :; do
+	cur=$(onu-update status 2>/dev/null)
+	if [ -n "$cur" ] && [ "$(echo "$cur" | sed -n 's/^COMMITTED=//p')" = "$running" ]; then
+		state committed
+		log "bank $running was already committed after $waited s"
+		exit 0
+	fi
 	why=$(missing)
 	if [ -z "$why" ]; then
 		if onu-update commit >/dev/null; then
