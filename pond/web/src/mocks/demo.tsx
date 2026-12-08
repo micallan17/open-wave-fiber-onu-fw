@@ -12,6 +12,7 @@ import "./browser";
 
 const WORDS = {
   en: "Demo: a stick simulated in your browser, with an example setup and root signed in. Where the panel asks for root's password, it is admin. Nothing leaves the page, and a reload starts over.",
+  es: "Demo: una ONU simulada en tu navegador, con una configuración de ejemplo y sesión iniciada como root. Cuando el panel pida la contraseña de root, es admin. Nada sale de la página y al recargar se reinicia.",
   pl: "Demo: stick symulowany w przeglądarce, z przykładowymi ustawieniami i zalogowanym rootem. Gdy panel pyta o hasło roota, to admin. Nic nie wychodzi poza stronę, a odświeżenie zaczyna od nowa.",
 };
 

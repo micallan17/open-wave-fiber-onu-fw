@@ -99,7 +99,7 @@ Verified on a live production **Huawei GPON OLT (`HWTC · 10`)**:
 
 ## Web UI Screenshots
 
-ReefOS ships with a responsive single-page web interface (`pond`) featuring **built-in True OLED Dark Mode, crisp Light Mode, and System theme switching**, interactive Wave Fiber hardware cutaway, live arc gauges, 16 MB flash partition map, and English/Polish localization. *(Captured in True Dark Mode using `pond/web`'s synthetic mock data.)*
+ReefOS ships with a responsive single-page web interface (`pond`) featuring **built-in True OLED Dark Mode, crisp Light Mode, and System theme switching**, interactive Wave Fiber hardware cutaway, live arc gauges, 16 MB flash partition map, and **English, Spanish, and Polish** localization. *(Captured in True Dark Mode using `pond/web`'s synthetic mock data.)*
 
 | Overview & Interactive Hardware Cutaway | Under the Hood: Gauges & Flash Map |
 | :---: | :---: |

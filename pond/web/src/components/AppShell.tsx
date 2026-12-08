@@ -492,13 +492,18 @@ export function AppShell({ children }: { children?: ReactNode }) {
             </button>
             <ul className="menu dropdown-content z-30 mt-2 w-36 rounded-box border border-base-300 bg-base-100 p-1">
               <li>
-                <button type="button" onClick={() => setLang("pl")}>
-                  Polski
+                <button type="button" onClick={() => setLang("en")}>
+                  English
                 </button>
               </li>
               <li>
-                <button type="button" onClick={() => setLang("en")}>
-                  English
+                <button type="button" onClick={() => setLang("es")}>
+                  Español
+                </button>
+              </li>
+              <li>
+                <button type="button" onClick={() => setLang("pl")}>
+                  Polski
                 </button>
               </li>
             </ul>

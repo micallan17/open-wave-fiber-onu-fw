@@ -35,7 +35,12 @@ const queryClient = new QueryClient({
 });
 const router = makeRouter(queryClient);
 
-document.documentElement.lang = navigator.language.toLowerCase().startsWith("pl") ? "pl" : "en";
+const navLang = navigator.language.toLowerCase();
+document.documentElement.lang = navLang.startsWith("pl")
+  ? "pl"
+  : navLang.startsWith("es")
+    ? "es"
+    : "en";
 
 const mount = document.getElementById("root");
 if (!mount) throw new Error("no #root to mount the panel in");

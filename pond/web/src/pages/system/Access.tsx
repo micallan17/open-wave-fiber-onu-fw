@@ -182,7 +182,7 @@ function RootPassword() {
 /* ------------------------------------------------------------- sessions */
 
 /** How long ago @s seconds were, in words: "2 min ago". */
-function ago(s: number, lang: "pl" | "en") {
+function ago(s: number, lang: "pl" | "en" | "es") {
   const rel = new Intl.RelativeTimeFormat(lang, { numeric: "always", style: "narrow" });
   if (s < 60) return rel.format(-Math.max(0, Math.round(s)), "second");
   if (s < 3600) return rel.format(-Math.floor(s / 60), "minute");

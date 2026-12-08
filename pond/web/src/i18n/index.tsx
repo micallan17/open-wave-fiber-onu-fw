@@ -8,22 +8,26 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
 import { type Dictionary, en } from "./en";
+import { es } from "./es";
 import { pl } from "./pl";
 
-export type Lang = "pl" | "en";
-const DICTIONARIES: Record<Lang, Dictionary> = { pl, en };
+export type Lang = "pl" | "en" | "es";
+const DICTIONARIES: Record<Lang, Dictionary> = { pl, en, es };
 const KEY = "pond-lang";
 
 function initial(): Lang {
   try {
     const saved = localStorage.getItem(KEY);
-    if (saved === "pl" || saved === "en") return saved;
+    if (saved === "pl" || saved === "en" || saved === "es") return saved;
   } catch {
     /* no storage: follow the browser */
   }
   /* The demo speaks English to a first visitor, whatever the browser's language. */
   if (import.meta.env.MODE === "demo") return "en";
-  return navigator.language.toLowerCase().startsWith("pl") ? "pl" : "en";
+  const nav = navigator.language.toLowerCase();
+  if (nav.startsWith("pl")) return "pl";
+  if (nav.startsWith("es")) return "es";
+  return "en";
 }
 
 /* A dotted path to a string of the dictionary, such as "nav.overview". */
