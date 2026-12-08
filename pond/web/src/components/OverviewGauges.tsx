@@ -9,10 +9,20 @@
  */
 
 import { Link } from "@tanstack/react-router";
+import type { Rates } from "../api/live";
 import type { Banks, Firmware } from "../api/types";
 import { useI18n } from "../i18n";
-import { bytes } from "../lib/format";
-import { LIGHT_TONE, type LightQuality, RX_MAX_DBM, RX_MIN_DBM, RX_WEAK_DBM, type Tone } from "../lib/state";
+import { bytes, decimal, integer } from "../lib/format";
+import {
+  GPON_DOWN_BPS,
+  GPON_UP_BPS,
+  LIGHT_TONE,
+  type LightQuality,
+  RX_MAX_DBM,
+  RX_MIN_DBM,
+  RX_WEAK_DBM,
+  type Tone,
+} from "../lib/state";
 
 const TONE_COLOR: Record<Tone, string> = {
   good: "var(--color-success)",
@@ -250,6 +260,176 @@ export function FlashMap({
         <span className="inline-flex items-center gap-1.5">
           <span className="inline-block size-2.5 rounded-sm bg-secondary/45" />
           oops / rr
+        </span>
+      </div>
+    </div>
+  );
+}
+
+const STRIPE_STYLE = {
+  backgroundImage:
+    "repeating-linear-gradient(-45deg, transparent, transparent 4px, color-mix(in oklch, var(--color-base-content) 14%, transparent) 4px, color-mix(in oklch, var(--color-base-content) 14%, transparent) 8px)",
+};
+
+/**
+ * Shared GPON fiber utilization widget inspired by Peter-Pon:
+ *  - Downstream (2.488 Gb/s): This ONU + Multicast/TV capacity % + exact
+ *    hardware-measured PON GEM frame split (This ONU vs Multicast vs Other homes)
+ *  - Upstream (1.244 Gb/s): This ONU capacity % + striped unmeasured other-home
+ *    bytes + live shared PON BWmap grant rate
+ */
+export function SharedFiberBar({ rate }: { rate: Rates | undefined }) {
+  const { t, lang } = useI18n();
+
+  const downTotalBps = rate?.wanDown ?? 0;
+  const mcastBps = Math.min(downTotalBps, rate?.mcastDownBps ?? 0);
+  const ownDownBps = Math.max(0, downTotalBps - mcastBps);
+  const upBps = rate?.wanUp ?? 0;
+
+  const ownDownPct = Math.min(100, (ownDownBps / GPON_DOWN_BPS) * 100);
+  const mcastPct = Math.min(100 - ownDownPct, (mcastBps / GPON_DOWN_BPS) * 100);
+  const totalDownPct = ownDownPct + mcastPct;
+  const upPct = Math.min(100, (upBps / GPON_UP_BPS) * 100);
+
+  const ponFps = rate?.ponGemFps ?? 0;
+  const ownFps = rate?.ownGemRxFps ?? 0;
+  const mcastFps = rate?.mcastGemRxFps ?? 0;
+  const totalMeasuredFps = Math.max(ponFps, ownFps + mcastFps);
+
+  const ownFrameShare = totalMeasuredFps > 0 ? (ownFps / totalMeasuredFps) * 100 : 0;
+  const mcastFrameShare = totalMeasuredFps > 0 ? (mcastFps / totalMeasuredFps) * 100 : 0;
+  const otherFrameShare = totalMeasuredFps > 0 ? Math.max(0, 100 - ownFrameShare - mcastFrameShare) : 0;
+  const bwmapFps = rate?.bwmapFps ?? 0;
+
+  return (
+    <div className="mt-4 space-y-3 border-t border-base-300/80 pt-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-sm font-semibold text-base-content/90">
+          {t("hardware.sharedFiber")}
+        </span>
+        <span className="tabular text-xs font-medium text-base-content/70">
+          {rate
+            ? `${integer(Math.round(ponFps), lang)} GEM/s · ${integer(Math.round(bwmapFps), lang)} BWmap/s`
+            : "–"}
+        </span>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        {/* Downstream 2.488 Gb/s */}
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between text-xs">
+            <span className="font-semibold" style={{ color: "#0891b2" }}>
+              ↓ 2.488 Gb/s
+            </span>
+            <span className="tabular font-semibold text-base-content/90">
+              {rate ? `${decimal(totalDownPct, 1, lang)}%` : "–"}
+            </span>
+          </div>
+          <div className="flex h-3 w-full overflow-hidden rounded-full border border-base-300 bg-base-200">
+            {ownDownPct > 0 && (
+              <div
+                className="h-full transition-[width] duration-500"
+                style={{ width: `${Math.max(ownDownPct, 0.8)}%`, backgroundColor: "#0891b2" }}
+                title={`${t("hardware.sharedThisOnu")}: ${decimal(ownDownPct, 2, lang)}%`}
+              />
+            )}
+            {mcastPct > 0 && (
+              <div
+                className="h-full bg-secondary transition-[width] duration-500"
+                style={{ width: `${Math.max(mcastPct, 0.8)}%` }}
+                title={`${t("hardware.sharedMcast")}: ${decimal(mcastPct, 2, lang)}%`}
+              />
+            )}
+            <div className="h-full flex-1" style={STRIPE_STYLE} />
+          </div>
+
+          {/* Exact hardware-measured downstream PON GEM frame split */}
+          {totalMeasuredFps > 0 && (
+            <div className="space-y-1 pt-0.5">
+              <div className="flex items-baseline justify-between text-[11px] font-medium text-base-content/75">
+                <span>{t("hardware.sharedPonFrames")}</span>
+                <span className="tabular">
+                  {decimal(ownFrameShare + mcastFrameShare, 0, lang)}% {t("hardware.sharedThisOnu")} ·{" "}
+                  {decimal(otherFrameShare, 0, lang)}% {t("hardware.sharedOthers")}
+                </span>
+              </div>
+              <div className="flex h-1.5 w-full overflow-hidden rounded-full bg-base-300/80">
+                {ownFrameShare > 0 && (
+                  <div
+                    className="h-full transition-[width] duration-500"
+                    style={{ width: `${ownFrameShare}%`, backgroundColor: "#0891b2" }}
+                  />
+                )}
+                {mcastFrameShare > 0 && (
+                  <div
+                    className="h-full bg-secondary transition-[width] duration-500"
+                    style={{ width: `${mcastFrameShare}%` }}
+                  />
+                )}
+                {otherFrameShare > 0 && (
+                  <div
+                    className="h-full bg-base-content/35 transition-[width] duration-500"
+                    style={{ width: `${otherFrameShare}%` }}
+                  />
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Upstream 1.244 Gb/s */}
+        <div className="space-y-1.5">
+          <div className="flex items-baseline justify-between text-xs">
+            <span className="font-semibold" style={{ color: "#059669" }}>
+              ↑ 1.244 Gb/s
+            </span>
+            <span className="tabular font-semibold text-base-content/90">
+              {rate ? `${decimal(upPct, 1, lang)}%` : "–"}
+            </span>
+          </div>
+          <div className="flex h-3 w-full overflow-hidden rounded-full border border-base-300 bg-base-200">
+            {upPct > 0 && (
+              <div
+                className="h-full transition-[width] duration-500"
+                style={{ width: `${Math.max(upPct, 0.8)}%`, backgroundColor: "#059669" }}
+                title={`${t("hardware.sharedThisOnu")}: ${decimal(upPct, 2, lang)}%`}
+              />
+            )}
+            <div className="h-full flex-1" style={STRIPE_STYLE} />
+          </div>
+          <div className="flex items-baseline justify-between pt-0.5 text-[11px] font-medium text-base-content/75">
+            <span>{t("hardware.sharedBwmaps")}</span>
+            <span className="tabular">
+              {rate ? `${integer(Math.round(bwmapFps), lang)} /s` : "–"}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Legend */}
+      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] font-medium text-base-content/75">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block size-2.5 rounded-sm" style={{ backgroundColor: "#0891b2" }} />
+          {t("hardware.sharedThisOnu")} (DL)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block size-2.5 rounded-sm" style={{ backgroundColor: "#059669" }} />
+          {t("hardware.sharedThisOnu")} (UL)
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block size-2.5 rounded-sm bg-secondary" />
+          {t("hardware.sharedMcast")}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="inline-block size-2.5 rounded-sm bg-base-content/35" />
+          {t("hardware.sharedOthers")} ({t("hardware.sharedFrames")})
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            className="inline-block size-2.5 rounded-sm border border-base-300"
+            style={STRIPE_STYLE}
+          />
+          {t("hardware.sharedUnmeasured")}
         </span>
       </div>
     </div>

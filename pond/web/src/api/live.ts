@@ -48,6 +48,12 @@ export interface Rates {
   bip: number;
   fecCorrected: number;
   fecLost: number;
+  /** Shared PON activity: all non-idle downstream GEM frames/s, this ONU's own unicast/multicast frames/s, multicast bps, and PON upstream BWmap grants/s. */
+  ponGemFps: number;
+  ownGemRxFps: number;
+  mcastGemRxFps: number;
+  mcastDownBps: number;
+  bwmapFps: number;
 }
 
 interface Reading {
@@ -59,13 +65,15 @@ interface Reading {
   cpu: number;
   busy: number | null;
   idle: number | null;
-  gems: Record<string, { rx: number; tx: number }>;
+  gems: Record<string, { rx: number; tx: number; rxFrames: number; multicast: boolean }>;
   rxUw: number | null;
   mem: number | null;
   die: number | null;
   bip: number;
   fecCorrected: number;
   fecLost: number;
+  ponGemFrames: number;
+  bwmapRx: number;
 }
 
 let previous: Reading | null = null;
@@ -78,9 +86,17 @@ function reading(live: Live, t: number): Reading | null {
   if (!pc?.pon || !lan) return null;
   const cpu = live.ports?.find((p) => p.name === "cpu")?.cpu_path;
   const k = live.cpu?.ticks;
+  const mcastNames = new Set(
+    (live.gem_ports ?? []).filter((g) => g.multicast).map((g) => g.name),
+  );
   const gems: Reading["gems"] = {};
   for (const [name, c] of Object.entries(live.gem_counters ?? {}))
-    gems[name] = { rx: c.pon_rx_octets, tx: c.pon_tx_octets };
+    gems[name] = {
+      rx: c.pon_rx_octets,
+      tx: c.pon_tx_octets,
+      rxFrames: c.pon_rx_frames,
+      multicast: mcastNames.has(name),
+    };
   return {
     t,
     ponRx: pc.pon.rx_octets,
@@ -97,6 +113,8 @@ function reading(live: Live, t: number): Reading | null {
     bip: live.onu?.counters.bip_errors ?? 0,
     fecCorrected: live.onu?.counters.fec_corrected_codewords ?? 0,
     fecLost: live.onu?.counters.fec_uncorrectable_codewords ?? 0,
+    ponGemFrames: live.onu?.counters.gem_frames ?? 0,
+    bwmapRx: live.onu?.counters.bwmap_rx ?? 0,
   };
 }
 
@@ -115,6 +133,24 @@ export function record(live: Live, t: number) {
     history = [];
     return;
   }
+  let ownGemRxFps = 0;
+  let mcastGemRxFps = 0;
+  let mcastDownBps = 0;
+  const gemRates: Record<string, { down: number; up: number }> = {};
+  for (const [name, g] of Object.entries(cur.gems)) {
+    const p = prev.gems[name];
+    const ok = p && g.rx >= p.rx && g.tx >= p.tx;
+    const down = ok ? rate(p.rx, g.rx) : 0;
+    const up = ok ? rate(p.tx, g.tx) : 0;
+    const rxFps = p && g.rxFrames >= p.rxFrames ? (g.rxFrames - p.rxFrames) / dt : 0;
+    gemRates[name] = { down, up };
+    if (g.multicast) {
+      mcastGemRxFps += rxFps;
+      mcastDownBps += down;
+    } else {
+      ownGemRxFps += rxFps;
+    }
+  }
   history = [
     ...history.slice(-(HISTORY - 1)),
     {
@@ -131,17 +167,12 @@ export function record(live: Live, t: number) {
       bip: Math.max(0, (cur.bip - prev.bip) / dt),
       fecCorrected: Math.max(0, (cur.fecCorrected - prev.fecCorrected) / dt),
       fecLost: Math.max(0, (cur.fecLost - prev.fecLost) / dt),
-      gems: Object.fromEntries(
-        Object.entries(cur.gems).map(([name, g]) => {
-          const p = prev.gems[name];
-          return [
-            name,
-            p && g.rx >= p.rx && g.tx >= p.tx
-              ? { down: rate(p.rx, g.rx), up: rate(p.tx, g.tx) }
-              : { down: 0, up: 0 },
-          ];
-        }),
-      ),
+      ponGemFps: Math.max(0, (cur.ponGemFrames - prev.ponGemFrames) / dt),
+      ownGemRxFps,
+      mcastGemRxFps,
+      mcastDownBps,
+      bwmapFps: Math.max(0, (cur.bwmapRx - prev.bwmapRx) / dt),
+      gems: gemRates,
     },
   ];
   for (const l of listeners) l();

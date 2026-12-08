@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import { banksQuery, useFirmware } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
 import { HardwareCutaway } from "../components/HardwareCutaway";
-import { ArcGauge, FlashMap, OpticalRangeBar } from "../components/OverviewGauges";
+import { ArcGauge, FlashMap, OpticalRangeBar, SharedFiberBar } from "../components/OverviewGauges";
 import { Page } from "../components/Page";
 import { HistoryNote, TrafficChart } from "../components/TrafficChart";
 import { Badge, Card, Figure } from "../components/ui";
@@ -263,6 +263,7 @@ export function Overview() {
             </div>
             <TrafficChart data={traffic} down={(r) => r.wanDown} up={(r) => r.wanUp} fill />
           </div>
+          <SharedFiberBar rate={now} />
         </Card>
 
         <Card
