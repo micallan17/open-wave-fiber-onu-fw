@@ -196,14 +196,56 @@ Because your stock bank is never overwritten during initial install, you can swi
 
 ---
 
-## Upgrading Open-Wave-Fiber
+## Configuration (Web UI & CLI)
 
-Once running Open-Wave-Fiber, upgrades use Ed25519-signed `update-signed.bin` packages and automatically write to the standby bank while preserving all settings:
+> [!TIP]
+> **Web UI First:** ReefOS is designed to be configured primarily through the **Web Management Panel** (`https://192.168.1.1/` by default, or your configured management IP). Every setting in the Web UI includes input validation, atomic persistence to `/config`, and automatic trial-rollback protection for network/management changes so you cannot accidentally lock yourself out.
 
-### Web UI (Easiest)
+### Primary Configuration via Web UI (Recommended)
+
+| Area | Web UI Path | What You Can Configure |
+| :--- | :--- | :--- |
+| **GPON / OLT Identity** | **Operator → Identity** | GPON Serial Number, PLOAM password, Vendor ID, Equipment ID, Hardware/Software versions, OMCC version |
+| **Bridge / Router Mode** | **Internet → WAN / LAN / NAT / Firewall** | Transparent L2 Bridge (default) or Router mode (PPPoE / IPoE, IPv4/IPv6, DHCP, NAT, port forwarding, firewall) |
+| **2.5GbE LAN & VLANs** | **Switch → LAN (2.5GbE) / VLANs** | 2.5GbE link mode (`2500Base-X` / `1000Base-X`), management VLAN & PVID, bridge VLANs, MAC table |
+| **Device, Time & Diagnostics** | **System → Device** | Hostname, Product name (`ReefOS`), custom NTP server (e.g. local NAS), `ramoops` crash records, 1-click GitHub-safe redacted diagnostic report, factory reset |
+| **Access, Keys & Monitoring** | **System → Panel / SSH / HTTPS** | Password, SSH authorized keys & key-only login, custom TLS certificates, read-only Prometheus/JSON bearer token |
+| **Dual-Bank Updates** | **System → Software** | Upload Ed25519-signed `update-signed.bin` into the standby bank, watchdog-protected trial boot, bank switching, full 16 MiB flash backup |
+
+### Command-Line / SSH Reference (Advanced / Headless)
+
+For serial console recovery, scripting, or quick live inspection over SSH (`ssh root@<onu-ip>`), ReefOS provides native CLI utilities that read and write the exact same persistent `/config` store as the Web UI:
+
+```bash
+# Check live GPON activation state (O1–O5), EqD, alarms, and counters
+pon
+
+# List active GEM ports, T-CONTs, and AES-128 encryption status
+pon gem
+
+# Inspect dual-bank A/B firmware status, SHA-256 digests, and Ed25519 signatures
+onu-update status
+
+# View or manage persistent settings (identity, management IP/VLAN, NTP, SSH, TLS)
+onu-config --help
+
+# Restore ReefOS factory defaults (preserves bootloader, hw calibration, and dual-bank flash)
+onu-factory-reset
+```
+
+> [!NOTE]
+> The root filesystem (`r0`/`r1`) is mounted read-only (SquashFS). Avoid editing files directly in `/etc` or `/run` expecting them to survive a reboot — always use the **Web UI** or **`onu-config`** so changes are safely committed to the persistent `/config` partition.
+
+---
+
+## Upgrading ReefOS
+
+Once running ReefOS, upgrades use Ed25519-signed `reefos-vX.Y.Z-update-signed.bin` packages and automatically write to the standby bank while preserving all settings:
+
+### Web UI (Recommended)
 1. Go to **System → Software**.
-2. Upload **`update-signed.bin`**.
-3. Click **Upgrade** — the ONU verifies the Ed25519 signature, flashes the standby bank, and reboots into it.
+2. Upload **`reefos-vX.Y.Z-update-signed.bin`**.
+3. Enable **Start it on trial right after the upload** and click **Write** — the ONU verifies the Ed25519 signature, flashes the standby bank, boots into it on trial, and auto-commits once you sign back in.
 
 ### Command Line (`onu-update` or `install-wavefiber.sh`)
 ```bash
@@ -211,14 +253,14 @@ Once running Open-Wave-Fiber, upgrades use Ed25519-signed `update-signed.bin` pa
 mount -o remount,size=16M /tmp
 
 # From your PC:
-scp -O update-signed.bin root@192.168.1.1:/tmp/
+scp -O reefos-vX.Y.Z-update-signed.bin root@192.168.1.1:/tmp/
 
 # On the ONU:
-onu-update write /tmp/update-signed.bin
+onu-update write /tmp/reefos-vX.Y.Z-update-signed.bin
 onu-update try
 reboot
 ```
-*(Or simply run `sh /tmp/install-wavefiber.sh /tmp/update-signed.bin` — it automatically detects Open-Wave-Fiber and uses `onu-update` with signature verification.)*
+*(Or simply run `sh /tmp/install-wavefiber.sh /tmp/reefos-vX.Y.Z-update-signed.bin` — it automatically detects ReefOS and uses `onu-update` with signature verification.)*
 
 ---
 
