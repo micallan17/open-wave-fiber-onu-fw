@@ -26,35 +26,24 @@ export function AboutPage() {
                 <span>ReefOS</span>
               </div>
             }
-            action={<Badge tone="good">Community Edition</Badge>}
+            action={<Badge tone="good">{t("about.community")}</Badge>}
           >
             <div className="grid gap-3 text-sm">
-              <p className="leading-relaxed">
-                <strong>ReefOS</strong> (Open-Wave-Fiber) is a dedicated open-source BuchOS port engineered
-                specifically for the <strong>Ubiquiti Wave Fiber ONU</strong> (<code>UF-Wave-ONU</code>,
-                Lexra LX5281 MIPS architecture).
-              </p>
+              <p className="leading-relaxed">{t("about.intro1")}</p>
+              <p className="leading-relaxed text-base-content/80">{t("about.intro2")}</p>
               <p className="leading-relaxed text-base-content/80">
-                It provides an independent, 100% open-source firmware alternative featuring modern Linux
-                6.18 LTS, a hardware-offloaded GPON stack with OMCI management, a ground-up GPL-2.0 Realtek
-                RTL8290C BOSA optical driver with per-unit factory calibration loading, full 1GbE/2.5GbE
-                wire-speed switching, and fail-safe dual-bank (A/B) firmware lifecycle management.
-              </p>
-              <p className="leading-relaxed text-base-content/80">
-                <strong>Why ReefOS?</strong> Named after the <strong>Belize Barrier Reef</strong> — home
-                to the project&apos;s maintainer — ReefOS pairs Belizean coastal heritage with open-source
-                fiber-optic engineering.
+                <strong>{t("about.whyTitle")}</strong> {t("about.whyBody")}
               </p>
             </div>
             <div className="mt-2 border-t border-base-300 pt-3">
               <Facts
                 rows={[
-                  ["Firmware", "ReefOS (Open-Wave-Fiber)"],
-                  ["Platform", "Ubiquiti Wave Fiber ONU (UF-Wave-ONU)"],
-                  ["Processor", "Realtek RTL9601D (Lexra LX5281 MIPS32)"],
-                  ["Kernel", "Linux 6.18 LTS (upstream hardened)"],
-                  ["Base System", "Paweł Phan's BuchOS (open-dfp-34x-2c)"],
-                  ["Licence", "GNU General Public License v2 (GPL-2.0)"],
+                  [t("about.firmware"), "ReefOS (Open-Wave-Fiber)"],
+                  [t("about.platform"), "Ubiquiti Wave Fiber ONU (UF-Wave-ONU)"],
+                  [t("about.processor"), "Realtek RTL9601D (Lexra LX5281 MIPS32)"],
+                  [t("about.kernel"), "Linux 6.18 LTS (upstream hardened)"],
+                  [t("about.baseSystem"), "Paweł Phan's BuchOS (open-dfp-34x-2c)"],
+                  [t("about.license"), "GNU General Public License v2 (GPL-2.0)"],
                 ]}
               />
             </div>
@@ -64,14 +53,12 @@ export function AboutPage() {
             title={
               <div className="flex items-center gap-2">
                 <Heart className="size-4 text-error" />
-                <span>Upstream Attributions &amp; Credits</span>
+                <span>{t("about.creditsTitle")}</span>
               </div>
             }
           >
             <div className="grid gap-3 text-sm text-base-content/80 leading-relaxed">
-              <p>
-                ReefOS stands on the shoulders of remarkable open-source engineering:
-              </p>
+              <p>{t("about.creditsIntro")}</p>
               <ul className="list-disc pl-5 space-y-1.5">
                 <li>
                   <strong>Paweł Phan (BuchOS / open-dfp-34x-2c)</strong>: Original author of the
@@ -102,15 +89,12 @@ export function AboutPage() {
             title={
               <div className="flex items-center gap-2">
                 <GitBranch className="size-4 text-secondary" />
-                <span>Source Code &amp; Updates</span>
+                <span>{t("about.sourceTitle")}</span>
               </div>
             }
           >
             <div className="grid gap-3 text-sm">
-              <p className="text-base-content/80">
-                Firmware source code, release downloads, signed update packages, and issue tracking are
-                hosted publicly on GitHub:
-              </p>
+              <p className="text-base-content/80">{t("about.sourceIntro")}</p>
               <div className="flex flex-col gap-2 pt-1">
                 <a
                   href="https://github.com/micallan17/open-wave-fiber-onu-fw"
@@ -120,7 +104,7 @@ export function AboutPage() {
                 >
                   <span className="flex items-center gap-2">
                     <GitBranch className="size-4" />
-                    GitHub Repository
+                    {t("about.githubRepo")}
                   </span>
                   <ExternalLink className="size-3.5 opacity-60" />
                 </a>
@@ -132,7 +116,7 @@ export function AboutPage() {
                 >
                   <span className="flex items-center gap-2">
                     <Cpu className="size-4" />
-                    Latest Releases &amp; Updates
+                    {t("about.latestReleases")}
                   </span>
                   <ExternalLink className="size-3.5 opacity-60" />
                 </a>
@@ -144,7 +128,7 @@ export function AboutPage() {
             title={
               <div className="flex items-center gap-2">
                 <ShieldAlert className="size-4 text-warning" />
-                <span>Disclaimers &amp; Safety Notice</span>
+                <span>{t("about.disclaimersTitle")}</span>
               </div>
             }
             className="border-warning/30 bg-warning/5"

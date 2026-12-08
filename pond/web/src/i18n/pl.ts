@@ -1965,6 +1965,30 @@ export const pl: Dictionary = {
     sharedBwmaps: "Przydziały BWmap w górę na PON",
     sharedUnmeasured: "Inne domy (bajty niemierzone)",
   },
+  about: {
+    community: "Edycja Społecznościowa",
+    intro1:
+      "ReefOS (Open-Wave-Fiber) to otwartoźródłowy port BuchOS stworzony specjalnie dla Ubiquiti Wave Fiber ONU (UF-Wave-ONU, architektura MIPS Lexra LX5281).",
+    intro2:
+      "Zapewnia niezależną, w 100% otwartoźródłową alternatywę oprogramowania z nowoczesnym jądrem Linux 6.18 LTS, sprzętowo akcelerowanym stosem GPON z obsługą OMCI, sterownikiem optycznym GPL-2.0 Realtek RTL8290C BOSA ładującym fabryczną kalibrację z flasha, przełączaniem 1GbE/2.5GbE z pełną prędkością oraz bezpiecznymi aktualizacjami dwubankowymi (A/B).",
+    whyTitle: "Dlaczego ReefOS?",
+    whyBody:
+      "Nazwany na cześć Rafy Koralowej Belize — domu opiekuna projektu — ReefOS łączy dziedzictwo wybrzeża Belize z otwartoźródłową inżynierią światłowodową.",
+    firmware: "Oprogramowanie",
+    platform: "Platforma",
+    processor: "Procesor",
+    kernel: "Jądro",
+    baseSystem: "System bazowy",
+    license: "Licencja",
+    creditsTitle: "Podziękowania i Źródła",
+    creditsIntro: "ReefOS opiera się na dorobku znakomitej społeczności otwartego oprogramowania:",
+    sourceTitle: "Kod Źródłowy i Aktualizacje",
+    sourceIntro:
+      "Kod źródłowy oprogramowania, wydania, podpisane pakiety aktualizacji i zgłoszenia błędów są dostępne publicznie na GitHubie:",
+    githubRepo: "Repozytorium GitHub",
+    latestReleases: "Najnowsze Wydania i Aktualizacje",
+    disclaimersTitle: "Zastrzeżenia i Bezpieczeństwo",
+  },
   common: {
     history: "od otwarcia panelu",
     historyHint:

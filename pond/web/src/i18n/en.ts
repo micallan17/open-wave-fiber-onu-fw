@@ -1979,6 +1979,30 @@ export const en = {
     sharedBwmaps: "Shared PON upstream BWmap grants",
     sharedUnmeasured: "Other homes (bytes unmeasured)",
   },
+  about: {
+    community: "Community Edition",
+    intro1:
+      "ReefOS (Open-Wave-Fiber) is a dedicated open-source BuchOS port engineered specifically for the Ubiquiti Wave Fiber ONU (UF-Wave-ONU, Lexra LX5281 MIPS architecture).",
+    intro2:
+      "It provides an independent, 100% open-source firmware alternative featuring modern Linux 6.18 LTS, a hardware-offloaded GPON stack with OMCI management, a ground-up GPL-2.0 Realtek RTL8290C BOSA optical driver with per-unit factory calibration loading, full 1GbE/2.5GbE wire-speed switching, and fail-safe dual-bank (A/B) firmware lifecycle management.",
+    whyTitle: "Why ReefOS?",
+    whyBody:
+      "Named after the Belize Barrier Reef — home to the project's maintainer — ReefOS pairs Belizean coastal heritage with open-source fiber-optic engineering.",
+    firmware: "Firmware",
+    platform: "Platform",
+    processor: "Processor",
+    kernel: "Kernel",
+    baseSystem: "Base system",
+    license: "License",
+    creditsTitle: "Upstream Attributions & Credits",
+    creditsIntro: "ReefOS stands on the shoulders of remarkable open-source engineering:",
+    sourceTitle: "Source Code & Updates",
+    sourceIntro:
+      "Firmware source code, release downloads, signed update packages, and issue tracking are hosted publicly on GitHub:",
+    githubRepo: "GitHub Repository",
+    latestReleases: "Latest Releases & Updates",
+    disclaimersTitle: "Disclaimers & Safety Notice",
+  },
   common: {
     history: "since the panel opened",
     historyHint:
