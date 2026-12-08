@@ -41,6 +41,7 @@ import { Badge, Card, Detail, Facts, Figure, GroupRow, Stat, TABLE } from "../co
 import { type Key, useI18n } from "../i18n";
 import { bitrate, dbmText, decimal, duration, integer } from "../lib/format";
 import { handOltLogin } from "../lib/handoff";
+import { OLT_PRESETS, type OltPreset } from "../lib/oltPresets";
 import {
   type Channel,
   type Clash,
@@ -1743,6 +1744,17 @@ function IdentityForm({ identity }: { identity: Identity }) {
   const { errors, isDirty, dirtyFields } = form.formState;
   const values = form.watch();
   const [asking, setAsking] = useState(false);
+  const [activePreset, setActivePreset] = useState<string>("custom");
+
+  const applyPreset = (preset: OltPreset) => {
+    setActivePreset(preset.id);
+    const entries = Object.entries(preset.values) as [keyof Values, string][];
+    for (const [k, val] of entries) {
+      if (visible.some((f) => f.field === k)) {
+        form.setValue(k, val, { shouldDirty: true, shouldValidate: true });
+      }
+    }
+  };
 
   useEffect(() => {
     if (!form.formState.isDirty) form.reset(initial(identity));
@@ -1867,7 +1879,52 @@ function IdentityForm({ identity }: { identity: Identity }) {
     ));
 
   return (
-    <form onSubmit={ask} noValidate className="grid gap-3">
+    <form onSubmit={ask} noValidate className="grid gap-4">
+      <div className="rounded-xl border border-base-300 bg-base-200/45 p-3">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <span className="text-xs font-semibold uppercase tracking-wide text-base-content/80">
+            {t("fibre.presetsTitle")}
+          </span>
+          <span className="text-xs text-base-content/65">{t("fibre.presetsHint")}</span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {OLT_PRESETS.map((p) => {
+            const selected = activePreset === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => applyPreset(p)}
+                className={`btn btn-xs gap-1.5 font-medium ${selected ? "btn-primary" : "btn-outline border-base-300"}`}
+                title={`${p.vendor} · OMCC ${p.values.omcc_version}`}
+              >
+                <span>{p.name}</span>
+                <span
+                  className={`rounded px-1 text-[10px] ${
+                    p.verified
+                      ? selected
+                        ? "bg-primary-content/20 text-primary-content"
+                        : "bg-success/15 text-success"
+                      : selected
+                        ? "bg-primary-content/20 text-primary-content"
+                        : "bg-base-300 text-base-content/70"
+                  }`}
+                >
+                  {p.verified ? t("fibre.presetVerified") : t("fibre.presetCommunity")}
+                </span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setActivePreset("custom")}
+            className={`btn btn-xs font-medium ${activePreset === "custom" ? "btn-secondary" : "btn-ghost"}`}
+          >
+            {t("fibre.presetCustom")}
+          </button>
+        </div>
+      </div>
+
       <div
         className="grid max-w-5xl gap-x-10 gap-y-2.5 md:grid-flow-col md:grid-cols-2"
         style={{ gridTemplateRows: `repeat(${rows}, auto)` }}

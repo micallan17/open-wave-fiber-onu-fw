@@ -2,18 +2,31 @@
 // SPDX-FileCopyrightText: 2026 Paweł Phan <szop.hektar_1w@icloud.com>
 
 /*
- * Two languages, Polish and English. The browser's language picks one at the
- * first visit; the reader's own choice is kept in the browser after that.
+ * Three languages: English (bundled), Spanish and Polish (lazy-loaded on
+ * demand so browsers only download the active language pack). The browser's
+ * language picks one at the first visit; the reader's own choice is kept in
+ * localStorage after that.
  */
 
-import { createContext, type ReactNode, useCallback, useContext, useMemo, useState } from "react";
+import {
+  createContext,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { type Dictionary, en } from "./en";
-import { es } from "./es";
-import { pl } from "./pl";
 
 export type Lang = "pl" | "en" | "es";
-const DICTIONARIES: Record<Lang, Dictionary> = { pl, en, es };
 const KEY = "pond-lang";
+
+const cache = new Map<Lang, Dictionary>([["en", en]]);
+const loaders: Partial<Record<Lang, () => Promise<Dictionary>>> = {
+  es: () => import("./es").then((m) => m.es),
+  pl: () => import("./pl").then((m) => m.pl),
+};
 
 function initial(): Lang {
   try {
@@ -48,6 +61,28 @@ const Context = createContext<I18n | null>(null);
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initial);
+  const [dict, setDict] = useState<Dictionary>(() => cache.get(lang) ?? en);
+
+  useEffect(() => {
+    const hit = cache.get(lang);
+    if (hit) {
+      setDict(hit);
+      return;
+    }
+    const load = loaders[lang];
+    if (!load) {
+      setDict(en);
+      return;
+    }
+    let cancelled = false;
+    load().then((loaded) => {
+      cache.set(lang, loaded);
+      if (!cancelled) setDict(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [lang]);
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
@@ -61,14 +96,14 @@ export function I18nProvider({ children }: { children: ReactNode }) {
 
   const t = useCallback(
     (key: Key, vars?: Vars) => {
-      let node: unknown = DICTIONARIES[lang];
+      let node: unknown = dict;
       for (const part of key.split(".")) node = (node as Record<string, unknown>)[part];
       let text = typeof node === "string" ? node : key;
       if (vars)
         for (const [k, v] of Object.entries(vars)) text = text.replaceAll(`{${k}}`, String(v));
       return text;
     },
-    [lang],
+    [dict],
   );
 
   const value = useMemo(() => ({ lang, setLang, t }), [lang, setLang, t]);
