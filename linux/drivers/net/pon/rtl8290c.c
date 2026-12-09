@@ -828,10 +828,14 @@ static int rtl8290c_validate_calibration(struct device *dev, const u8 *buf)
 {
 	const u8 *u = buf + RTL8290C_USER_PARAM_OFF;
 
+	/*
+	 * Require populated A0h and user-parameter regions (reject erased or
+	 * zeroed hw flash). Note: the 0x400..0x47f open-loop LUT is legitimately
+	 * all-zero on closed-loop APC/ERC boards such as Ubiquiti Wave Fiber.
+	 */
 	if (rtl8290c_region_blank(buf, 0x100) ||
-	    rtl8290c_region_blank(buf + 0x400, 0x80) ||
 	    rtl8290c_region_blank(u, 0x80)) {
-		dev_err(dev, "calibration image has blank A0h, LUT, or user-param region\n");
+		dev_err(dev, "calibration image has blank A0h or user-param region\n");
 		return -EINVAL;
 	}
 	if (u[110] > 31 || u[111] > 31 || u[112] > 31 ||
