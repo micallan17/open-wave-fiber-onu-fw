@@ -32,6 +32,7 @@ import {
   useFirmware,
   useReturnBank,
   useCommitBank,
+  useCopyBank,
   useTryBank,
 } from "../../api/config";
 import type { FirmwareBankSignature } from "../../api/types";
@@ -118,12 +119,25 @@ function Systems() {
   const tryBank = useTryBank();
   const returnBank = useReturnBank();
   const commitBank = useCommitBank();
+  const copyBank = useCopyBank();
   const confirm = useConfirm();
   const f = firmware.data;
   const other = f ? otherBank(f) : null;
   const shipped = f ? shippedBank(f) : null;
+  const copyTarget = f ? updateTarget(f) : null;
+  const sameSha =
+    !!f &&
+    copyTarget !== null &&
+    f.running !== null &&
+    !!f.banks[f.running]?.sha256 &&
+    f.banks[f.running]?.sha256 === f.banks[copyTarget]?.sha256;
   const back = bankLetter(f?.running ?? 0);
-  const busy = uploading(f) || tryBank.isSuccess || returnBank.isSuccess || commitBank.isPending;
+  const busy =
+    uploading(f) ||
+    tryBank.isSuccess ||
+    returnBank.isSuccess ||
+    commitBank.isPending ||
+    copyBank.isPending;
   const head = [
     t("system.system"),
     t("system.version"),
@@ -224,7 +238,7 @@ function Systems() {
               </p>
             )}
             {f && updateTarget(f) === null && <Hint>{t("system.fromMemory")}</Hint>}
-            {(other !== null || shipped !== null) && (
+            {(other !== null || shipped !== null || (copyTarget !== null && f?.trial == null)) && (
               <div className="flex flex-wrap gap-2">
                 {other !== null && (
                   <button
@@ -242,6 +256,31 @@ function Systems() {
                   >
                     <RotateCw className="size-4" />
                     {t("system.switchTo", { letter: bankLetter(other) })}
+                  </button>
+                )}
+                {f && copyTarget !== null && f.trial == null && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline"
+                    disabled={busy || sameSha}
+                    title={sameSha ? t("system.copyBankSame") : undefined}
+                    onClick={() => {
+                      const targetLetter = bankLetter(copyTarget);
+                      const replacesShipped = overShipped(f, copyTarget);
+                      confirm.open({
+                        title: t("system.copyBankTitle", { letter: targetLetter }),
+                        body: t(
+                          replacesShipped ? "system.copyBankConfirmShipped" : "system.copyBankConfirm",
+                          { letter: targetLetter, from: back },
+                        ),
+                        action: t("system.copyBankAction"),
+                        danger: replacesShipped,
+                        run: (secret) => copyBank.mutateAsync({ secret }),
+                      });
+                    }}
+                  >
+                    <Copy className="size-4" />
+                    {t("system.copyBankButton", { letter: bankLetter(copyTarget) })}
                   </button>
                 )}
                 {shipped !== null && (
@@ -276,6 +315,18 @@ function Systems() {
               <SaveState
                 state="ok"
                 message={t("system.committed", { letter: bankLetter(f?.running ?? 0) })}
+              />
+            )}
+            {copyBank.isPending && copyTarget !== null && (
+              <SaveState
+                state="busy"
+                message={t("system.copyBankBusy", { letter: bankLetter(copyTarget) })}
+              />
+            )}
+            {copyBank.isSuccess && copyTarget !== null && (
+              <SaveState
+                state="ok"
+                message={t("system.copyBankDone", { letter: bankLetter(copyTarget) })}
               />
             )}
           </>

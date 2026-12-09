@@ -377,3 +377,95 @@ int prov_identity_set(const char *val, char *err, size_t errcap)
 
 	return prov_wait(prov_identity_write(val, err, errcap, prov_waited, &w), &w);
 }
+
+/*
+ * Built-in OLT identity presets, matching pond/web/src/lib/oltPresets.ts.
+ * Exposed read-only via /api/get/identity_presets so API clients and AI agents
+ * can discover recommended vendor/model/OMCC values without touching serial,
+ * PLOAM password, or LOID.
+ */
+static const struct {
+	const char *id;
+	const char *name;
+	const char *vendor;
+	bool verified;
+	const char *vendor_id;
+	const char *equipment_id;
+	const char *version;
+	const char *omcc_version;
+	const char *tm_option;
+	const char *sw_version0;
+	const char *sw_version1;
+} g_presets[] = {
+	{ "huawei-hg8145v5", "Huawei HG8145V5", "HWTC", true,
+	  "HWTC", "HG8145V5", "26AD.A", "0x80", "0",
+	  "V5R020C10S202", "V5R020C10S202" },
+	{ "huawei-hg8010h", "Huawei HG8010H", "HWTC", true,
+	  "HWTC", "HG8010H", "467.A", "0x80", "0",
+	  "V3R015C10S130", "V3R015C10S130" },
+	{ "ubnt-wave", "Ubiquiti UF-Wave-ONU", "UBNT", true,
+	  "UBNT", "UF-WAVE-ONU", "1.0", "0x80", "0", NULL, NULL },
+	{ "ubnt-loco", "Ubiquiti UF-Loco", "UBNT", true,
+	  "UBNT", "UF-LOCO", "1.0", "0x80", "0", NULL, NULL },
+	{ "zte-f601", "ZTE F601", "ZTEG", false,
+	  "ZTEG", "F601", "V6.0", "0x86", "0",
+	  "V6.0.10P1N1", "V6.0.10P1N1" },
+	{ "nokia-g010ga", "Nokia G-010G-A", "ALCL", false,
+	  "ALCL", "G-010G-A", "3FE46606AAAA", "0x86", "0", NULL, NULL },
+	{ "fiberhome-an5506", "FiberHome AN5506-01-A", "FHTT", false,
+	  "FHTT", "AN5506-01-A", "RP2520", "0x86", "0", NULL, NULL },
+};
+
+int prov_identity_presets(struct prov_buf *out)
+{
+	size_t i;
+
+	pv_open(out, '[');
+	for (i = 0; i < ARRAY_SIZE(g_presets); i++) {
+		if (i)
+			pv_comma(out);
+		pv_open(out, '{');
+		pv_key(out, "id");
+		pv_str(out, g_presets[i].id);
+		pv_comma(out);
+		pv_key(out, "name");
+		pv_str(out, g_presets[i].name);
+		pv_comma(out);
+		pv_key(out, "vendor");
+		pv_str(out, g_presets[i].vendor);
+		pv_comma(out);
+		pv_key(out, "verified");
+		pv_bool(out, g_presets[i].verified);
+		pv_comma(out);
+		pv_key(out, "values");
+		pv_open(out, '{');
+		pv_key(out, "VENDOR_ID");
+		pv_str(out, g_presets[i].vendor_id);
+		pv_comma(out);
+		pv_key(out, "EQUIPMENT_ID");
+		pv_str(out, g_presets[i].equipment_id);
+		pv_comma(out);
+		pv_key(out, "VERSION");
+		pv_str(out, g_presets[i].version);
+		pv_comma(out);
+		pv_key(out, "OMCC_VERSION");
+		pv_str(out, g_presets[i].omcc_version);
+		pv_comma(out);
+		pv_key(out, "TM_OPTION");
+		pv_str(out, g_presets[i].tm_option);
+		if (g_presets[i].sw_version0) {
+			pv_comma(out);
+			pv_key(out, "SW_VERSION0");
+			pv_str(out, g_presets[i].sw_version0);
+		}
+		if (g_presets[i].sw_version1) {
+			pv_comma(out);
+			pv_key(out, "SW_VERSION1");
+			pv_str(out, g_presets[i].sw_version1);
+		}
+		pv_close(out, '}');
+		pv_close(out, '}');
+	}
+	pv_close(out, ']');
+	return 0;
+}

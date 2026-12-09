@@ -1362,6 +1362,16 @@ export const es: Dictionary = {
       "Establecer el sistema {letter} como el sistema predeterminado que arrancará en adelante. La ONU permanecerá en este sistema tras los reinicios.",
     commitAction: "Conservar sistema",
     committed: "El sistema {letter} es ahora el sistema predeterminado y se ha conservado.",
+    copyBankButton: "Copiar al sistema {letter}",
+    copyBankTitle: "Copiar el sistema en ejecución al sistema {letter}",
+    copyBankConfirm:
+      "Copia el sistema en ejecución ({from}) en el sistema {letter} y verifica su suma SHA-256. No requiere reinicio.",
+    copyBankConfirmShipped:
+      "El sistema {letter} contiene el firmware de fábrica; copiarlo lo reemplaza por el sistema en ejecución ({from}) y verifica su suma SHA-256.",
+    copyBankAction: "Copiar sistema",
+    copyBankSame: "Ambos sistemas ya contienen el mismo firmware.",
+    copyBankBusy: "Copiando el sistema en ejecución al sistema {letter} y verificando…",
+    copyBankDone: "Sistema en ejecución copiado al sistema {letter} y verificado.",
     notReported: "Sin informe: {reason}",
     trialNow:
       "El sistema {letter} funciona a prueba y se conserva una vez que la ONU esté completamente iniciada y alguien haya iniciado sesión desde el lado del host, como usted acaba de hacer.",

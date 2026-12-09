@@ -1331,6 +1331,11 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 			reply_err(c, 405, "use POST", "commit the running system with a POST");
 		else
 			firmware_commit(c, hm);
+	} else if (mg_match(hm->uri, mg_str("/api/firmware/copy"), NULL)) {
+		if (!post)
+			reply_err(c, 405, "use POST", "copy the running bank with a POST");
+		else
+			firmware_copy(c, hm);
 	} else if (mg_match(hm->uri, mg_str("/api/schema"), NULL))
 		value_schema(c);
 	else if (mg_match(hm->uri, mg_str("/api/getm"), NULL))

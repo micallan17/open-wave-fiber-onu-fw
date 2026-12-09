@@ -150,6 +150,7 @@ int prov_identity(struct prov_buf *out);
 int prov_identity_write(const char *val, char *err, size_t errcap,
 			prov_done done, void *ctx);
 int prov_identity_set(const char *val, char *err, size_t errcap);
+int prov_identity_presets(struct prov_buf *out);
 int prov_tc_rules(struct prov_buf *out);
 int prov_tconts(struct prov_buf *out);
 int prov_uboot_bank(const char *value);

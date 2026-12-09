@@ -1360,6 +1360,16 @@ export const en = {
       "Make system {letter} the default system that starts from now on. The ONU stays on this system across restarts.",
     commitAction: "Keep system",
     committed: "System {letter} is now the default system and is kept.",
+    copyBankButton: "Copy to system {letter}",
+    copyBankTitle: "Copy running system to system {letter}",
+    copyBankConfirm:
+      "Copy the running system ({from}) into system {letter} and verify its SHA-256 checksum. No restart is required.",
+    copyBankConfirmShipped:
+      "System {letter} holds the shipped firmware; copying replaces it with the running system ({from}) and verifies its SHA-256 checksum.",
+    copyBankAction: "Copy system",
+    copyBankSame: "Both systems already hold the same firmware.",
+    copyBankBusy: "Copying running system to system {letter} and verifying…",
+    copyBankDone: "Running system copied to system {letter} and verified.",
     notReported: "No report: {reason}",
     trialNow:
       "System {letter} runs on trial and is kept once the ONU is fully up and somebody has signed in from the host's side, as you have.",

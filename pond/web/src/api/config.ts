@@ -464,6 +464,24 @@ export function commitOptions(qc: QueryClient) {
 
 export const useCommitBank = () => useMutation(commitOptions(useQueryClient()));
 
+/** Copy the running bank into the inactive bank, verifying read-back SHA-256. */
+export function copyBankOptions(qc: QueryClient) {
+  return mutationOptions({
+    mutationKey: ["firmware", "copy"],
+    mutationFn: ({ secret }: { secret: string }) =>
+      request<{ ok: boolean; detail: string }>("/api/firmware/copy", {
+        method: "POST",
+        ...withPassword(secret),
+      }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ["firmware"] });
+      void qc.invalidateQueries({ queryKey: ["banks"] });
+    },
+  });
+}
+
+export const useCopyBank = () => useMutation(copyBankOptions(useQueryClient()));
+
 
 /*
  * The keys of the stick's two servers, each change with root's password

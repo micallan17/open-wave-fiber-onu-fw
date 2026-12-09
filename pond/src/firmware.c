@@ -552,6 +552,34 @@ bool firmware_commit(struct mg_connection *c, struct mg_http_message *hm)
 	return true;
 }
 
+void firmware_copy(struct mg_connection *c, struct mg_http_message *hm)
+{
+	char pw[AUTH_SECRET_MAX + 1];
+	int rc;
+
+	if (up.running || down.running) {
+		reply(c, 409, "busy", "an update or a download is under way");
+		return;
+	}
+	if (!confirmed(c, hm, pw, sizeof(pw)))
+		return;
+	memset(&fw_upload, 0, sizeof(fw_upload));
+	fw_upload.bank = -1;
+	rc = bus_act_start("update_copy", -1, pw, upload_ended, NULL);
+	explicit_bzero(pw, sizeof(pw));
+	if (rc) {
+		fw_upload.state = FW_FAILED;
+		snprintf(fw_upload.message, sizeof(fw_upload.message),
+			 "onu-update did not start: %s", strerror(-rc));
+		reply(c, 500, "not started", fw_upload.message);
+		return;
+	}
+	up.running = true;
+	fw_upload.state = FW_WRITING;
+	up.c = c;
+	c->fn = upload_fn;
+}
+
 void firmware_poll(void)
 {
 	if (down.ended && down.out < 0) {

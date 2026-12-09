@@ -1349,6 +1349,16 @@ export const pl: Dictionary = {
       "Ustaw system {letter} jako domyślny system uruchamiany od teraz. Wkładka pozostanie na tym systemie po restartach.",
     commitAction: "Zachowaj system",
     committed: "System {letter} jest teraz domyślnym systemem i został zachowany.",
+    copyBankButton: "Kopiuj do systemu {letter}",
+    copyBankTitle: "Skopiuj uruchomiony system do systemu {letter}",
+    copyBankConfirm:
+      "Kopiuje uruchomiony system ({from}) do systemu {letter} i weryfikuje jego sumę SHA-256. Nie wymaga ponownego uruchomienia.",
+    copyBankConfirmShipped:
+      "System {letter} zawiera fabryczne oprogramowanie; kopiowanie zastąpi je uruchomionym systemem ({from}) i zweryfikuje sumę SHA-256.",
+    copyBankAction: "Kopiuj system",
+    copyBankSame: "Oba systemy mają już to samo oprogramowanie.",
+    copyBankBusy: "Kopiowanie uruchomionego systemu do systemu {letter} i weryfikacja…",
+    copyBankDone: "Uruchomiony system skopiowano do systemu {letter} i zweryfikowano.",
     notReported: "Brak raportu: {reason}",
     trialNow:
       "System {letter} działa na próbę i zostanie zachowany, gdy wkładka w pełni wstanie i ktoś zaloguje się od strony hosta, tak jak Ty.",

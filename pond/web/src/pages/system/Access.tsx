@@ -970,6 +970,8 @@ function buildAgentPrompt(origin: string, token: string): string {
     `Quick API reference:`,
     `- Discover all endpoints:  curl -sk -H "Authorization: Bearer ${token}" "${origin}/api/schema"`,
     `- Read live telemetry:     curl -sk -H "Authorization: Bearer ${token}" "${origin}/api/getm?ids=onu,optics,thermal,omci,uptime,memory,firmware"`,
+    `- Read GPON identity:      curl -sk -H "Authorization: Bearer ${token}" "${origin}/api/get/identity"`,
+    `- List OLT presets:        curl -sk -H "Authorization: Bearer ${token}" "${origin}/api/get/identity_presets"`,
     `- Read bridge/FDB/VLANs:   curl -sk -H "Authorization: Bearer ${token}" "${origin}/api/get/bridge"`,
     `- Try a setting change:    curl -sk -X POST -H "Authorization: Bearer ${token}" -d "<value>" "${origin}/api/set/<id>"`,
     `- Confirm trial changes:   curl -sk -X POST -H "Authorization: Bearer ${token}" -d "confirm=1" "${origin}/api/set/changes"`,

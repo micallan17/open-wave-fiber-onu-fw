@@ -2432,6 +2432,56 @@
         "operationId": "getIdentity"
       }
     },
+    "/api/get/identity_presets": {
+      "get": {
+        "tags": [
+          "values"
+        ],
+        "summary": "The value identity_presets",
+        "description": "Built-in OLT identity presets for /api/set/identity (excludes serial/PLOAM/LOID)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "identity_presets"
+                    },
+                    "value": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/IdentityPreset"
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "500": {
+            "description": "The value cannot be read, or is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getIdentityPresets"
+      }
+    },
     "/api/get/leases": {
       "get": {
         "tags": [
@@ -5794,6 +5844,64 @@
         "operationId": "firmwareCommit"
       }
     },
+    "/api/firmware/copy": {
+      "post": {
+        "tags": [
+          "firmware"
+        ],
+        "summary": "Copy the running firmware bank into the inactive bank",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/XPond"
+          },
+          {
+            "$ref": "#/components/parameters/XPondPassword"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The running bank could not be copied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "403": {
+            "$ref": "#/components/responses/WrongPassword"
+          },
+          "409": {
+            "description": "Another firmware upload, copy, or download is already in progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooMany"
+          }
+        },
+        "operationId": "firmwareCopy"
+      }
+    },
     "/api/system/time": {
       "post": {
         "tags": [
@@ -8170,6 +8278,37 @@
           "banks",
           "update",
           "keys"
+        ]
+      },
+      "IdentityPreset": {
+        "description": "A built-in OLT identity preset whose values map directly to /api/set/identity keys (never modifies serial, PLOAM password, or LOID).",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vendor": {
+            "type": "string"
+          },
+          "verified": {
+            "type": "boolean"
+          },
+          "values": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "vendor",
+          "verified",
+          "values"
         ]
       },
       "Identity": {

@@ -7,6 +7,7 @@
  * traffic that moves, and changes of settings that are kept until reload.
  */
 
+import { OLT_PRESETS } from "../lib/oltPresets";
 import type {
   Crash,
   Identity,
@@ -1992,6 +1993,25 @@ const stick = [
     await delay(150);
     return (
       away() ?? (signedIn ? HttpResponse.json({ id: "identity", value: identity }) : unauthorized())
+    );
+  }),
+
+  http.get("*/api/get/identity_presets", async () => {
+    await delay(120);
+    const presets = OLT_PRESETS.map((p) => ({
+      id: p.id,
+      name: p.name,
+      vendor: p.vendor,
+      verified: p.verified,
+      values: Object.fromEntries(
+        Object.entries(p.values)
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => [k.toUpperCase(), v as string]),
+      ),
+    }));
+    return (
+      away() ??
+      (signedIn ? HttpResponse.json({ id: "identity_presets", value: presets }) : unauthorized())
     );
   }),
 

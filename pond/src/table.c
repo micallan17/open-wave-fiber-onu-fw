@@ -49,6 +49,9 @@ const struct prov pond_provs[] = {
 
 	{ "identity", "GPON", "How the stick introduces itself to the OLT",
 	  prov_identity, prov_identity_write, 0 },
+	{ "identity_presets", "GPON",
+	  "Built-in OLT identity presets for /api/set/identity (excludes serial/PLOAM/LOID)",
+	  prov_identity_presets, NULL, 0 },
 	{ "session", "Mode", "A PPPoE session of the stick's own: add, change or remove",
 	  NULL, prov_session_write, 0 },
 	{ "ipoe", "Mode",

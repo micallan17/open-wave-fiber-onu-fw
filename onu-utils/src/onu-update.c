@@ -17,6 +17,8 @@
  *                              0 or 1, names it after a start from memory
  *   onu-update read [BANK]     an update file of a bank, the running one by
  *                              default, on the standard output
+ *   onu-update copy            copy the running bank into the inactive bank,
+ *                              verifying the read-back SHA-256
  *   onu-update digest [BANK]   read a bank, or each that holds a system,
  *                              for its SHA-256 and its signature, at the
  *                              lowest priority
@@ -1308,6 +1310,129 @@ static int cmd_read(int bank)
 	return bank_file(bank, 1, keys, nkeys, &v) ? 1 : 0;
 }
 
+/* Copy @len bytes from @from to @to, feeding @sk (with @rootfs for rootfs). */
+static int copy_part(struct part *from, struct part *to, uint32_t len,
+		     struct sink *sk, bool rootfs)
+{
+	static uint8_t buf[CHUNK];
+	uint32_t off;
+
+	for (off = 0; off < len; off += CHUNK) {
+		size_t n = len - off < CHUNK ? len - off : CHUNK;
+
+		if (part_read(from, off, buf, n))
+			return -1;
+		if (rootfs)
+			sink_rootfs(sk, off, buf, n);
+		else
+			sha256_update(&sk->s, buf, n);
+		if (part_write(to, off, buf, n))
+			return -1;
+	}
+	return 0;
+}
+
+static int cmd_copy(void)
+{
+	int running = running_bank(), target, committed, err;
+	char valid[24], version[UPD_TEXT + 32];
+	uint8_t want[SHA256_LEN], got[SHA256_LEN], raw[UPD_HEADER];
+	struct key keys[KEYS_MAX];
+	unsigned int nkeys = keys_load(keys);
+	struct upd_header h;
+	struct part sk = { .fd = -1 }, sr = { .fd = -1 };
+	struct part dk = { .fd = -1 }, dr = { .fd = -1 };
+	struct verdict v;
+	struct sink sink;
+	struct bank b;
+	struct env e;
+
+	if (running < 0) {
+		say("the stick started from no bank (a start from memory)");
+		return 1;
+	}
+	if (env_load(&e))
+		return 1;
+	committed = env_number(&e, "sw_commit", -1);
+	if (committed != running) {
+		say("commit the running bank before copying it");
+		return 1;
+	}
+	target = 1 - running;
+	bank_probe(running, &b, 0);
+	if (!b.kernel || !b.rootfs) {
+		say("bank %d holds no system", running);
+		return 1;
+	}
+	if (bank_header(running, &b, running, &e, true, &h, raw))
+		return 1;
+
+	err = part_open(&sk, running ? "k1" : "k0", false);
+	if (!err)
+		err = part_open(&sr, running ? "r1" : "r0", false);
+	if (!err)
+		err = part_open(&dk, target ? "k1" : "k0", true);
+	if (!err)
+		err = part_open(&dr, target ? "r1" : "r0", true);
+	if (!err && (h.kernel_len > dk.size || h.rootfs_len > dr.size))
+		err = say("the running system does not fit in bank %d", target);
+	if (err) {
+		part_close(&sk);
+		part_close(&sr);
+		part_close(&dk);
+		part_close(&dr);
+		return 1;
+	}
+
+	snprintf(valid, sizeof(valid), "sw_valid%d=0", target);
+	snprintf(version, sizeof(version), "sw_version%d=", target);
+	if (env_number(&e, "onu_trial", -1) == target) {
+		const char *sets[3] = { valid, version, "onu_trial=" };
+
+		err = env_change(&e, sets, 3);
+	} else {
+		err = env_set_bank(&e, valid, version);
+	}
+	digest_forget(target);
+	sink_init(&sink, raw, h.rootfs_len);
+	sink.used = b.rootfs_len;
+	if (!err)
+		err = copy_part(&sk, &dk, h.kernel_len, &sink, false);
+	if (!err)
+		err = copy_part(&sr, &dr, h.rootfs_len, &sink, true);
+	part_close(&sk);
+	part_close(&sr);
+	if (!err)
+		sink_end(&sink, keys, nkeys, want, &v);
+	if (!err)
+		err = part_erase(&dk, dk.erased, dk.size);
+	if (!err)
+		err = part_erase(&dr, dr.erased, dr.size);
+	if (!err)
+		err = bank_digest(&h, raw, &dk, &dr, got);
+	if (!err && memcmp(want, got, SHA256_LEN))
+		err = say("bank %d does not read back as written", target);
+	if (err) {
+		if (dk.fd >= 0 && dk.erase)
+			part_erase(&dk, 0, dk.erase);
+		part_close(&dk);
+		part_close(&dr);
+		say("bank %d is left empty", target);
+		return 1;
+	}
+	part_close(&dk);
+	part_close(&dr);
+
+	snprintf(valid, sizeof(valid), "sw_valid%d=1", target);
+	snprintf(version, sizeof(version), "sw_version%d=%s", target, h.version);
+	if (env_set_bank(&e, valid, version))
+		return 1;
+	keep_written(target, running, &e, raw, &v);
+	printf("BANK=%d\nVERSION=%s\n", target, h.version);
+	print_verdict("", &v);
+	return 0;
+}
+
 /*
  * Read bank @bank, or each bank that holds a system of this kind, whole: its
  * SHA-256 and signature, which the status gives from then on.
@@ -1532,7 +1657,7 @@ static int cmd_env(char *const *args, int n)
 static int help(void)
 {
 	fputs("usage: onu-update status | check FILE | write FILE [BANK] | read [BANK] |\n"
-	      "                  digest [BANK] | try [BANK] | commit | return [BANK] |\n"
+	      "                  copy | digest [BANK] | try [BANK] | commit | return [BANK] |\n"
 	      "                  backup | env [KEY | KEY=VALUE]...\n",
 	      stderr);
 	return 2;
@@ -1569,6 +1694,8 @@ int main(int argc, char **argv)
 		return cmd_write(argv[2], bank);
 	if (!strcmp(cmd, "read") && argc <= 3 && !bank_arg(argv[2], &bank))
 		return cmd_read(bank);
+	if (!strcmp(cmd, "copy") && argc == 2)
+		return cmd_copy();
 	if (!strcmp(cmd, "digest") && argc <= 3 && !bank_arg(argv[2], &bank))
 		return cmd_digest(bank);
 	if (!strcmp(cmd, "try") && argc <= 3 && !bank_arg(argv[2], &bank))
