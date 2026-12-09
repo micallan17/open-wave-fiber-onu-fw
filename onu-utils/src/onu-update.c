@@ -1607,52 +1607,86 @@ static int cmd_return(int bank)
 }
 
 /*
- * Back up every MTD partition listed in /proc/mtd in flash order so board-
- * specific partitions (such as Wave Fiber's hw calibration and sec partitions)
- * are always included alongside boot, env, config, and both firmware banks.
+ * Back up every MTD partition listed in /proc/mtd sorted by physical flash
+ * offset (/sys/class/mtd/mtdN/offset, falling back to /proc/mtd order in
+ * tests) so the output is a 1:1 physical SPI NOR chip image including board-
+ * specific partitions (Wave Fiber's hw calibration, sec, oops, rr, data).
  */
+struct backup_part {
+	char label[32];
+	uint64_t offset;
+	unsigned int order;
+	bool has_offset;
+};
+
+static int cmp_backup_part(const void *a, const void *b)
+{
+	const struct backup_part *pa = a, *pb = b;
+
+	if (pa->has_offset && pb->has_offset && pa->offset != pb->offset)
+		return pa->offset < pb->offset ? -1 : 1;
+	return pa->order < pb->order ? -1 : (pa->order > pb->order ? 1 : 0);
+}
+
 static int cmd_backup(void)
 {
 	char path[512], line[256];
+	struct backup_part parts[32];
 	struct sink sk;
 	FILE *f;
-	unsigned int count = 0;
+	unsigned int count = 0, i;
 
 	at_root(path, sizeof(path), "/proc/mtd");
 	f = fopen(path, "r");
 	if (!f)
 		return say("%s: %s", path, strerror(errno));
-	memset(&sk, 0, sizeof(sk));
-	sha256_init(&sk.s);
 	while (fgets(line, sizeof(line), f)) {
 		unsigned int n, s, e;
-		char raw_label[40], label[32];
+		char raw_label[40], sys_rel[64], off_buf[32];
 		size_t len;
-		struct part p;
-		int err;
 
+		if (count >= ARRAY_SIZE(parts))
+			break;
 		if (sscanf(line, "mtd%u: %x %x %39s", &n, &s, &e, raw_label) != 4)
 			continue;
 		len = strlen(raw_label);
 		if (len < 3 || raw_label[0] != '"' || raw_label[len - 1] != '"')
 			continue;
-		if (len - 2 >= sizeof(label))
+		if (len - 2 >= sizeof(parts[count].label))
 			continue;
-		memcpy(label, raw_label + 1, len - 2);
-		label[len - 2] = '\0';
-		err = part_open(&p, label, false);
-		if (!err)
-			err = pass(&p, p.size, 1, &sk, false);
-		part_close(&p);
-		if (err) {
-			fclose(f);
-			return 1;
+		memcpy(parts[count].label, raw_label + 1, len - 2);
+		parts[count].label[len - 2] = '\0';
+		parts[count].order = count;
+		parts[count].offset = 0;
+		parts[count].has_offset = false;
+		snprintf(sys_rel, sizeof(sys_rel), "/sys/class/mtd/mtd%u/offset", n);
+		if (!read_text(sys_rel, off_buf, sizeof(off_buf))) {
+			char *end = NULL;
+			unsigned long long v = strtoull(off_buf, &end, 0);
+
+			if (end != off_buf) {
+				parts[count].offset = (uint64_t)v;
+				parts[count].has_offset = true;
+			}
 		}
 		count++;
 	}
 	fclose(f);
 	if (!count)
 		return say("no partitions found in %s", path);
+	qsort(parts, count, sizeof(parts[0]), cmp_backup_part);
+	memset(&sk, 0, sizeof(sk));
+	sha256_init(&sk.s);
+	for (i = 0; i < count; i++) {
+		struct part p;
+		int err = part_open(&p, parts[i].label, false);
+
+		if (!err)
+			err = pass(&p, p.size, 1, &sk, false);
+		part_close(&p);
+		if (err)
+			return 1;
+	}
 	return 0;
 }
 
