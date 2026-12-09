@@ -211,7 +211,12 @@ jobs:
           make -C linux O="$PWD/out-board" rtl9602c_defconfig
           make -C linux O="$PWD/out-board" W=1 CHECK_DTBS=y \
             realtek/dfp-34x-2c3.dtb 2>&1 | tee dtbs.log
-          if grep -E '(dfp-34x-2c3|rtl9602c)\.(dtb|dts|dtsi)[: ]' dtbs.log |
+          linux/scripts/config --file "$PWD/out-board/.config" \
+            --enable RTL9602C_BOARD_UBNT_WAVE_FIBER
+          make -C linux O="$PWD/out-board" olddefconfig
+          make -C linux O="$PWD/out-board" W=1 CHECK_DTBS=y \
+            realtek/ubnt-wave-fiber-onu.dtb 2>&1 | tee -a dtbs.log
+          if grep -E '(dfp-34x-2c3|ubnt-wave-fiber-onu|rtl9602c)\.(dtb|dts|dtsi)[: ]' dtbs.log |
               grep -v '^  DTC'; then
             exit 1
           fi

@@ -7,6 +7,7 @@ name: WaveFiber CI & Build
 on:
   push:
     branches: [main]
+    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -56,6 +57,12 @@ jobs:
         run: |
           test -f br2-external/board/dfp-34x-2c3/overlay/etc/onu-update.keys
           grep -q "BuchOS Ports for WaveFiber ONU" br2-external/board/dfp-34x-2c3/overlay/etc/onu-update.keys
+
+      - name: Run unit and policy checks
+        run: |
+          python3 tools/image-budget/tests/run
+          (cd pond && python3 tests/test_acl.py ../onu-utils)
+          sh onu-utils/tests/test_onu_trial.sh
 
   firmware-build:
     name: Build Firmware (On Demand / Release)

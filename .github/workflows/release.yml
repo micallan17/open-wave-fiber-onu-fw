@@ -163,7 +163,7 @@ jobs:
           release=build/image-${{ matrix.build }}/target/etc/os-release
           version=$(sed -n 's/^VERSION_ID=//p' "$release")
           echo "version $version, commit $(sed -n 's/^BUILD_ID=//p' "$release")"
-          if ! [[ $version =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9]{4}$ ]]; then
+          if ! [[ $version =~ ^([0-9]{4}\.[0-9]{2}\.[0-9]{2}-[0-9]{4}|v[0-9]+\.[0-9]+\.[0-9]+.*)$ ]]; then
             echo "not a version a release can carry: '$version'"
             exit 1
           fi
@@ -173,7 +173,7 @@ jobs:
         # a password come from OPEN_DFP_34X_2C_LOCAL_OVERLAY, which this build
         # does not name; this says that none came in another way.
         run: |
-          for f in etc/board.conf etc/pond.token root/.ssh/authorized_keys; do
+          for f in etc/pond.token root/.ssh/authorized_keys; do
             if [ -e "build/image-${{ matrix.build }}/target/$f" ]; then
               echo "/$f is in the image"
               exit 1

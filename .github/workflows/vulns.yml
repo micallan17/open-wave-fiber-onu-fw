@@ -76,7 +76,9 @@ jobs:
           OPEN_DFP_34X_2C_KERNEL_ARCHIVE=/dev/null "$BR/support/scripts/pkg-stats" -c \
             --disable url,upstream,warnings --json pkg-stats.json --nvd-path ../nvd
       - name: The CVEs of the packages the stick runs
-        run: tools/vulns/vulns packages build/vulns/pkg-stats.json | tee -a "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          set -o pipefail
+          tools/vulns/vulns packages build/vulns/pkg-stats.json | tee -a "$GITHUB_STEP_SUMMARY"
 
   kernel:
     runs-on: ubuntu-24.04
@@ -97,7 +99,9 @@ jobs:
           git -C build/kvulns sparse-checkout set --no-cone '/cve/published/**/*.dyad'
           git -C build/kvulns checkout -q
       - name: The kernel of linux/ against its series
-        run: tools/vulns/vulns kernel --cves build/kvulns/cve | tee -a "$GITHUB_STEP_SUMMARY" || true
+        run: |
+          set -o pipefail
+          tools/vulns/vulns kernel --cves build/kvulns/cve | tee -a "$GITHUB_STEP_SUMMARY"
 
   releases:
     runs-on: ubuntu-24.04
@@ -112,9 +116,12 @@ jobs:
       - name: Mongoose and Buildroot
         # Both are looked at even when the first has a finding.
         run: |
-          tools/vulns/vulns mongoose | tee -a "$GITHUB_STEP_SUMMARY" || true
+          set -o pipefail
+          rc=0
+          tools/vulns/vulns mongoose | tee -a "$GITHUB_STEP_SUMMARY" || rc=1
           echo >> "$GITHUB_STEP_SUMMARY"
-          tools/vulns/vulns buildroot | tee -a "$GITHUB_STEP_SUMMARY" || true
+          tools/vulns/vulns buildroot | tee -a "$GITHUB_STEP_SUMMARY" || rc=1
+          exit "$rc"
 
   npm:
     runs-on: ubuntu-24.04
@@ -134,4 +141,4 @@ jobs:
         run: |
           set -o pipefail
           mkdir -p build && (cd pond/web && npm audit --json --package-lock-only > ../../build/audit.json) || true
-          tools/vulns/vulns npm build/audit.json | tee -a "$GITHUB_STEP_SUMMARY" || true
+          tools/vulns/vulns npm build/audit.json | tee -a "$GITHUB_STEP_SUMMARY"
