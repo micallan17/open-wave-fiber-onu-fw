@@ -142,20 +142,18 @@ const MARK: Record<RegState, string> = {
  * A step, and where to look at it further: the line's configuration for what
  * the stick gives the OLT, the operator's page for what the OLT did over OMCI.
  */
-const STEP: Record<RegStep, { title: Key; hint: Key; to?: string; tab?: FibreTab }> = {
+const STEP: Record<RegStep, { title: Key; hint: Key; to?: string }> = {
   sync: { title: "fibre.stepSync", hint: "fibre.stepSyncHint" },
   serial: {
     title: "fibre.stepSerial",
     hint: "fibre.stepSerialHint",
-    to: "/switch/fibre",
-    tab: "config",
+    to: "/operator/identity",
   },
   ranging: { title: "fibre.stepRanging", hint: "fibre.stepRangingHint" },
   ploam: {
     title: "fibre.stepPassword",
     hint: "fibre.stepPasswordHint",
-    to: "/switch/fibre",
-    tab: "config",
+    to: "/operator/identity",
   },
   omcc: { title: "fibre.stepOmcc", hint: "fibre.stepOmccHint" },
   mib: { title: "fibre.stepMib", hint: "fibre.stepMibHint", to: "/operator/omci" },
@@ -280,7 +278,6 @@ function Registration() {
                 {STEP[id].to ? (
                   <Link
                     to={STEP[id].to}
-                    search={STEP[id].tab ? ({ tab: STEP[id].tab } as never) : undefined}
                     className="link link-hover link-primary text-sm font-medium"
                   >
                     {t(STEP[id].title)}
@@ -2115,37 +2112,21 @@ export function FibreState() {
   return <Badge tone={f.tone}>{t(`state.${f.stateKey}`)}</Badge>;
 }
 
-/* The fibre's tabs: the state of the line, and what it registers with. */
-const FIBRE_TABS = ["state", "config"] as const;
-type FibreTab = (typeof FIBRE_TABS)[number];
-
 export function FibrePage() {
   const { t } = useI18n();
-  const [tab, setTab] = useTab(FIBRE_TABS);
   return (
     <Page
       title={t("nav.fibre")}
-      tabs={
-        <Tabs
-          items={[
-            { id: "state", label: t("fibre.tabState") },
-            { id: "config", label: t("fibre.tabConfig") },
-          ]}
-          value={tab}
-          onChange={setTab}
-          label={t("nav.fibre")}
-        />
+      actions={
+        <div className="flex items-center gap-2">
+          <Link to="/operator/identity" className="btn btn-ghost btn-xs text-primary">
+            {t("nav.identity")} →
+          </Link>
+          <FibreState />
+        </div>
       }
-      actions={<FibreState />}
     >
-      {tab === "state" && <LineState />}
-      {tab === "config" && (
-        <IdentityCard
-          title="fibre.regData"
-          hint="fibre.regDataHint"
-          form={(i) => <RegistrationForm identity={i} />}
-        />
-      )}
+      <LineState />
     </Page>
   );
 }
@@ -2429,11 +2410,18 @@ export function IdentityPage() {
   return (
     <Page title={t("nav.identity")} actions={<FibreState />}>
       <Columns wide="left">
-        <IdentityCard
-          title="fibre.identity"
-          hint="fibre.identityHint"
-          form={(i) => <IdentityForm identity={i} />}
-        />
+        <Stack>
+          <IdentityCard
+            title="fibre.regData"
+            hint="fibre.regDataHint"
+            form={(i) => <RegistrationForm identity={i} />}
+          />
+          <IdentityCard
+            title="fibre.identity"
+            hint="fibre.identityHint"
+            form={(i) => <IdentityForm identity={i} />}
+          />
+        </Stack>
         <Stack>
           <UniCard />
           <OltLoginCard />
