@@ -329,7 +329,7 @@ export const es: Dictionary = {
     presetsHint: "Rellena fabricante/modelo/OMCC para revisar (nunca modifica Serial, PLOAM ni LOID).",
     presetVerified: "Verificado",
     presetCommunity: "Plantilla",
-    presetCustom: "Personalizado (granular)",
+    presetCustom: "Personalizado",
     loid: "LOID (ID lógico de ONU)",
     loidPassword: "Contraseña LOID",
     productCode: "Código de producto del fabricante",

@@ -327,7 +327,7 @@ export const en = {
     presetsHint: "Pre-fills vendor/model/OMCC fields for review (never alters Serial, PLOAM, or LOID).",
     presetVerified: "Verified",
     presetCommunity: "Template",
-    presetCustom: "Custom (granular)",
+    presetCustom: "Custom",
     loid: "LOID (logical ONU ID)",
     loidPassword: "LOID password",
     productCode: "Vendor product code",

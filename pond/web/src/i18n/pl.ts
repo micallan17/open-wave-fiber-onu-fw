@@ -324,7 +324,7 @@ export const pl: Dictionary = {
     presetsHint: "Wypełnia pola producenta/modelu/OMCC do przeglądu (nie zmienia numeru seryjnego, PLOAM ani LOID).",
     presetVerified: "Zweryfikowany",
     presetCommunity: "Szablon",
-    presetCustom: "Własny (szczegółowy)",
+    presetCustom: "Własny",
     loid: "LOID (logiczny identyfikator ONU)",
     loidPassword: "Hasło LOID",
     productCode: "Kod produktu producenta",
