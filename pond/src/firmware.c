@@ -52,8 +52,8 @@
 #include <time.h>
 #include <unistd.h>
 
-/* The most an update file can be: two banks of 3840 KiB and a little. */
-#define FW_MAX (4u << 20)
+/* The most an update file can be: fits Wave Fiber's 7.3 MiB bank (2 MiB k + 5.3 MiB r). */
+#define FW_MAX (8u << 20)
 /* What the connection may hold before it stops reading. */
 #define FW_HOLD (64u * 1024u)
 #define FW_CHUNK (16u * 1024u)
@@ -249,7 +249,7 @@ void firmware_upload(struct mg_connection *c, struct mg_http_message *hm)
 	}
 	if (!len || len > FW_MAX) {
 		reply(c, 413, "not an update file",
-		      "the body has to be an update file of at most 4 MiB, with a Content-Length");
+		      "the body has to be an update file of at most 8 MiB, with a Content-Length");
 		c->is_draining = 1;
 		return;
 	}

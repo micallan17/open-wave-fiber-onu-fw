@@ -19,6 +19,13 @@
  *    ("rtl8290c").
  *  - Drives the hardware TX_DISABLE GPIO and integrates with the Linux PON
  *    class (struct pon_optics).
+ *
+ * Provenance:
+ *  The RTL8290C I2C paged register map, eFuse/SDADC DDM formulas, and
+ *  cold-boot calibration sequence were derived from the GPL-2.0 Realtek
+ *  Luna SDK rtl8290c BOSA driver published in vendor GPL source releases
+ *  for RTL9601D/RTL9602C boards, re-implemented cleanly for Linux 6.18
+ *  hwmon and struct pon_optics.
  */
 
 #include <linux/bitops.h>
@@ -790,9 +797,9 @@ static int rtl8290c_laser_lut_default_load(struct rtl8290c *rc)
 	}
 
 	err = rtl8290c_read(rc, 0x400 + idx * 2, &bh) ?:
-	      rtl8290c_read(rc, 0x400 + idx * 2, &bl) ?:
+	      rtl8290c_read(rc, 0x400 + idx * 2 + 1, &bl) ?:
 	      rtl8290c_read(rc, 0x440 + idx * 2, &mh) ?:
-	      rtl8290c_read(rc, 0x440 + idx * 2, &ml);
+	      rtl8290c_read(rc, 0x440 + idx * 2 + 1, &ml);
 	if (err)
 		return err;
 
@@ -803,12 +810,51 @@ static int rtl8290c_laser_lut_default_load(struct rtl8290c *rc)
 	       rtl8290c_set_imod_init(rc, mod_code);
 }
 
+static bool rtl8290c_region_blank(const u8 *buf, size_t len)
+{
+	u8 first = buf[0];
+	size_t i;
+
+	if (first != 0x00 && first != 0xff)
+		return false;
+	for (i = 1; i < len; i++) {
+		if (buf[i] != first)
+			return false;
+	}
+	return true;
+}
+
+static int rtl8290c_validate_calibration(struct device *dev, const u8 *buf)
+{
+	const u8 *u = buf + RTL8290C_USER_PARAM_OFF;
+
+	if (rtl8290c_region_blank(buf, 0x100) ||
+	    rtl8290c_region_blank(buf + 0x400, 0x80) ||
+	    rtl8290c_region_blank(u, 0x80)) {
+		dev_err(dev, "calibration image has blank A0h, LUT, or user-param region\n");
+		return -EINVAL;
+	}
+	if (u[110] > 31 || u[111] > 31 || u[112] > 31 ||
+	    u[119] > 31 || u[120] > 31 || u[121] > 31) {
+		dev_err(dev, "calibration DDM shift out of range (rx=%u/%u/%u tx=%u/%u/%u)\n",
+			u[110], u[111], u[112], u[119], u[120], u[121]);
+		return -EINVAL;
+	}
+	return 0;
+}
+
 static int rtl8290c_apply_calibration(struct rtl8290c *rc, const u8 *buf)
 {
 	const u8 *u = buf + RTL8290C_USER_PARAM_OFF;
 	struct device *dev = &rc->client->dev;
 	u8 val, pwr_stat, fault;
 	int i, err;
+
+	err = rtl8290c_validate_calibration(dev, buf);
+	if (err)
+		return err;
+
+	rc->calibrated = false;
 
 	/* 1. Soft reset and settle */
 	err = rtl8290c_write_bit(rc, RTL8290C_REG_RESET, 0, true);
@@ -1281,9 +1327,11 @@ static int rtl8290c_start(struct pon_optics *optics)
 	struct rtl8290c *rc = container_of(optics, struct rtl8290c, optics);
 
 	guard(rtl8290c)(rc);
-	if (!rc->calibrated)
-		dev_warn(&rc->client->dev,
-			 "PON starting before factory calibration was loaded\n");
+	if (!rc->calibrated) {
+		dev_err(&rc->client->dev,
+			"refusing to start PON transmitter without factory calibration\n");
+		return -ENODEV;
+	}
 	return 0;
 }
 

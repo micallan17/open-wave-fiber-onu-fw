@@ -57,8 +57,8 @@ While ReefOS contains **no code** from the projects below, it owes a great deal 
 
 - **Zero Proprietary Blobs:** Every binary, library, and kernel module in the image is built from open-source code (`GPL-2.0-only`). No vendor `europacli`, `rtkbosa`, `librtk.so`, or legacy uClibc blobs are bundled.
 - **Universal Per-Unit Optics Calibration:** No unit-specific calibration files are stored in this repository. At boot, `/etc/init.d/rcS` dynamically locates the board's read-only `hw` MTD partition, mounts it read-only, streams that unit's own factory-bench `rtl8290c_dev0.data` into `/sys/bus/i2c/devices/0-0050/calibration`, and unmounts it. Every Wave Fiber ONU automatically uses its own factory optical calibration.
-- **Strict Lexra ISA Gate (`isa-gate`):** Every ELF object in the rootfs is statically audited at build time (zero exclusions) to guarantee zero forbidden MIPS unaligned load/store (`lwl`/`lwr`/`swl`/`swr`) or `sync` instructions that would panic the Lexra LX5281 core.
-- **Signed Firmware Updates:** Images are verified with **Monocypher Ed25519** signatures (`onu-update`) before writing to flash.
+- **Strict Lexra ISA Gate (`isa-gate`):** Every ELF object in the rootfs is statically audited at build time (zero exclusions) against the MIPS I integer + `ll`/`sc`/`sync` allowlist (`tools/isa-gate/isa-gate`) so no unsupported MIPS II/MIPS32 instructions (`beql`, `teq`, etc.) can crash the Lexra LX5281 core.
+- **Signed Firmware Updates (Advisory, ADR 0022):** Release images are signed with **Monocypher Ed25519** (`onu-update` checks signatures against `/etc/onu-update.keys` and displays the verification badge in the Web UI). Tampered or corrupted signatures are rejected before flashing; unsigned or custom-key developer builds are still permitted to install per upstream ADR 0022.
 - **Read-Only Hardware Partitions:** `boot` (`mtd0`), `hw` (`mtd11`), and `sec` (`mtd12`) are permanently read-only in the kernel devicetree.
 
 ---

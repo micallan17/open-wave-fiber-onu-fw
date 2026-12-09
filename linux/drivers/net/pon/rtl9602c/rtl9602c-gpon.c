@@ -2859,15 +2859,18 @@ static int rtl9602c_gpon_bringup(struct rtl9602c_pon *p)
 
 	/*
 	 * Let the optics prepare the transmitter before the laser is first
-	 * released in O3; they also go back to transmit power level mode 0. A
-	 * failure is logged and bring-up goes on.
+	 * released in O3; they also go back to transmit power level mode 0.
+	 * Refuse bring-up if the optics are not ready (e.g. missing BOSA
+	 * factory calibration) to prevent uncalibrated laser emission.
 	 */
 	p->gpon_power_mode = 0;
 	p->gpon_power_set = 0;
 	p->gpon_sn_answered = 0;
 	err = pon_optics_start(p->optics);
-	if (err)
-		pr_warn("<GPON> the optics did not prepare the transmitter (%d)\n", err);
+	if (err) {
+		pr_err("<GPON> the optics refused to start the transmitter (%d)\n", err);
+		return err;
+	}
 
 	/*
 	 * The threshold below which the ends of adjacent bursts are merged; its

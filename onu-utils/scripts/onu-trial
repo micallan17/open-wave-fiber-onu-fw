@@ -103,12 +103,21 @@ pond_answers() {
 	grep -q '"ok":true' "$reply"
 }
 
-# Whether the PON is in O5, or has no light to judge by (LOS or LOF on
-# RTL8290C BOSA), or the OLT disabled the ONU, in O7.
+# Whether the PON is in O5, or has no light to judge by (LOS, or LOF with
+# dark RX optics <= 1 uW on BOSA boards that omit LOS when unplugged), or
+# the OLT disabled the ONU, in O7.
 pon_ready() {
 	pon >"$RUN/onu-trial.pon" 2>/dev/null || return 1
 	grep -q -e ' O5 ' -e ' O7 ' "$RUN/onu-trial.pon" && return 0
-	grep 'alarms' "$RUN/onu-trial.pon" | grep -qE 'LOS|LOF'
+	grep 'alarms' "$RUN/onu-trial.pon" | grep -q 'LOS' && return 0
+	if grep 'alarms' "$RUN/onu-trial.pon" | grep -q 'LOF'; then
+		for p in "$ONU_ROOT"/sys/class/hwmon/hwmon*/power2_input; do
+			[ -r "$p" ] || continue
+			rx=$(cat "$p" 2>/dev/null)
+			[ -n "$rx" ] && [ "$rx" -le 1 ] 2>/dev/null && return 0
+		done
+	fi
+	return 1
 }
 
 # The stick's own IPv4 addresses, one per line: those of /run/onu-mgmt and

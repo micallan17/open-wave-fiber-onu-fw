@@ -1190,6 +1190,13 @@ static int cmd_write(const char *file, int bank)
 	} else {
 		err = env_set_bank(&e, valid, version);
 	}
+	if (err) {
+		part_close(&k);
+		part_close(&r);
+		if (in)
+			close(in);
+		return 1;
+	}
 	digest_forget(target);
 	if (!err)
 		err = take_images(in, &h, raw, &k, &r, keys, nkeys, want, &v);
@@ -1393,6 +1400,13 @@ static int cmd_copy(void)
 	} else {
 		err = env_set_bank(&e, valid, version);
 	}
+	if (err) {
+		part_close(&sk);
+		part_close(&sr);
+		part_close(&dk);
+		part_close(&dr);
+		return 1;
+	}
 	digest_forget(target);
 	sink_init(&sink, raw, h.rootfs_len);
 	sink.used = b.rootfs_len;
@@ -1593,29 +1607,52 @@ static int cmd_return(int bank)
 }
 
 /*
- * The partitions in their order on the flash, which they cover whole (the
- * device tree): a copy of all of them is a copy of the chip.
+ * Back up every MTD partition listed in /proc/mtd in flash order so board-
+ * specific partitions (such as Wave Fiber's hw calibration and sec partitions)
+ * are always included alongside boot, env, config, and both firmware banks.
  */
-static const char *const FLASH_ORDER[] = { "boot", "env", "env2", "config",
-					     "k0",   "r0",  "k1",   "r1" };
-
 static int cmd_backup(void)
 {
+	char path[512], line[256];
 	struct sink sk;
-	size_t i;
+	FILE *f;
+	unsigned int count = 0;
 
+	at_root(path, sizeof(path), "/proc/mtd");
+	f = fopen(path, "r");
+	if (!f)
+		return say("%s: %s", path, strerror(errno));
 	memset(&sk, 0, sizeof(sk));
 	sha256_init(&sk.s);
-	for (i = 0; i < ARRAY_SIZE(FLASH_ORDER); i++) {
+	while (fgets(line, sizeof(line), f)) {
+		unsigned int n, s, e;
+		char raw_label[40], label[32];
+		size_t len;
 		struct part p;
-		int err = part_open(&p, FLASH_ORDER[i], false);
+		int err;
 
+		if (sscanf(line, "mtd%u: %x %x %39s", &n, &s, &e, raw_label) != 4)
+			continue;
+		len = strlen(raw_label);
+		if (len < 3 || raw_label[0] != '"' || raw_label[len - 1] != '"')
+			continue;
+		if (len - 2 >= sizeof(label))
+			continue;
+		memcpy(label, raw_label + 1, len - 2);
+		label[len - 2] = '\0';
+		err = part_open(&p, label, false);
 		if (!err)
 			err = pass(&p, p.size, 1, &sk, false);
 		part_close(&p);
-		if (err)
+		if (err) {
+			fclose(f);
 			return 1;
+		}
+		count++;
 	}
+	fclose(f);
+	if (!count)
+		return say("no partitions found in %s", path);
 	return 0;
 }
 

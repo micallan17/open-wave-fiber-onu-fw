@@ -378,10 +378,11 @@ fi
 K_IMG=""
 R_IMG=""
 TAR_TMP=""
+LOCK_HELD=0
 
 cleanup() {
 	[ -z "$TAR_TMP" ] || rm -rf "$TAR_TMP"
-	rmdir "$LOCK" 2>/dev/null || true
+	[ "$LOCK_HELD" = 1 ] && rmdir "$LOCK" 2>/dev/null || true
 }
 trap cleanup EXIT
 
@@ -484,6 +485,7 @@ fi
 
 # Prevent concurrent flashes
 mkdir "$LOCK" 2>/dev/null || die 2 "lock $LOCK exists -- another flash is running; refusing"
+LOCK_HELD=1
 
 write_part() {
 	_part=$1

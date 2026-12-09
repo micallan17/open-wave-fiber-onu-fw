@@ -123,6 +123,24 @@ check '[ "$result" = failed ]'
 check 'logged reboot && ! logged "^onu-update commit"'
 teardown
 
+echo "LOF with light present fails the trial and restarts"
+setup
+mkdir -p "$ONU_ROOT/sys/class/hwmon/hwmon0"
+echo 15 >"$ONU_ROOT/sys/class/hwmon/hwmon0/power2_input"
+pon "pon  GPON  O2 standby  ONU-ID -" "     alarms LOF  GEM ports up to 128"
+trial
+check '[ "$result" = failed ] && logged reboot && ! logged "^onu-update commit"'
+teardown
+
+echo "LOF with dark RX optics (unplugged BOSA) commits the trial"
+setup
+mkdir -p "$ONU_ROOT/sys/class/hwmon/hwmon0"
+echo 0 >"$ONU_ROOT/sys/class/hwmon/hwmon0/power2_input"
+pon "pon  GPON  O2 standby  ONU-ID -" "     alarms LOF LOM  GEM ports up to 128"
+trial
+check '[ "$result" = committed ] && ! logged reboot'
+teardown
+
 echo "a status daemon that does not answer, or no omcid, fails the trial"
 setup
 rm "$T/pond.up"

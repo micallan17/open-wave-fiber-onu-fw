@@ -23,7 +23,7 @@ Read these hardware invariants carefully before modifying kernel drivers, usersp
 ## 2. Architecture & Driver Invariants
 
 ### Lexra RLX5281 ISA Gate
-- Every MIPS userspace binary MUST be compiled with `-mno-unaligned-load-store`. Emitting `lwl`, `lwr`, `swl`, `swr`, or MIPS `sync` causes an immediate `Reserved Instruction Exception` crash on hardware.
+- Every MIPS userspace ELF object is audited by `tools/isa-gate/isa-gate` against the MIPS I integer + `ll`/`sc`/`sync` allowlist (blocking unsupported MIPS II/MIPS32 instructions such as `beql`, `teq`, and coprocessor opcodes that trap or misbehave on Lexra RLX5281).
 - Keep `tools/isa-gate/isa-gate` at **0 findings with 0 exclusions**. Never add `--exclude` bypasses.
 
 ### 100% Open-Source / Zero-Blob Policy
