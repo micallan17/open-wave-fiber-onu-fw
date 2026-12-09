@@ -117,10 +117,10 @@ image:
 # digests of the images.
 image-check:
 	tools/flash-layout/flash-layout --kernel-config "$(IMAGE_OUT)/build/linux-custom/.config"
-	$(if $(IMAGE_ENFORCE),tools/image-budget/image-budget --images "$(IMAGE_OUT)/images" \
+	$(if $(IMAGE_ENFORCE),tools/image-budget/image-budget --board "$(BOARD)" --images "$(IMAGE_OUT)/images" \
 	  --enforce $(IMAGE_ENFORCE))
 	$(if $(filter-out $(IMAGE_ENFORCE),k0 r0),tools/image-budget/image-budget \
-	  --images "$(IMAGE_OUT)/images" $(filter-out $(IMAGE_ENFORCE),k0 r0))
+	  --board "$(BOARD)" --images "$(IMAGE_OUT)/images" $(filter-out $(IMAGE_ENFORCE),k0 r0))
 	tools/isa-gate/isa-gate --objdump "$(IMAGE_OUT)/host/bin/mips-buildroot-linux-uclibc-objdump" "$(IMAGE_OUT)/target"
 	cd "$(IMAGE_OUT)/images" && sha256sum -c SHA256SUMS
 

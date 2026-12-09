@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 Allan & Contributors
+#
+# Select the Ubiquiti Wave Fiber ONU built-in device tree over the default
+# ODI DFP-34X-2C3 device tree in rtl9602c_defconfig.
+CONFIG_RTL9602C_BOARD_UBNT_WAVE_FIBER=y

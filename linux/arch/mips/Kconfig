@@ -717,6 +717,21 @@ config RTL9602C
 	  The kernel carries the board's device tree, and the boot loader
 	  starts it from an LZMA-compressed uImage of the raw kernel.
 
+choice
+	prompt "Realtek RTL9602C target board"
+	depends on RTL9602C
+	default RTL9602C_BOARD_DFP_34X_2C3
+	help
+	  Select the built-in device tree linked into the RTL9602C kernel.
+
+config RTL9602C_BOARD_DFP_34X_2C3
+	bool "ODI DFP-34X-2C3 GPON SFP stick"
+
+config RTL9602C_BOARD_UBNT_WAVE_FIBER
+	bool "Ubiquiti Wave Fiber ONU"
+
+endchoice
+
 	  Say Y to build a kernel for such a board.
 
 config MACH_REALTEK_RTL

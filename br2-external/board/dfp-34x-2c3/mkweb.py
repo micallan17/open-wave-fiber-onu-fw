@@ -34,10 +34,10 @@ import re
 import sys
 import tarfile
 
-KERNEL_PART = 0x200000      # this system's kernel partition, 1856 KiB
-ROOTFS_PART = 0x530000      # this system's root filesystem partition, 1984 KiB
-SHIPPED_KERNEL = 0x200000   # the shipped firmware's kernel partition, 1328 KiB
-SHIPPED_ROOTFS = 0x530000   # its root filesystem partition, 2512 KiB
+KERNEL_PART = int(os.environ.get("MKWEB_KERNEL_PART", "0x1D0000"), 0)
+ROOTFS_PART = int(os.environ.get("MKWEB_ROOTFS_PART", "0x1F0000"), 0)
+SHIPPED_KERNEL = int(os.environ.get("MKWEB_SHIPPED_KERNEL", "0x14C000"), 0)
+SHIPPED_ROOTFS = int(os.environ.get("MKWEB_SHIPPED_ROOTFS", "0x274000"), 0)
 LIMIT = SHIPPED_KERNEL + SHIPPED_ROOTFS  # the page takes files smaller than this
 
 FWU = os.path.join(os.path.dirname(os.path.realpath(__file__)), "fwu.sh")

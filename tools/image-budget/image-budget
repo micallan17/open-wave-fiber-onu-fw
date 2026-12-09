@@ -29,8 +29,16 @@ import sys
 # 1984 KiB (0x1f0000). tools/bench holds the same two numbers; its tests and this
 # tool's tests compare them.
 BUDGETS = {
-    "k0": ("k0.uImage", 0x200000),
-    "r0": ("r0.squashfs", 0x530000),
+    "k0": ("k0.uImage", 0x1D0000),
+    "r0": ("r0.squashfs", 0x1F0000),
+}
+
+BOARD_BUDGETS = {
+    "dfp-34x-2c3": BUDGETS,
+    "ubnt_wave_fiber_onu": {
+        "k0": ("k0.uImage", 0x200000),
+        "r0": ("r0.squashfs", 0x530000),
+    },
 }
 
 TOP = os.path.dirname(os.path.dirname(os.path.dirname(os.path.realpath(__file__))))
@@ -77,8 +85,9 @@ def parse_targets(words, directory):
     return wanted
 
 
-def check(words, directory, enforce, out, err):
+def check(words, directory, enforce, out, err, budgets=None):
     """Check the images named in words; return the exit status."""
+    active = budgets or BUDGETS
     try:
         wanted = parse_targets(words, directory)
         sizes = [(name, path, size_of(path, name)) for name, path in wanted]
@@ -87,7 +96,7 @@ def check(words, directory, enforce, out, err):
         return 2
     over = []
     for name, path, size in sizes:
-        budget = BUDGETS[name][1]
+        budget = active[name][1]
         print("%s (%s)" % (describe(name, size, budget), path), file=out)
         if size > budget:
             over.append(name)
@@ -107,13 +116,17 @@ def main(argv):
                         help="an image over its budget is a failure (exit status 1)")
     parser.add_argument("--images", metavar="DIR", default=DEFAULT_DIR,
                         help="the directory of the images (default: build/image/images)")
+    parser.add_argument("--board", metavar="BOARD", default=os.environ.get("IMAGE_BUDGET_BOARD", "dfp-34x-2c3"),
+                        choices=sorted(BOARD_BUDGETS),
+                        help="target board partition budget (default: dfp-34x-2c3)")
     parser.add_argument("names", nargs="*", metavar="NAME[=FILE]",
                         help="k0 or r0, optionally with the file to check; default both")
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
         return 2 if exc.code else 0
-    return check(args.names, args.images, args.enforce, sys.stdout, sys.stderr)
+    return check(args.names, args.images, args.enforce, sys.stdout, sys.stderr,
+                 budgets=BOARD_BUDGETS[args.board])
 
 
 if __name__ == "__main__":
