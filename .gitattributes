@@ -1,0 +1,14 @@
+# Enforce UNIX LF line endings across all source, scripts, and docs so
+# Windows/WSL edits never introduce CRLF merge conflicts.
+* text=auto eol=lf
+
+*.bin binary
+*.dtb binary
+*.gz binary
+*.ico binary
+*.jpg binary
+*.png binary
+*.tar binary
+*.xz binary
+*.uImage binary
+*.squashfs binary
