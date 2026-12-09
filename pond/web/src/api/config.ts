@@ -16,7 +16,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ApiError, lines, OfflineError, request } from "./client";
+import { ApiError, AuthError, lines, OfflineError, request } from "./client";
 import {
   authSessions,
   authSessionsOthers,
@@ -468,11 +468,38 @@ export const useCommitBank = () => useMutation(commitOptions(useQueryClient()));
 export function copyBankOptions(qc: QueryClient) {
   return mutationOptions({
     mutationKey: ["firmware", "copy"],
-    mutationFn: ({ secret }: { secret: string }) =>
-      request<{ ok: boolean; detail: string }>("/api/firmware/copy", {
-        method: "POST",
-        ...withPassword(secret),
-      }),
+    mutationFn: async ({ secret }: { secret: string }) => {
+      let response: Response;
+      try {
+        response = await fetch("/api/firmware/copy", {
+          method: "POST",
+          headers: {
+            Accept: "application/json",
+            "X-Pond": "1",
+            ...passwordHeader(secret),
+          },
+          credentials: "same-origin",
+          cache: "no-store",
+          signal: AbortSignal.timeout(180_000),
+        });
+      } catch {
+        throw new OfflineError();
+      }
+      if (response.status >= 502 && response.status <= 504) throw new OfflineError();
+      const reply = (await response.json().catch(() => null)) as
+        | { ok?: boolean; error?: string; detail?: string; retry_after?: number }
+        | null;
+      if (response.status === 401) throw new AuthError(reply?.error);
+      if (!response.ok) {
+        throw new ApiError(
+          response.status,
+          reply?.error ?? response.statusText,
+          reply?.detail,
+          reply?.retry_after,
+        );
+      }
+      return reply as { ok: boolean; detail: string };
+    },
     onSettled: () => {
       void qc.invalidateQueries({ queryKey: ["firmware"] });
       void qc.invalidateQueries({ queryKey: ["banks"] });
