@@ -32,6 +32,7 @@ This project is a dedicated hardware port of **[open-dfp-34x-2c (BuchOS)](https:
 ### Community Inspiration & Acknowledgements
 While ReefOS contains **no code** from the projects below, it owes a great deal to the broader open GPON & Realtek research community:
 - **[Peter-Pon](https://github.com/metal-stress/peter-pon-falcon)** ([`peter-pon-openwrt-falcon`](https://github.com/metal-stress/peter-pon-openwrt-falcon)): Inspiration for the interactive hardware cutaway and Under-the-Hood overview visualizations, standby-bank safe installer workflow (`install-wavefiber.sh`), animated traffic flow visualization, and PON/boot diagnostic logging ideas.
+- **[Ben (@Optic00)](https://github.com/Optic00):** Thorough static source audit and review findings (`#1`–`#7`) that caught and improved `rtl8290c` temperature LUT / laser calibration safety, full-chip SPI NOR backup coverage (`hw`/`sec`), `onu-trial` `LOF` handling, `install-wavefiber.sh` locking, and documentation accuracy.
 - **[Anime4000/RTL960x](https://github.com/Anime4000/RTL960x) & the 8311 Community (`pon.wiki`):** Pioneering public research and documentation on Realtek RTL960x/RTL9601D GPON hardware, OMCI/VLAN behavior, and multi-vendor OLT interoperability.
 - **Network Optimizer:** Custom PON Stats JSON Contract v1 supported by [`tools/netopt-relay`](tools/netopt-relay/netopt-relay.py).
 - **Upstream Open-Source Foundations:** Linux Kernel, Buildroot, uClibc-ng, BusyBox, Dropbear, Mongoose (Cesanta), Monocypher (Ed25519), and Preact / Vite / Tailwind CSS / DaisyUI / Lucide.
