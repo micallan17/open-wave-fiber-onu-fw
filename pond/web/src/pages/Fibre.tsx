@@ -1741,10 +1741,24 @@ function IdentityForm({ identity }: { identity: Identity }) {
   const { errors, isDirty, dirtyFields } = form.formState;
   const values = form.watch();
   const [asking, setAsking] = useState(false);
-  const [activePreset, setActivePreset] = useState<string>("custom");
+
+  const normField = (k: string, v: string | undefined): string => {
+    const s = (v ?? "").trim();
+    if (k === "omcc_version" && s) {
+      const n = Number(s);
+      if (Number.isFinite(n)) return String(n);
+    }
+    return s;
+  };
+  const matchedPreset = OLT_PRESETS.find((p) =>
+    (Object.entries(p.values) as [keyof Values, string][]).every(
+      ([k, want]) =>
+        !visible.some((f) => f.field === k) || normField(k, values[k]) === normField(k, want),
+    ),
+  );
+  const activePreset = matchedPreset?.id ?? "custom";
 
   const applyPreset = (preset: OltPreset) => {
-    setActivePreset(preset.id);
     const entries = Object.entries(preset.values) as [keyof Values, string][];
     for (const [k, val] of entries) {
       if (visible.some((f) => f.field === k)) {
@@ -1878,10 +1892,19 @@ function IdentityForm({ identity }: { identity: Identity }) {
   return (
     <form onSubmit={ask} noValidate className="grid gap-4">
       <div className="rounded-xl border border-base-300 bg-base-200/45 p-3">
-        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wide text-base-content/80">
-            {t("fibre.presetsTitle")}
-          </span>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold uppercase tracking-wide text-base-content/80">
+              {t("fibre.presetsTitle")}
+            </span>
+            <span
+              className={`badge badge-xs font-medium ${
+                matchedPreset ? "badge-primary" : "badge-secondary"
+              }`}
+            >
+              {matchedPreset ? matchedPreset.name : t("fibre.presetCustom")}
+            </span>
+          </div>
           <span className="text-xs text-base-content/65">{t("fibre.presetsHint")}</span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -1914,7 +1937,7 @@ function IdentityForm({ identity }: { identity: Identity }) {
           })}
           <button
             type="button"
-            onClick={() => setActivePreset("custom")}
+            disabled={activePreset === "custom"}
             className={`btn btn-xs font-medium ${activePreset === "custom" ? "btn-secondary" : "btn-ghost"}`}
           >
             {t("fibre.presetCustom")}

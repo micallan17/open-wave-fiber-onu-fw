@@ -1304,20 +1304,22 @@ static int rtl822xb_config_init(struct phy_device *phydev)
 	if (ret)
 		return ret;
 
-	/* Configure RTL8221B hardware LED pins (MMD 31 / MDIO_MMD_VEND2)
-	 * Exact sequence reverse-engineered from Ubiquiti stock kernel:
-	 * 0xd032: 0x00a7 (LED1 speed mask: 10M, 100M, 1000M, 2500M)
-	 * 0xd040: 0x311f (LED mode: activity blink + steady on link)
-	 * 0xd044: 0x00fa (LED output enable and polarity control)
-	 */
-	phy_write_mmd(phydev, MDIO_MMD_VEND2, 0xd032, 0x00a7);
-	phy_write_mmd(phydev, MDIO_MMD_VEND2, 0xd040, 0x311f);
-	phy_write_mmd(phydev, MDIO_MMD_VEND2, 0xd044, 0x00fa);
+	if (of_machine_is_compatible("ubnt,wave-fiber-onu")) {
+		/* Configure RTL8221B hardware LED pins (MMD 31 / MDIO_MMD_VEND2)
+		 * Exact sequence reverse-engineered from Ubiquiti stock kernel:
+		 * 0xd032: 0x00a7 (LED1 speed mask: 10M, 100M, 1000M, 2500M)
+		 * 0xd040: 0x311f (LED mode: activity blink + steady on link)
+		 * 0xd044: 0x00fa (LED output enable and polarity control)
+		 */
+		phy_write_mmd(phydev, MDIO_MMD_VEND2, 0xd032, 0x00a7);
+		phy_write_mmd(phydev, MDIO_MMD_VEND2, 0xd040, 0x311f);
+		phy_write_mmd(phydev, MDIO_MMD_VEND2, 0xd044, 0x00fa);
 
-	phydev_info(phydev, "RTL8221B LEDs configured: Mode=0x%04x L1=0x%04x Output=0x%04x\n",
-		    phy_read_mmd(phydev, MDIO_MMD_VEND2, 0xd040),
-		    phy_read_mmd(phydev, MDIO_MMD_VEND2, 0xd032),
-		    phy_read_mmd(phydev, MDIO_MMD_VEND2, 0xd044));
+		phydev_info(phydev, "RTL8221B LEDs configured: Mode=0x%04x L1=0x%04x Output=0x%04x\n",
+			    phy_read_mmd(phydev, MDIO_MMD_VEND2, 0xd040),
+			    phy_read_mmd(phydev, MDIO_MMD_VEND2, 0xd032),
+			    phy_read_mmd(phydev, MDIO_MMD_VEND2, 0xd044));
+	}
 
 	return 0;
 }

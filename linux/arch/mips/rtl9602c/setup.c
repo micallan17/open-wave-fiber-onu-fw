@@ -170,25 +170,27 @@ void __init plat_mem_setup(void)
 {
 	memblock_add(RTL9602C_RAM_BASE, RTL9602C_RAM_SIZE);
 
-	/*
-	 * Route GPIOs 0, 1, 3, 4, 5, 10, 13, 26, 27 to their pads.
-	 * RTL9602C_PADMUX_GPIO_EN is at physical 0x1b000048 (KSEG1 0xbb000048).
-	 */
-	__raw_writel(__raw_readl((void __iomem *)KSEG1ADDR(0x1b000048)) |
-		     BIT(0) | BIT(1) | BIT(3) | BIT(4) | BIT(5) | BIT(10) | BIT(13) | BIT(26) | BIT(27),
-		     (void __iomem *)KSEG1ADDR(0x1b000048));
+	if (IS_ENABLED(CONFIG_RTL9602C_BOARD_UBNT_WAVE_FIBER)) {
+		/*
+		 * Route GPIOs 0, 1, 3, 4, 5, 10, 13, 26, 27 to their pads.
+		 * RTL9602C_PADMUX_GPIO_EN is at physical 0x1b000048 (KSEG1 0xbb000048).
+		 */
+		__raw_writel(__raw_readl((void __iomem *)KSEG1ADDR(0x1b000048)) |
+			     BIT(0) | BIT(1) | BIT(3) | BIT(4) | BIT(5) | BIT(10) | BIT(13) | BIT(26) | BIT(27),
+			     (void __iomem *)KSEG1ADDR(0x1b000048));
 
-	/* Release RTL8221B hardware reset: GPIO 10 output high */
-	__raw_writel(__raw_readl((void __iomem *)KSEG1ADDR(0x18003308)) | BIT(10),
-		     (void __iomem *)KSEG1ADDR(0x18003308));
-	__raw_writel(__raw_readl((void __iomem *)KSEG1ADDR(0x1800330c)) & ~BIT(10),
-		     (void __iomem *)KSEG1ADDR(0x1800330c));
-	for (volatile int i = 0; i < 200000; i++)
-		cpu_relax();
-	__raw_writel(__raw_readl((void __iomem *)KSEG1ADDR(0x1800330c)) | BIT(10),
-		     (void __iomem *)KSEG1ADDR(0x1800330c));
-	for (volatile int i = 0; i < 200000; i++)
-		cpu_relax();
+		/* Release RTL8221B hardware reset: GPIO 10 output high */
+		__raw_writel(__raw_readl((void __iomem *)KSEG1ADDR(0x18003308)) | BIT(10),
+			     (void __iomem *)KSEG1ADDR(0x18003308));
+		__raw_writel(__raw_readl((void __iomem *)KSEG1ADDR(0x1800330c)) & ~BIT(10),
+			     (void __iomem *)KSEG1ADDR(0x1800330c));
+		for (volatile int i = 0; i < 200000; i++)
+			cpu_relax();
+		__raw_writel(__raw_readl((void __iomem *)KSEG1ADDR(0x1800330c)) | BIT(10),
+			     (void __iomem *)KSEG1ADDR(0x1800330c));
+		for (volatile int i = 0; i < 200000; i++)
+			cpu_relax();
+	}
 
 	/*
 	 * The boot loader passes no device tree. The kernel links in this
