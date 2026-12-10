@@ -8,7 +8,6 @@
  * full each system is.
  */
 
-import { FileText } from "lucide-react";
 import { useBanks, useFirmware } from "../../api/config";
 import { useLive, useTraffic } from "../../api/live";
 import type { Banks, Firmware } from "../../api/types";
@@ -149,16 +148,7 @@ export function ResourcesPage() {
   const cache = m?.cached_kb != null ? (m.cached_kb + (m.buffers_kb ?? 0)) * 1024 : null;
 
   return (
-    <Page
-      title={t("nav.resources")}
-      hint={t("system.resourcesHint")}
-      actions={
-        <a className="btn btn-sm btn-outline" href="/api/system/diagnostics" download>
-          <FileText className="size-4" />
-          {t("system.diagButton")}
-        </a>
-      }
-    >
+    <Page title={t("nav.resources")} hint={t("system.resourcesHint")}>
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-rows-[auto_minmax(0,1fr)]">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           <Card title={t("system.cpu")} action={<HistoryNote />}>

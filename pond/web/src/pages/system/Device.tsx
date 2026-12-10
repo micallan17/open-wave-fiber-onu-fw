@@ -12,7 +12,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Clock as ClockIcon, Download, RotateCcw, RotateCw, Trash2 } from "lucide-react";
+import { Check, Clock as ClockIcon, Download, FileText, RotateCcw, RotateCw, Trash2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { request } from "../../api/client";
@@ -678,6 +678,13 @@ function Maintenance() {
             {t("system.notReported", { reason: reason(t, failed) })}
           </p>
         )}
+      </div>
+      <div className="grid gap-1">
+        <a className="btn btn-sm w-fit" href="/api/system/diagnostics" download>
+          <FileText className="size-4" />
+          {t("system.diagButton")}
+        </a>
+        <Hint>{t("system.diagHint")}</Hint>
       </div>
       <div className="grid gap-1">
         <button

@@ -2146,14 +2146,9 @@ function LastDropCard() {
     <Card
       title={t("fibre.dropTitle")}
       action={
-        <div className="flex items-center gap-2">
-          <Badge tone={d ? "warn" : "good"}>
-            {d ? t("fibre.dropCount", { n: d.count }) : t("fibre.dropNone")}
-          </Badge>
-          <a className="btn btn-xs btn-ghost" href="/api/system/diagnostics" download>
-            {t("system.diagButton")}
-          </a>
-        </div>
+        <Badge tone={d ? "warn" : "good"}>
+          {d ? t("fibre.dropCount", { n: d.count }) : t("fibre.dropNone")}
+        </Badge>
       }
     >
       {!d ? (

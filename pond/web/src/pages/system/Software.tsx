@@ -18,7 +18,6 @@ import {
   CircleAlert,
   Copy,
   Download,
-  FileText,
   HardDrive,
   RotateCw,
   Undo2,
@@ -602,13 +601,6 @@ function Copies() {
           {t("system.copyFlash")}
         </button>
         <Hint>{t("system.copyFlashHint")}</Hint>
-      </div>
-      <div className="grid gap-1">
-        <a className="btn btn-sm w-fit" href="/api/system/diagnostics" download>
-          <FileText className="size-4" />
-          {t("system.diagButton")}
-        </a>
-        <Hint>{t("system.diagHint")}</Hint>
       </div>
       {copied && <SaveState state="ok" message={t("system.copied")} />}
       {confirm.dialog}
