@@ -68,21 +68,31 @@ While ReefOS contains **no code** from the projects below, it owes a great deal 
 
 | Feature | Status | Details |
 | :--- | :--- | :--- |
-| **Linux 6.18.64 LTS + RTL9601D Boot** | Verified | Dual-bank `k0/r0` & `k1/r1`, watchdog trial-boot rollback, `ramoops` crash dumps |
-| **2.5GbE LAN (`eth0` / RTL8221B)** | Verified | Auto-negotiation, wire-speed management (`cpu_rx_pps 0`), hardware DSA trap |
-| **Open-Source RTL8290C Optical Driver** | Verified | Chip ID `0x8290`, on-die eFuse constants, live SDADC temp / VCC / TX bias / TX & RX power, Class B+ thresholds |
-| **ITU-T G.984.3 / G.988 GPON & OMCI** | Verified Live | Tested on production **Huawei OLT (`HWTC · 10`)**: `O5 operation`, AES-128 encryption, `416` OMCI messages / `0` rejected, G.988 (`select=7`) & Huawei (`select=0`) `ME 263` optical tests |
-| **Web Panel & Persistence** | Verified | HTTPS/HTTP panel (`pond`) with **Dark/Light/System theme**, full-width live traffic flow diagram, Prometheus `/api/metrics`, AI agent access, persistent passwords, OMCI identity, management VLAN/IP/gateway, browser time sync |
-| **LEDs & Physical Reset Button** | Verified Live | `ubnt-ledmon` optical bargraph (3/2/1 white LEDs + red LOS) & `ubnt-btnmon` reboot / factory reset |
-| **GitHub CI (`kernel` + `WaveFiber CI`)** | Passing | `checkpatch --strict`, `rtl9602c_defconfig` (`W=1`), `tinyconfig`, `dt-bindings`, `docs`, and tool checks |
+| **Linux 6.18.64 LTS + Dual-Bank A/B** | Verified Live | Dual-bank `k0/r0` & `k1/r1`, watchdog trial-boot rollback, **zero-reboot Copy Running Bank to Standby Bank** (`onu-update copy`), **1:1 full 16 MiB SPI NOR backup** (including `hw` & `sec`), `ramoops` crash dumps |
+| **2.5GbE LAN (`eth0` / RTL8221B)** | Verified Live | Auto-negotiation (`2500Base-X` / `1000Base-X`), wire-speed hardware switch offload (`0` missed RX packets), hardware DSA trap |
+| **Open-Source RTL8290C Optical Driver** | Verified Live | Chip ID `0x8290`, on-die eFuse constants, per-unit `hw` calibration validation & safety guards, live SDADC temp / VCC / TX bias / TX & RX power, Class B+ thresholds |
+| **ITU-T G.984.3 / G.988 GPON & OMCI** | Verified Live | Production **Huawei OLT (`HWTC · 10`)**: `O5 operation`, AES-128 encryption, **8,000+ OMCI messages (`0` rejected)**, G.988 (`select=7`) & Huawei (`select=0`) `ME 263` optical tests, **OLT Identity Presets** (Huawei, Ubiquiti, ZTE, Nokia, FiberHome) with automatic active-preset detection |
+| **O5-Drop Black-Box & Diagnostics** | Verified Live | Event-driven **Last O5 Drop** recorder (`/run/pon-last-drop`, `GET /api/get/pon_drop`, **Switch → Fiber** card) + consolidated **System → Device → Maintenance** **Quick summary (`.txt`)** (always sanitized) and **Full report (`.json`)** with opt-in sensitive data toggle |
+| **Web Panel, AI Agent & Telemetry** | Verified Live | HTTPS/HTTP panel (`pond`) with **True Dark / Light / System** themes, **EN / ES / PL** localization, interactive hardware cutaway, live traffic flow diagram, **AI Agent Bearer Token API** (`/api/schema`, `/api/getm`), Prometheus `/api/metrics`, and **Network Optimizer** relay |
+| **LEDs & Physical Reset Button** | Verified Live | `ubnt-ledmon` optical bargraph (3/2/1 white LEDs + red LOS) & `ubnt-btnmon` short-press reboot / long-press factory reset |
+| **GitHub CI (`kernel` + `WaveFiber CI`)** | Passing | `checkpatch --strict`, `rtl9602c_defconfig` (`W=1`), `tinyconfig`, `dt-bindings`, `isa-gate`, `docs`, and tool checks |
 
-### Live ISP Field Test Summary (`24+ Hour Soak` · `v1.0.0` → `v1.1.0`)
-Verified on a live production **Huawei GPON OLT (`HWTC · 10`)**:
-- **Fast Boot & Recovery (~25 s Reboot-to-Online):** From Linux start to **2.5GbE link up in `6.8 s`**, **`O5` GPON lock in `17.1 s`** (`O3 → O4 → O5` ranging in **`0.22 s`**), **all ISP VLANs/GEM ports forwarding in `20.9 s`**, and **AES-128 encryption active in `25.1 s`** — total firmware upgrade downtime under 30 seconds.
-- **24+ Hour GPON Stability:** **24h 24m combined live ISP operation** across `v1.0.0`, `v1.0.1`, and `v1.1.0` with **0 unplanned drops**, **0 alarms**, **4,400+ OMCI messages (`0` rejected)**, and **0 new BIP / PLOAM CRC errors** across **2.2B+ bandwidth maps** and **380M+ GEM frames**.
-- **Low Resource Footprint & Thermals:** **`8.3–9.0%` average idle CPU** (`0.08–0.16` load), **`41+ MiB` free RAM** (0 bytes memory leaked), **`66%` free rootfs flash headroom**, and **`71–72 °C`** SoC/BOSA with light external 5V airflow (`80–82 °C` passive).
-- **Open-Source `rtl8290c` Optics:** Live calibrated **RX `−18.0` to `−18.2 dBm`**, **TX `+3.5 dBm`**, active **14 mA** laser bias with closed-loop APC temperature compensation, **3.29 V** VCC, and **3× solid white** front signal LEDs.
-- **Data Plane & Offload:** All 3 ISP VLANs (`307`, `3987`, `3988`) & T-CONTs provisioned automatically with **AES-128**, passing **full ISP subscribed speed** over **2.5GbE (`eth0`)** with hardware switch offload (**41.4+ GB** transferred, **0 errors / 0 drops**).
+### Combined Live-Fiber Reliability & Soak Results (`v1.0.0` → `v1.7.0` · Huawei `HWTC` OLT)
+
+Verified continuously on a live production **Huawei GPON OLT (`HWTC · 10`)** across four consecutive live-fiber test campaigns (`v1.0.0–v1.1.0` 24h 24m soak, `v1.5.1` zero-reboot bank copy & 16 MiB backup, `v1.6.0` 14h 30m overnight soak + Speedtest/P2P load test, and `v1.7.0` live upgrade, O5-drop black-box & diagnostics verification):
+
+| Metric | Observed Live-Fiber Result (`v1.0.0` → `v1.7.0`) |
+| :--- | :--- |
+| **Combined Live-Fiber Runtime** | **`39+ hours`** continuous production ISP operation across `v1.0.0`, `v1.0.1`, `v1.1.0`, `v1.5.1`, `v1.6.0`, and `v1.7.0` |
+| **Unplanned O5 Drops / Alarms** | **`0` unplanned O5 drops** · **`0` GPON alarms** (`LOS`, `LOF`, `SF`, `SD`, `SUF`, `LOA`) |
+| **Reboot-to-Online Recovery** | **`~25 s` total** (`2.5GbE` up in `6.8 s`, `O5` lock in `17.1 s`, `O3→O4→O5` ranging in `0.22 s`, VLANs/GEM forwarding in `20.9 s`, AES-128 active in `25.1 s`) |
+| **Real Subscriber Traffic Forwarded** | **`70+ GB` combined** (`41.4+ GB` in `v1.0–v1.1` + `28.82 GB` in `v1.6.0` overnight soak, including sustained P2P + Speedtest saturation) |
+| **GPON Framing & Error Counters** | **`3.8B+` BWmap grants** (`0` CRC / `0` overflows), **`650M+` GEM frames**, **`0` FEC uncorrectable codewords**, **`0` new steady-state BIP errors**, **`0` missed RX packets** on `pon` & `eth0` |
+| **OMCI Compliance (`ITU-T G.988`)** | **`8,000+` OMCI messages handled (`0` rejected)**, multi-VLAN + T-CONT + AES-128 + `ME 263` optical self-test |
+| **Latency & Jitter (Live ISP)** | **`5 ms` idle ping** · **`0 ms` jitter** · **`6–8 ms` loaded ping** under Speedtest / SQM saturation |
+| **Open-Source `rtl8290c` Optics** | Calibrated **RX `−18.0` to `−18.3 dBm`**, **TX `+3.5 dBm`**, **`14 mA`** laser bias with closed-loop APC compensation, **`3.29 V`** VCC, **3× solid white** front signal LEDs |
+| **Resources & Thermals** | **`8–9%`** average idle CPU, **`41–44 MiB`** free/available RAM (`0` memory leaks), **`65%+`** free rootfs flash headroom (`1.89 MB / 5.31 MB`), **`67–72 °C`** SoC/BOSA with light 5V airflow (`80–82 °C` passive) |
+| **Dual-Bank & Upgrade Resilience** | Live zero-reboot **Bank A → Bank B copy** (`SIGNATURE=valid`), full **16 MiB 1:1 raw SPI NOR backup**, and watchdog-protected trial upgrades (`v1.5.1 → v1.6.0 → v1.7.0`) with automatic commit |
 
 ### OLT Compatibility & Testing Disclaimer
 
@@ -206,12 +216,12 @@ Because your stock bank is never overwritten during initial install, you can swi
 
 | Area | Web UI Path | What You Can Configure |
 | :--- | :--- | :--- |
-| **GPON / OLT Identity** | **Operator → Identity** | GPON Serial Number, PLOAM password, Vendor ID, Equipment ID, Hardware/Software versions, OMCC version |
+| **GPON / OLT Identity** | **Operator → Identity** | 1-click **OLT Identity Presets** (auto-detected), GPON Serial Number, PLOAM password, Vendor ID, Equipment ID, Hardware/Software versions, OMCC version, and OLT-reported Ethernet/POTS port counts |
 | **Bridge / Router Mode** | **Internet → WAN / LAN / NAT / Firewall** | Transparent L2 Bridge (default) or Router mode (PPPoE / IPoE, IPv4/IPv6, DHCP, NAT, port forwarding, firewall) |
-| **2.5GbE LAN & VLANs** | **Switch → LAN (2.5GbE) / VLANs** | 2.5GbE link mode (`2500Base-X` / `1000Base-X`), management VLAN & PVID, bridge VLANs, MAC table |
-| **Device, Time & Diagnostics** | **System → Device** | Hostname, Product name (`ReefOS`), custom NTP server (e.g. local NAS), `ramoops` crash records, 1-click GitHub-safe redacted diagnostic report, factory reset |
-| **Access, Keys & Monitoring** | **System → Panel / SSH / HTTPS** | Password, SSH authorized keys & key-only login, custom TLS certificates, read-only Prometheus/JSON bearer token |
-| **Dual-Bank Updates** | **System → Software** | Upload Ed25519-signed `update-signed.bin` into the standby bank, watchdog-protected trial boot, bank switching, full 16 MiB flash backup |
+| **Fiber, 2.5GbE LAN & VLANs** | **Switch → Fiber / LAN (2.5GbE) / VLANs** | Live optics & **Last O5 drop** black-box viewer, 2.5GbE link mode (`2500Base-X` / `1000Base-X`), management VLAN & PVID, bridge VLANs, MAC table |
+| **Device, Time & Diagnostics** | **System → Device** | Hostname, Product name (`ReefOS`), custom NTP server (e.g. local NAS), `ramoops` crash records, **Maintenance** **Quick summary (`.txt`)** (always sanitized) & **Full report (`.json`)** with opt-in sensitive data toggle, factory reset |
+| **Access, Keys & Monitoring** | **System → Panel / SSH / HTTPS** | Password, SSH authorized keys & key-only login, custom TLS certificates, read-only Prometheus/JSON & AI Agent bearer token |
+| **Dual-Bank Updates** | **System → Software** | Upload Ed25519-signed `update-signed.bin` into the standby bank, watchdog-protected trial boot, **zero-reboot Copy to standby bank**, bank switching, full 16 MiB 1:1 SPI NOR flash backup |
 
 ### Command-Line / SSH Reference (Advanced / Headless)
 
@@ -226,6 +236,12 @@ pon gem
 
 # Inspect dual-bank A/B firmware status, SHA-256 digests, and Ed25519 signatures
 onu-update status
+
+# Copy the running firmware bank to the standby bank (zero reboot, SHA-256 verified)
+onu-update copy
+
+# Generate a sanitized plain-text diagnostics report (safe for GitHub issues)
+/usr/lib/onu/onu-diag
 
 # View or manage persistent settings (identity, management IP/VLAN, NTP, SSH, TLS)
 onu-config --help
