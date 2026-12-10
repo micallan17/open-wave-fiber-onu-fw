@@ -93,6 +93,8 @@ jobs:
           restore-keys: dl-
 
       - name: Build Wave Fiber ONU Firmware
+        env:
+          TOOLCHAIN_REPOSITORY: saquili/open-dfp-34x-2c
         run: |
           make BOARD=ubnt_wave_fiber_onu
 
