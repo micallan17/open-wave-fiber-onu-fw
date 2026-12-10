@@ -607,7 +607,7 @@ int prov_pon_drop(struct prov_buf *out)
 	double uptime_s = 0.0;
 	char *p;
 
-	if (read_text("/run/pon-last-drop", buf, sizeof(buf))) {
+	if (prov_slurp("/run/pon-last-drop", buf, sizeof(buf), NULL)) {
 		pv_null(out);
 		return 0;
 	}
