@@ -2258,7 +2258,7 @@ function UniCard() {
                 <input
                   type="radio"
                   name="uni-report"
-                  className="radio radio-sm mt-0.5"
+                  className="radio radio-primary radio-sm mt-0.5"
                   checked={report === o.v}
                   onChange={() => setReport(o.v)}
                 />
@@ -2278,7 +2278,9 @@ function UniCard() {
                   type="button"
                   disabled={report === "veip"}
                   aria-pressed={ports === n}
-                  className={`btn join-item btn-sm ${ports === n ? "btn-active" : ""}`}
+                  className={`btn join-item btn-sm ${
+                    ports === n ? "btn-primary" : "btn-outline border-base-300"
+                  }`}
                   onClick={() => setPorts(n)}
                 >
                   {n}
@@ -2295,7 +2297,9 @@ function UniCard() {
                   key={n}
                   type="button"
                   aria-pressed={pots === n}
-                  className={`btn join-item btn-sm ${pots === n ? "btn-active" : ""}`}
+                  className={`btn join-item btn-sm ${
+                    pots === n ? "btn-primary" : "btn-outline border-base-300"
+                  }`}
                   onClick={() => setPots(n)}
                 >
                   {n}
