@@ -1384,8 +1384,11 @@ export const es: Dictionary = {
     copyBankBusy: "Copiando el sistema en ejecución al sistema {letter} y verificando…",
     copyBankDone: "Sistema en ejecución copiado al sistema {letter} y verificado.",
     diagButton: "Descargar diagnósticos",
+    diagQuick: "Resumen rápido (.txt)",
+    diagFull: "Informe completo (.json)",
+    diagIncludeSensitive: "Incluir datos sensibles en el informe completo (serie, MACs, IPs)",
     diagHint:
-      "Informe de texto saneado con registros del sistema, estado GPON/óptico y bancos de flash. Números de serie, contraseñas y tokens se eliminan automáticamente.",
+      "El resumen rápido siempre está saneado para compartir. El informe completo incluye la MIB OMCI, tablas bridge/VLAN y registros completos (censurado salvo que marque la casilla).",
     notReported: "Sin informe: {reason}",
     trialNow:
       "El sistema {letter} funciona a prueba y se conserva una vez que la ONU esté completamente iniciada y alguien haya iniciado sesión desde el lado del host, como usted acaba de hacer.",

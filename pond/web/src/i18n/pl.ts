@@ -1371,8 +1371,11 @@ export const pl: Dictionary = {
     copyBankBusy: "Kopiowanie uruchomionego systemu do systemu {letter} i weryfikacja…",
     copyBankDone: "Uruchomiony system skopiowano do systemu {letter} i zweryfikowano.",
     diagButton: "Pobierz diagnostykę",
+    diagQuick: "Szybkie podsumowanie (.txt)",
+    diagFull: "Pełny raport (.json)",
+    diagIncludeSensitive: "Dołącz dane wrażliwe do pełnego raportu (numer seryjny, MAC, IP)",
     diagHint:
-      "Zanonimizowany raport tekstowy z logów systemu, stanu GPON/optyki i banków flash. Numery seryjne, hasła i tokeny API są usuwane automatycznie.",
+      "Szybkie podsumowanie jest zawsze zanonimizowane. Pełny raport zawiera OMCI MIB, tablice bridge/VLAN i pełne logi (zanonimizowany, chyba że zaznaczono powyżej).",
     notReported: "Brak raportu: {reason}",
     trialNow:
       "System {letter} działa na próbę i zostanie zachowany, gdy wkładka w pełni wstanie i ktoś zaloguje się od strony hosta, tak jak Ty.",

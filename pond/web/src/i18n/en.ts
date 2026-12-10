@@ -1382,8 +1382,11 @@ export const en = {
     copyBankBusy: "Copying running system to system {letter} and verifying…",
     copyBankDone: "Running system copied to system {letter} and verified.",
     diagButton: "Download diagnostics",
+    diagQuick: "Quick summary (.txt)",
+    diagFull: "Full report (.json)",
+    diagIncludeSensitive: "Include sensitive data in full report (serial, MACs, IPs)",
     diagHint:
-      "Sanitized text report of system logs, GPON/optics state, and flash banks. Serial numbers, passwords, and API tokens are automatically removed.",
+      "Quick summary is always sanitized for sharing. Full report includes the OMCI MIB, bridge/VLAN tables, and full logs (redacted unless checked above).",
     notReported: "No report: {reason}",
     trialNow:
       "System {letter} runs on trial and is kept once the ONU is fully up and somebody has signed in from the host's side, as you have.",

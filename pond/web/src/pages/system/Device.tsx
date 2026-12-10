@@ -619,35 +619,17 @@ function Maintenance() {
   const factoryReset = useFactoryReset();
   const confirm = useConfirm();
   const [busy, setBusy] = useState(false);
+  const [includeSensitive, setIncludeSensitive] = useState(false);
   /* Why the last report could not be made, or null. */
   const [failed, setFailed] = useState<unknown>(null);
   return (
     <Card title={t("system.maintenance")}>
-      <div className="grid gap-1">
+      <div className="grid gap-2">
         <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="btn btn-sm btn-primary w-fit"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              setFailed(null);
-              try {
-                await report(true);
-              } catch (e) {
-                setFailed(e);
-              } finally {
-                setBusy(false);
-              }
-            }}
-          >
-            {busy ? (
-              <span className="loading loading-spinner loading-xs" />
-            ) : (
-              <Download className="size-4" />
-            )}
-            {t("system.reportRedacted")}
-          </button>
+          <a className="btn btn-sm btn-primary w-fit" href="/api/system/diagnostics" download>
+            <FileText className="size-4" />
+            {t("system.diagQuick")}
+          </a>
           <button
             type="button"
             className="btn btn-sm w-fit"
@@ -656,7 +638,7 @@ function Maintenance() {
               setBusy(true);
               setFailed(null);
               try {
-                await report(false);
+                await report(!includeSensitive);
               } catch (e) {
                 setFailed(e);
               } finally {
@@ -669,22 +651,26 @@ function Maintenance() {
             ) : (
               <Download className="size-4" />
             )}
-            {t("system.report")}
+            {t("system.diagFull")}
           </button>
         </div>
-        <Hint>{t("system.reportHint")}</Hint>
+        <label className="label w-fit cursor-pointer gap-2 py-0">
+          <input
+            type="checkbox"
+            className="checkbox checkbox-xs"
+            checked={includeSensitive}
+            onChange={(e) => setIncludeSensitive(e.currentTarget.checked)}
+          />
+          <span className={`text-xs ${includeSensitive ? "text-warning" : "text-base-content/70"}`}>
+            {t("system.diagIncludeSensitive")}
+          </span>
+        </label>
+        <Hint>{t("system.diagHint")}</Hint>
         {failed != null && (
           <p role="alert" className="text-sm text-error">
             {t("system.notReported", { reason: reason(t, failed) })}
           </p>
         )}
-      </div>
-      <div className="grid gap-1">
-        <a className="btn btn-sm w-fit" href="/api/system/diagnostics" download>
-          <FileText className="size-4" />
-          {t("system.diagButton")}
-        </a>
-        <Hint>{t("system.diagHint")}</Hint>
       </div>
       <div className="grid gap-1">
         <button
