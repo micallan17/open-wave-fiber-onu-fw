@@ -325,6 +325,17 @@ export const pl: Dictionary = {
     presetVerified: "Zweryfikowany",
     presetCommunity: "Szablon",
     presetCustom: "Własny",
+    dropTitle: "Ostatni spadek z O5 (czarna skrzynka)",
+    dropNone: "Brak spadków z O5 od uruchomienia",
+    dropNoneHint:
+      "Jeśli łącze GPON opuści stan O5, moc optyczna, alarmy i liczniki błędów zostaną tu automatycznie zapisane.",
+    dropCount: "{n} spadek(i)",
+    dropToState: "Stan po spadku",
+    dropPrevO5: "Czas w O5 przed spadkiem",
+    dropAlarms: "Alarmy",
+    dropOptics: "Moc optyczna przy spadku",
+    dropTemp: "Temperatura BOSA",
+    dropErrors: "Liczniki przy spadku",
     loid: "LOID (logiczny identyfikator ONU)",
     loidPassword: "Hasło LOID",
     productCode: "Kod produktu producenta",
@@ -1359,6 +1370,9 @@ export const pl: Dictionary = {
     copyBankSame: "Oba systemy mają już to samo oprogramowanie.",
     copyBankBusy: "Kopiowanie uruchomionego systemu do systemu {letter} i weryfikacja…",
     copyBankDone: "Uruchomiony system skopiowano do systemu {letter} i zweryfikowano.",
+    diagButton: "Pobierz diagnostykę",
+    diagHint:
+      "Zanonimizowany raport tekstowy z logów systemu, stanu GPON/optyki i banków flash. Numery seryjne, hasła i tokeny API są usuwane automatycznie.",
     notReported: "Brak raportu: {reason}",
     trialNow:
       "System {letter} działa na próbę i zostanie zachowany, gdy wkładka w pełni wstanie i ktoś zaloguje się od strony hosta, tak jak Ty.",

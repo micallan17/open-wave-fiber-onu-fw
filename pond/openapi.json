@@ -3185,6 +3185,60 @@
         "operationId": "getThermal"
       }
     },
+    "/api/get/pon_drop": {
+      "get": {
+        "tags": [
+          "values"
+        ],
+        "summary": "The value pon_drop",
+        "description": "Last O5 drop black-box snapshot since boot, or null when no drop occurred",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "const": "pon_drop"
+                    },
+                    "value": {
+                      "oneOf": [
+                        {
+                          "$ref": "#/components/schemas/PonDrop"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "value"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "500": {
+            "description": "The value cannot be read, or is too large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "getPonDrop"
+      }
+    },
     "/api/get/gem_counters": {
       "get": {
         "tags": [
@@ -5902,6 +5956,40 @@
         "operationId": "firmwareCopy"
       }
     },
+    "/api/system/diagnostics": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Download a sanitized plain-text diagnostics report (serials, passwords, and tokens redacted)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorised"
+          },
+          "409": {
+            "description": "Another download or firmware write is already in progress",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "systemDiagnostics"
+      }
+    },
     "/api/system/time": {
       "post": {
         "tags": [
@@ -8278,6 +8366,40 @@
           "banks",
           "update",
           "keys"
+        ]
+      },
+      "PonDrop": {
+        "description": "Black-box snapshot recorded by pon keep when GPON leaves O5.",
+        "type": "object",
+        "properties": {
+          "count": { "type": "integer" },
+          "time": { "type": "integer" },
+          "uptime_s": { "type": "number" },
+          "to_state": { "type": "string" },
+          "prev_o5_ms": { "type": "integer" },
+          "alarms": { "type": "string" },
+          "bip_errors": { "type": "integer" },
+          "ploam_crc": { "type": "integer" },
+          "bwmap_crc": { "type": "integer" },
+          "fec_uncorr": { "type": "integer" },
+          "rx_uw": { "type": ["integer", "null"] },
+          "tx_uw": { "type": ["integer", "null"] },
+          "temp_c": { "type": ["number", "null"] }
+        },
+        "required": [
+          "count",
+          "time",
+          "uptime_s",
+          "to_state",
+          "prev_o5_ms",
+          "alarms",
+          "bip_errors",
+          "ploam_crc",
+          "bwmap_crc",
+          "fec_uncorr",
+          "rx_uw",
+          "tx_uw",
+          "temp_c"
         ]
       },
       "IdentityPreset": {

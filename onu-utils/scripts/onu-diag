@@ -1,0 +1,70 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 Allan & Contributors
+#
+# onu-diag: stream a sanitized, shareable plain-text diagnostics report to
+# standard output (zero temp files, zero secrets: serial number, PLOAM/LOID
+# passwords, API tokens, and SSH keys are never included).
+
+set -u
+
+section() {
+	printf '\n==================== %s ====================\n' "$1"
+}
+
+printf 'ReefOS Sanitized Diagnostics Report\n'
+printf 'Generated: %s\n' "$(date -u '+%Y-%m-%d %H:%M:%S UTC' 2>/dev/null || echo unknown)"
+
+section "SYSTEM"
+uname -a 2>/dev/null || true
+[ -r /etc/os-release ] && cat /etc/os-release
+printf 'uptime: '
+cat /proc/uptime 2>/dev/null || true
+printf 'loadavg: '
+cat /proc/loadavg 2>/dev/null || true
+free 2>/dev/null || true
+
+section "FIRMWARE BANKS"
+onu-update status 2>/dev/null || true
+
+section "GPON STATE"
+pon 2>/dev/null || true
+
+section "LAST O5 DROP"
+if [ -r /run/pon-last-drop ]; then
+	cat /run/pon-last-drop
+else
+	echo "None since boot"
+fi
+
+section "OPTICS & THERMALS"
+for d in /sys/class/hwmon/hwmon*; do
+	[ -d "$d" ] || continue
+	printf '[%s] %s\n' "$(basename "$d")" "$(cat "$d/name" 2>/dev/null)"
+	for f in "$d"/*_input "$d"/*_max "$d"/*_crit; do
+		[ -r "$f" ] && printf '  %s=%s\n' "$(basename "$f")" "$(cat "$f" 2>/dev/null)"
+	done
+done
+
+section "IDENTITY (SANITIZED)"
+if [ -r /run/onu-identity ]; then
+	sed -E \
+		-e 's/^(serial)=.*/\1=<REDACTED>/' \
+		-e 's/^(ploam_password)=.*/\1=<REDACTED>/' \
+		-e 's/^(loid)=.*/\1=<REDACTED>/' \
+		-e 's/^(loid_password)=.*/\1=<REDACTED>/' \
+		/run/onu-identity
+else
+	echo "Not available"
+fi
+
+section "INTERFACES & BRIDGE"
+ip -s link 2>/dev/null || true
+bridge vlan show 2>/dev/null || true
+if command -v bridge >/dev/null 2>&1; then
+	printf 'fdb_entries: %s\n' "$(bridge fdb show 2>/dev/null | wc -l)"
+fi
+
+section "DMESG (LAST 120 LINES, SANITIZED)"
+dmesg 2>/dev/null | tail -n 120 | sed -E \
+	-e 's/(password|token|secret)=[^ ,;]+/\1=<REDACTED>/gi'

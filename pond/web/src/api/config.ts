@@ -509,6 +509,30 @@ export function copyBankOptions(qc: QueryClient) {
 
 export const useCopyBank = () => useMutation(copyBankOptions(useQueryClient()));
 
+export interface PonDrop {
+  count: number;
+  time: number;
+  uptime_s: number;
+  to_state: string;
+  prev_o5_ms: number;
+  alarms: string;
+  bip_errors: number;
+  ploam_crc: number;
+  bwmap_crc: number;
+  fec_uncorr: number;
+  rx_uw: number | null;
+  tx_uw: number | null;
+  temp_c: number | null;
+}
+
+export const usePonDrop = () =>
+  useQuery({
+    queryKey: ["pon_drop"],
+    queryFn: async () => (await request<Value<PonDrop | null>>("/api/get/pon_drop")).value,
+    refetchInterval: 30_000,
+    retry: false,
+  });
+
 
 /*
  * The keys of the stick's two servers, each change with root's password

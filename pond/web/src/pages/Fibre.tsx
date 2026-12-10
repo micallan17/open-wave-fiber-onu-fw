@@ -23,6 +23,7 @@ import {
   useIdentityChange,
   useOltLogin,
   useOmci,
+  usePonDrop,
   useServiceRuleChange,
 } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
@@ -2135,6 +2136,47 @@ export function FibreState() {
   return <Badge tone={f.tone}>{t(`state.${f.stateKey}`)}</Badge>;
 }
 
+function LastDropCard() {
+  const { t, lang } = useI18n();
+  const drop = usePonDrop();
+  const d = drop.data;
+  const uwToDbm = (uw: number | null) =>
+    uw == null || uw <= 0 ? "–" : dbmText(10 * Math.log10(uw / 1000), lang);
+  return (
+    <Card
+      title={t("fibre.dropTitle")}
+      action={
+        <div className="flex items-center gap-2">
+          <Badge tone={d ? "warn" : "good"}>
+            {d ? t("fibre.dropCount", { n: d.count }) : t("fibre.dropNone")}
+          </Badge>
+          <a className="btn btn-xs btn-ghost" href="/api/system/diagnostics" download>
+            {t("system.diagButton")}
+          </a>
+        </div>
+      }
+    >
+      {!d ? (
+        <p className="text-sm text-base-content/70">{t("fibre.dropNoneHint")}</p>
+      ) : (
+        <Facts
+          rows={[
+            [t("fibre.dropToState"), d.to_state || "–"],
+            [t("fibre.dropPrevO5"), duration(Math.round(d.prev_o5_ms / 1000), lang)],
+            [t("fibre.dropAlarms"), d.alarms],
+            [t("fibre.dropOptics"), `RX ${uwToDbm(d.rx_uw)} · TX ${uwToDbm(d.tx_uw)}`],
+            [t("fibre.dropTemp"), d.temp_c != null ? `${decimal(d.temp_c, 1, lang)} °C` : "–"],
+            [
+              t("fibre.dropErrors"),
+              `BIP ${integer(d.bip_errors, lang)} · PLOAM ${integer(d.ploam_crc, lang)} · BWmap ${integer(d.bwmap_crc, lang)} · FEC ${integer(d.fec_uncorr, lang)}`,
+            ],
+          ]}
+        />
+      )}
+    </Card>
+  );
+}
+
 export function FibrePage() {
   const { t } = useI18n();
   return (
@@ -2149,7 +2191,10 @@ export function FibrePage() {
         </div>
       }
     >
-      <LineState />
+      <div className="grid gap-4">
+        <LineState />
+        <LastDropCard />
+      </div>
     </Page>
   );
 }

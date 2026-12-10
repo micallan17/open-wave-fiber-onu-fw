@@ -328,6 +328,17 @@ export const en = {
     presetVerified: "Verified",
     presetCommunity: "Template",
     presetCustom: "Custom",
+    dropTitle: "Last O5 drop (black-box)",
+    dropNone: "No O5 drops since boot",
+    dropNoneHint:
+      "If the GPON link ever leaves O5, optical power, alarms, and error counters are captured here automatically.",
+    dropCount: "{n} drop(s)",
+    dropToState: "Dropped to state",
+    dropPrevO5: "Time in O5 before drop",
+    dropAlarms: "Alarms",
+    dropOptics: "Optical power at drop",
+    dropTemp: "BOSA temperature",
+    dropErrors: "Counters at drop",
     loid: "LOID (logical ONU ID)",
     loidPassword: "LOID password",
     productCode: "Vendor product code",
@@ -1370,6 +1381,9 @@ export const en = {
     copyBankSame: "Both systems already hold the same firmware.",
     copyBankBusy: "Copying running system to system {letter} and verifying…",
     copyBankDone: "Running system copied to system {letter} and verified.",
+    diagButton: "Download diagnostics",
+    diagHint:
+      "Sanitized text report of system logs, GPON/optics state, and flash banks. Serial numbers, passwords, and API tokens are automatically removed.",
     notReported: "No report: {reason}",
     trialNow:
       "System {letter} runs on trial and is kept once the ONU is fully up and somebody has signed in from the host's side, as you have.",

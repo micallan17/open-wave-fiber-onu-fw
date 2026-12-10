@@ -126,6 +126,9 @@ const struct prov pond_provs[] = {
 	  "The temperature of the SoC and of the optical module, and the levels "
 	  "at which the kernel warns and stops the stick",
 	  prov_thermal, NULL, PROV_VOLATILE },
+	{ "pon_drop", "GPON",
+	  "Last O5 drop black-box snapshot since boot, or null when no drop occurred",
+	  prov_pon_drop, NULL, PROV_VOLATILE },
 
 	{ "gem_counters", "Data path", "Per-GEM-port counters from the PON MAC",
 	  prov_gem_counters, NULL, 0 },

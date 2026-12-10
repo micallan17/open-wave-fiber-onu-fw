@@ -20,7 +20,9 @@
  * enable" clears the disable by hand, in the driver and in the store.
  */
 
+#include <dirent.h>
 #include <errno.h>
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,6 +31,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <net/if.h>
+#include <sys/stat.h>
 #include <sys/wait.h>
 
 #include <libmnl/libmnl.h>
@@ -195,6 +198,123 @@ static int store_disabled(bool disabled)
 /* What "pon keep" last told the store, an &enum pon_keep. */
 static int kept = PON_KEEP_UNKNOWN;
 
+/* O5-drop black-box snapshot state (writes /run/pon-last-drop on O5 -> !O5). */
+#define DROP_FILE "/run/pon-last-drop"
+static bool was_o5;
+static uint64_t last_o5_ms;
+static unsigned int drop_count;
+
+static long read_sys_long(const char *path, long dflt)
+{
+	FILE *f = fopen(path, "r");
+	long v = dflt;
+
+	if (!f)
+		return dflt;
+	if (fscanf(f, "%ld", &v) != 1)
+		v = dflt;
+	fclose(f);
+	return v;
+}
+
+static void read_optics_hwmon(long *rx_uw, long *tx_uw, long *temp_mc)
+{
+	DIR *dir = opendir("/sys/class/hwmon");
+	struct dirent *de;
+
+	*rx_uw = -1;
+	*tx_uw = -1;
+	*temp_mc = -1000000;
+	if (!dir)
+		return;
+	while ((de = readdir(dir))) {
+		char path[128], name[32] = "";
+		FILE *f;
+
+		if (de->d_name[0] == '.')
+			continue;
+		snprintf(path, sizeof(path), "/sys/class/hwmon/%s/name", de->d_name);
+		f = fopen(path, "r");
+		if (!f)
+			continue;
+		if (fgets(name, sizeof(name), f))
+			name[strcspn(name, "\r\n")] = '\0';
+		fclose(f);
+		if (strcmp(name, "rtl8290c") && strcmp(name, "gn25l95"))
+			continue;
+		snprintf(path, sizeof(path), "/sys/class/hwmon/%s/power2_input", de->d_name);
+		*rx_uw = read_sys_long(path, -1);
+		snprintf(path, sizeof(path), "/sys/class/hwmon/%s/power1_input", de->d_name);
+		*tx_uw = read_sys_long(path, -1);
+		snprintf(path, sizeof(path), "/sys/class/hwmon/%s/temp1_input", de->d_name);
+		*temp_mc = read_sys_long(path, -1000000);
+		break;
+	}
+	closedir(dir);
+}
+
+static void record_o5_drop(const struct pon_dev *d)
+{
+	long rx_uw, tx_uw, temp_mc;
+	double up_s = 0.0;
+	FILE *f;
+
+	if (!(d->have & (1u << PON_A_DEV_ONU_STATE)))
+		return;
+	if (d->state == PON_ONU_STATE_O5) {
+		was_o5 = true;
+		if (d->have & (1u << PON_A_DEV_ONU_STATE_TIME))
+			last_o5_ms = d->state_ms;
+		return;
+	}
+	if (!was_o5)
+		return;
+
+	was_o5 = false;
+	drop_count++;
+	f = fopen("/proc/uptime", "r");
+	if (f) {
+		if (fscanf(f, "%lf", &up_s) != 1)
+			up_s = 0.0;
+		fclose(f);
+	}
+	read_optics_hwmon(&rx_uw, &tx_uw, &temp_mc);
+
+	f = fopen(DROP_FILE ".tmp", "w");
+	if (f) {
+		fprintf(f,
+			"COUNT=%u\n"
+			"TIME=%lld\n"
+			"UPTIME=%.1f\n"
+			"TO_STATE=%s\n"
+			"PREV_O5_MS=%" PRIu64 "\n"
+			"ALARMS=0x%x\n"
+			"BIP_ERRORS=%" PRIu64 "\n"
+			"PLOAM_CRC=%" PRIu64 "\n"
+			"BWMAP_CRC=%" PRIu64 "\n"
+			"FEC_UNCORR=%" PRIu64 "\n"
+			"RX_UW=%ld\n"
+			"TX_UW=%ld\n"
+			"TEMP_MC=%ld\n",
+			drop_count, (long long)time(NULL), up_s,
+			pon_state_name(d->state), last_o5_ms,
+			(d->have & (1u << PON_A_DEV_ALARMS)) ? d->alarms : 0u,
+			d->stats[PON_A_DEV_STATS_BIP_ERRORS],
+			d->stats[PON_A_DEV_STATS_PLOAM_CRC_ERRORS],
+			d->stats[PON_A_DEV_STATS_BWMAP_CRC_ERRORS],
+			d->stats[PON_A_DEV_STATS_FEC_UNCORRECTABLE_CODEWORDS],
+			rx_uw, tx_uw, temp_mc);
+		fclose(f);
+		chmod(DROP_FILE ".tmp", 0644);
+		rename(DROP_FILE ".tmp", DROP_FILE);
+	}
+	syslog(LOG_WARNING,
+	       "O5 drop #%u -> %s (alarms=0x%x, rx=%ld uW, tx=%ld uW)",
+	       drop_count, pon_state_name(d->state),
+	       (d->have & (1u << PON_A_DEV_ALARMS)) ? d->alarms : 0u,
+	       rx_uw, tx_uw);
+}
+
 /*
  * Follow one report: when it says something of the disable that the store
  * was not told yet, tell the store. A store that failed is told again at the
@@ -202,7 +322,10 @@ static int kept = PON_KEEP_UNKNOWN;
  */
 static void keep_follow(const struct pon_dev *d)
 {
-	int now = pon_keep_of(d);
+	int now;
+
+	record_o5_drop(d);
+	now = pon_keep_of(d);
 
 	if (now == PON_KEEP_UNKNOWN || now == kept)
 		return;

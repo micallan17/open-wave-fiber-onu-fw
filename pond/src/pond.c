@@ -1316,6 +1316,8 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 		firmware_download(c);
 	} else if (mg_match(hm->uri, mg_str("/api/firmware/backup"), NULL)) {
 		firmware_backup(c, hm);
+	} else if (mg_match(hm->uri, mg_str("/api/system/diagnostics"), NULL)) {
+		firmware_diagnostics(c);
 	} else if (mg_match(hm->uri, mg_str("/api/firmware/try"), NULL)) {
 		if (!post)
 			reply_err(c, 405, "use POST", "start a bank with a POST");

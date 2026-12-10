@@ -38,6 +38,7 @@
                 "update_commit",
                 "update_copy",
                 "update_backup",
+                "diagnostics",
                 "ssh_state",
                 "ssh_host_key_new",
                 "ssh_key_add",

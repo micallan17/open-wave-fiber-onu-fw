@@ -2015,6 +2015,11 @@ const stick = [
     );
   }),
 
+  http.get("*/api/get/pon_drop", async () => {
+    await delay(100);
+    return away() ?? (signedIn ? HttpResponse.json({ id: "pon_drop", value: null }) : unauthorized());
+  }),
+
   http.post("*/api/set/identity", async ({ request }) => {
     await delay(700);
     if (!signedIn) return unauthorized();

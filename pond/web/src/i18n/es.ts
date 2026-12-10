@@ -330,6 +330,17 @@ export const es: Dictionary = {
     presetVerified: "Verificado",
     presetCommunity: "Plantilla",
     presetCustom: "Personalizado",
+    dropTitle: "Última caída de O5 (caja negra)",
+    dropNone: "Sin caídas de O5 desde el inicio",
+    dropNoneHint:
+      "Si el enlace GPON alguna vez sale de O5, aquí se registran automáticamente la potencia óptica, alarmas y contadores de error.",
+    dropCount: "{n} caída(s)",
+    dropToState: "Estado tras la caída",
+    dropPrevO5: "Tiempo en O5 antes de caer",
+    dropAlarms: "Alarmas",
+    dropOptics: "Potencia óptica al caer",
+    dropTemp: "Temperatura BOSA",
+    dropErrors: "Contadores al caer",
     loid: "LOID (ID lógico de ONU)",
     loidPassword: "Contraseña LOID",
     productCode: "Código de producto del fabricante",
@@ -1372,6 +1383,9 @@ export const es: Dictionary = {
     copyBankSame: "Ambos sistemas ya contienen el mismo firmware.",
     copyBankBusy: "Copiando el sistema en ejecución al sistema {letter} y verificando…",
     copyBankDone: "Sistema en ejecución copiado al sistema {letter} y verificado.",
+    diagButton: "Descargar diagnósticos",
+    diagHint:
+      "Informe de texto saneado con registros del sistema, estado GPON/óptico y bancos de flash. Números de serie, contraseñas y tokens se eliminan automáticamente.",
     notReported: "Sin informe: {reason}",
     trialNow:
       "El sistema {letter} funciona a prueba y se conserva una vez que la ONU esté completamente iniciada y alguien haya iniciado sesión desde el lado del host, como usted acaba de hacer.",

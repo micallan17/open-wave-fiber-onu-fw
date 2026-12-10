@@ -451,6 +451,20 @@ void firmware_backup(struct mg_connection *c, struct mg_http_message *hm)
 	explicit_bzero(pw, sizeof(pw));
 }
 
+void firmware_diagnostics(struct mg_connection *c)
+{
+	char name[128], version[64], slug[PRODUCT_NAME_MAX + 1];
+
+	if (up.running || down.running) {
+		reply(c, 409, "busy", "an update or a download is under way");
+		return;
+	}
+	product_slug(slug, sizeof(slug));
+	running_version(version, sizeof(version));
+	snprintf(name, sizeof(name), "%s-diagnostics-%s.txt", slug, version);
+	stream_out(c, "diagnostics", NULL, name);
+}
+
 /* The download's end: the last chunk when onu-update did well, a cut otherwise. */
 static void download_done(int status)
 {

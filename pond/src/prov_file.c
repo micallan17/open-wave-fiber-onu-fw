@@ -594,3 +594,86 @@ int prov_thermal(struct prov_buf *out)
 	pv_close(out, '}');
 	return 0;
 }
+
+/*
+ * Last O5 drop black-box snapshot written by "pon keep" to /run/pon-last-drop
+ * when GPON leaves O5. Returns JSON null when no drop has occurred since boot.
+ */
+int prov_pon_drop(struct prov_buf *out)
+{
+	char buf[1024], to_state[64] = "", alarms[32] = "0x0";
+	long long count = 0, ts = 0, prev_o5_ms = 0, bip = 0, ploam_crc = 0;
+	long long bwmap_crc = 0, fec_uncorr = 0, rx_uw = -1, tx_uw = -1, temp_mc = -1000000;
+	double uptime_s = 0.0;
+	char *p;
+
+	if (read_text("/run/pon-last-drop", buf, sizeof(buf))) {
+		pv_null(out);
+		return 0;
+	}
+	for (p = buf; *p; ) {
+		char *nl = strchr(p, '\n');
+		char *eq;
+
+		if (nl)
+			*nl = '\0';
+		eq = strchr(p, '=');
+		if (eq) {
+			*eq++ = '\0';
+			if (!strcmp(p, "COUNT"))
+				count = strtoll(eq, NULL, 10);
+			else if (!strcmp(p, "TIME"))
+				ts = strtoll(eq, NULL, 10);
+			else if (!strcmp(p, "UPTIME"))
+				uptime_s = strtod(eq, NULL);
+			else if (!strcmp(p, "TO_STATE"))
+				snprintf(to_state, sizeof(to_state), "%s", eq);
+			else if (!strcmp(p, "PREV_O5_MS"))
+				prev_o5_ms = strtoll(eq, NULL, 10);
+			else if (!strcmp(p, "ALARMS"))
+				snprintf(alarms, sizeof(alarms), "%s", eq);
+			else if (!strcmp(p, "BIP_ERRORS"))
+				bip = strtoll(eq, NULL, 10);
+			else if (!strcmp(p, "PLOAM_CRC"))
+				ploam_crc = strtoll(eq, NULL, 10);
+			else if (!strcmp(p, "BWMAP_CRC"))
+				bwmap_crc = strtoll(eq, NULL, 10);
+			else if (!strcmp(p, "FEC_UNCORR"))
+				fec_uncorr = strtoll(eq, NULL, 10);
+			else if (!strcmp(p, "RX_UW"))
+				rx_uw = strtoll(eq, NULL, 10);
+			else if (!strcmp(p, "TX_UW"))
+				tx_uw = strtoll(eq, NULL, 10);
+			else if (!strcmp(p, "TEMP_MC"))
+				temp_mc = strtoll(eq, NULL, 10);
+		}
+		if (!nl)
+			break;
+		p = nl + 1;
+	}
+	if (count <= 0) {
+		pv_null(out);
+		return 0;
+	}
+	pv_open(out, '{');
+	pv_key(out, "count"); pv_num(out, count); pv_comma(out);
+	pv_key(out, "time"); pv_num(out, ts); pv_comma(out);
+	pv_key(out, "uptime_s"); pv_fixed(out, (long long)(uptime_s * 10.0), 1); pv_comma(out);
+	pv_key(out, "to_state"); pv_str(out, to_state); pv_comma(out);
+	pv_key(out, "prev_o5_ms"); pv_num(out, prev_o5_ms); pv_comma(out);
+	pv_key(out, "alarms"); pv_str(out, alarms); pv_comma(out);
+	pv_key(out, "bip_errors"); pv_num(out, bip); pv_comma(out);
+	pv_key(out, "ploam_crc"); pv_num(out, ploam_crc); pv_comma(out);
+	pv_key(out, "bwmap_crc"); pv_num(out, bwmap_crc); pv_comma(out);
+	pv_key(out, "fec_uncorr"); pv_num(out, fec_uncorr); pv_comma(out);
+	pv_key(out, "rx_uw");
+	if (rx_uw >= 0) pv_num(out, rx_uw); else pv_null(out);
+	pv_comma(out);
+	pv_key(out, "tx_uw");
+	if (tx_uw >= 0) pv_num(out, tx_uw); else pv_null(out);
+	pv_comma(out);
+	pv_key(out, "temp_c");
+	if (temp_mc > -1000000) pv_fixed(out, temp_mc, 3); else pv_null(out);
+	pv_close(out, '}');
+	return 0;
+}
