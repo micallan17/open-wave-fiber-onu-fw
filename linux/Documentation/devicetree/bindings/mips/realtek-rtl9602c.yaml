@@ -25,6 +25,7 @@ properties:
         items:
           - enum:
               - odi,dfp-34x-2c3
+              - ubnt,wave-fiber-onu
           - const: realtek,rtl9602c
 
 additionalProperties: true

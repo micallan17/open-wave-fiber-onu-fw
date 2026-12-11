@@ -1077,13 +1077,26 @@ choice
 	depends on RTL9602C
 	default RTL9602C_BOARD_DFP_34X_2C3
 	help
-	  Select the built-in device tree linked into the RTL9602C kernel.
+	  Select the built-in device tree and board-specific early platform
+	  setup linked into the RTL9602C kernel image. Because the bootloader
+	  does not pass a device tree at boot, the selected board's DTB is
+	  embedded directly into the kernel.
 
 config RTL9602C_BOARD_DFP_34X_2C3
 	bool "ODI DFP-34X-2C3 GPON SFP stick"
+	help
+	  Build for the ODI DFP-34X-2C3 GPON ONU SFP module based on the
+	  Realtek RTL9602C/RTL9601D SoC with 32 MiB DRAM and 8 MiB SPI NOR
+	  flash. Selects the odi-dfp-34x-2c3 built-in device tree and skips
+	  Wave Fiber desktop chassis GPIO/PHY initialization.
 
 config RTL9602C_BOARD_UBNT_WAVE_FIBER
 	bool "Ubiquiti Wave Fiber ONU"
+	help
+	  Build for the Ubiquiti Wave Fiber ONU (UF-Wave-ONU) desktop chassis
+	  based on the Realtek RTL9601D SoC with 64 MiB DRAM, 16 MiB SPI NOR
+	  flash, RTL8221B 2.5GbE PHY, and RTL8290C BOSA. Selects the
+	  ubnt-wave-fiber-onu built-in device tree and board GPIO padmux.
 
 endchoice
 

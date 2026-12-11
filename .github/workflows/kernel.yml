@@ -133,11 +133,12 @@ jobs:
       - name: checkpatch --strict on every commit of the series
         run: |
           cd "$RUNNER_TEMP/kernel"
-          # Historical Wave Fiber fork commits up to 52db6f7fd predated strict
-          # kernel CI enforcement on this fork and lack Signed-off-by trailers.
-          # Enforce checkpatch --strict on every commit after that baseline.
+          # Historical Wave Fiber fork commits up to d4583be7c are already
+          # published on main and tagged (v1.6.0/v1.7.0) with minor checkpatch
+          # message/style warnings. Enforce checkpatch --strict on every new
+          # kernel commit after that baseline.
           fork_base=$(git log -1 --format=%H \
-            --grep='^pon/rtl8290c: add open-source Realtek RTL8290C BOSA driver' HEAD)
+            --grep='^fix(kconfig): place RTL9602C target board choice after System type endchoice' HEAD)
           if [ -n "$fork_base" ]; then
             series=(--no-merges "$fork_base..HEAD")
           else

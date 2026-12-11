@@ -46,39 +46,39 @@
 	leds {
 		compatible = "gpio-leds";
 
-		pon1_white {
+		led-pon1-white {
 			label = "pon1:white";
 			gpios = <&gpio0 3 GPIO_ACTIVE_LOW>;
 			default-state = "off";
 		};
 
-		pon2_white {
+		led-pon2-white {
 			label = "pon2:white";
 			gpios = <&gpio1 3 GPIO_ACTIVE_LOW>;
 			default-state = "off";
 		};
 
-		pon3_white {
+		led-pon3-white {
 			label = "pon3:white";
 			gpios = <&gpio0 0 GPIO_ACTIVE_LOW>;
 			default-state = "off";
 		};
 
-		pon1_red {
+		led-pon1-red {
 			label = "pon1:red";
 			gpios = <&gpio1 8 GPIO_ACTIVE_LOW>;
 			default-state = "on";
 			linux,default-trigger = "timer";
 		};
 
-		pon2_red {
+		led-pon2-red {
 			label = "pon2:red";
 			gpios = <&gpio1 9 GPIO_ACTIVE_HIGH>;
 			default-state = "on";
 			linux,default-trigger = "timer";
 		};
 
-		pon3_red {
+		led-pon3-red {
 			label = "pon3:red";
 			gpios = <&gpio0 5 GPIO_ACTIVE_HIGH>;
 			default-state = "on";
@@ -86,12 +86,11 @@
 		};
 	};
 
-
 	keys {
 		compatible = "gpio-keys-polled";
 		poll-interval = <100>;
 
-		reset {
+		button-reset {
 			label = "Reset";
 			gpios = <&gpio0 19 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_RESTART>;
