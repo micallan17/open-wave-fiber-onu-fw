@@ -66,12 +66,15 @@ While ReefOS contains **no code** from the projects below, it owes a great deal 
 
 ## Features & Status
 
+> See **[ROADMAP.md](ROADMAP.md)** for planned `v1.7.x` hardening (`mtdoops`, upstream PRs), `v1.8–v1.9` multi-OLT & Router/HGU validation, and `v2.0+` multi-board RTL9601D SFP expansion.
+
 | Feature | Status | Details |
 | :--- | :--- | :--- |
 | **Linux 6.18.64 LTS + Dual-Bank A/B** | Verified Live | Dual-bank `k0/r0` & `k1/r1`, watchdog trial-boot rollback, **zero-reboot Copy Running Bank to Standby Bank** (`onu-update copy`), **1:1 full 16 MiB SPI NOR backup** (including `hw` & `sec`), `ramoops` crash dumps |
 | **2.5GbE LAN (`eth0` / RTL8221B)** | Verified Live | Auto-negotiation (`2500Base-X` / `1000Base-X`), wire-speed hardware switch offload (`0` missed RX packets), hardware DSA trap |
 | **Open-Source RTL8290C Optical Driver** | Verified Live | Chip ID `0x8290`, on-die eFuse constants, per-unit `hw` calibration validation & safety guards, live SDADC temp / VCC / TX bias / TX & RX power, Class B+ thresholds |
 | **ITU-T G.984.3 / G.988 GPON & OMCI** | Verified Live | Production **Huawei OLT (`HWTC · 10`)**: `O5 operation`, AES-128 encryption, **8,000+ OMCI messages (`0` rejected)**, G.988 (`select=7`) & Huawei (`select=0`) `ME 263` optical tests, **OLT Identity Presets** (Huawei, Ubiquiti, ZTE, Nokia, FiberHome) with automatic active-preset detection |
+| **Operating Modes (SFU Bridge / HGU Router)** | Bridge Verified / Router Untested | **Transparent L2 Bridge (SFU / PPTP ETH UNI)** is verified live with hardware switch offload; **Router / HGU mode** (VEIP, PPPoE/IPoE, DHCP, NAT, Firewall) is implemented from upstream BuchOS and pending Wave Fiber field testing |
 | **O5-Drop Black-Box & Diagnostics** | Verified Live | Event-driven **Last O5 Drop** recorder (`/run/pon-last-drop`, `GET /api/get/pon_drop`, **Switch → Fiber** card) + consolidated **System → Device → Maintenance** **Quick summary (`.txt`)** (always sanitized) and **Full report (`.json`)** with opt-in sensitive data toggle |
 | **Web Panel, AI Agent & Telemetry** | Verified Live | HTTPS/HTTP panel (`pond`) with **True Dark / Light / System** themes, **EN / ES / PL** localization, interactive hardware cutaway, live traffic flow diagram, **AI Agent Bearer Token API** (`/api/schema`, `/api/getm`), Prometheus `/api/metrics`, and **Network Optimizer** relay |
 | **LEDs & Physical Reset Button** | Verified Live | `ubnt-ledmon` optical bargraph (3/2/1 white LEDs + red LOS) & `ubnt-btnmon` short-press reboot / long-press factory reset |
@@ -79,11 +82,11 @@ While ReefOS contains **no code** from the projects below, it owes a great deal 
 
 ### Combined Live-Fiber Reliability & Soak Results (`v1.0.0` → `v1.7.0` · Huawei `HWTC` OLT)
 
-Verified continuously on a live production **Huawei GPON OLT (`HWTC · 10`)** across four consecutive live-fiber test campaigns (`v1.0.0–v1.1.0` 24h 24m soak, `v1.5.1` zero-reboot bank copy & 16 MiB backup, `v1.6.0` 14h 30m overnight soak + Speedtest/P2P load test, and `v1.7.0` live upgrade, O5-drop black-box & diagnostics verification):
+Verified continuously on a live production **Huawei GPON OLT (`HWTC · 10`)** across four consecutive live-fiber test campaigns (`v1.0.0–v1.1.0` 24h 24m soak, `v1.5.1` zero-reboot bank copy & 16 MiB backup, `v1.6.0` 14h 30m overnight soak + Speedtest/P2P load test, and `v1.7.0` 4h 30m+ post-flash soak, O5-drop black-box & diagnostics verification):
 
 | Metric | Observed Live-Fiber Result (`v1.0.0` → `v1.7.0`) |
 | :--- | :--- |
-| **Combined Live-Fiber Runtime** | **`39+ hours`** continuous production ISP operation across `v1.0.0`, `v1.0.1`, `v1.1.0`, `v1.5.1`, `v1.6.0`, and `v1.7.0` |
+| **Combined Live-Fiber Runtime** | **`43+ hours`** continuous production ISP operation across `v1.0.0`, `v1.0.1`, `v1.1.0`, `v1.5.1`, `v1.6.0`, and `v1.7.0` |
 | **Unplanned O5 Drops / Alarms** | **`0` unplanned O5 drops** · **`0` GPON alarms** (`LOS`, `LOF`, `SF`, `SD`, `SUF`, `LOA`) |
 | **Reboot-to-Online Recovery** | **`~25 s` total** (`2.5GbE` up in `6.8 s`, `O5` lock in `17.1 s`, `O3→O4→O5` ranging in `0.22 s`, VLANs/GEM forwarding in `20.9 s`, AES-128 active in `25.1 s`) |
 | **Real Subscriber Traffic Forwarded** | **`70+ GB` combined** (`41.4+ GB` in `v1.0–v1.1` + `28.82 GB` in `v1.6.0` overnight soak, including sustained P2P + Speedtest saturation) |
@@ -217,7 +220,7 @@ Because your stock bank is never overwritten during initial install, you can swi
 | Area | Web UI Path | What You Can Configure |
 | :--- | :--- | :--- |
 | **GPON / OLT Identity** | **Operator → Identity** | 1-click **OLT Identity Presets** (auto-detected), GPON Serial Number, PLOAM password, Vendor ID, Equipment ID, Hardware/Software versions, OMCC version, and OLT-reported Ethernet/POTS port counts |
-| **Bridge / Router Mode** | **Internet → WAN / LAN / NAT / Firewall** | Transparent L2 Bridge (default) or Router mode (PPPoE / IPoE, IPv4/IPv6, DHCP, NAT, port forwarding, firewall) |
+| **Bridge / Router Mode** | **Internet → WAN / LAN / NAT / Firewall** | Transparent L2 Bridge (default, **verified live**) or Router / HGU mode (PPPoE / IPoE, IPv4/IPv6, DHCP, NAT, port forwarding, firewall — *implemented upstream, field-testing pending*) |
 | **Fiber, 2.5GbE LAN & VLANs** | **Switch → Fiber / LAN (2.5GbE) / VLANs** | Live optics & **Last O5 drop** black-box viewer, 2.5GbE link mode (`2500Base-X` / `1000Base-X`), management VLAN & PVID, bridge VLANs, MAC table |
 | **Device, Time & Diagnostics** | **System → Device** | Hostname, Product name (`ReefOS`), custom NTP server (e.g. local NAS), `ramoops` crash records, **Maintenance** **Quick summary (`.txt`)** (always sanitized) & **Full report (`.json`)** with opt-in sensitive data toggle, factory reset |
 | **Access, Keys & Monitoring** | **System → Panel / SSH / HTTPS** | Password, SSH authorized keys & key-only login, custom TLS certificates, read-only Prometheus/JSON & AI Agent bearer token |
