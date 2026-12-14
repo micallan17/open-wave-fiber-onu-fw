@@ -142,9 +142,11 @@ jobs:
             fi
           done
           # Verify all daemon accounts are locked (*) with /bin/false
+          shadow="$target/etc/shadow"
+          [ -f "$shadow" ] || shadow="$target/etc/shadow.image"
           for acct in pond ntp dhcp6d pppoed omcid dhcpc; do
-            grep -q "^${acct}:\*:" "$target/etc/shadow.image" || {
-              echo "::error::Service account ${acct} is not locked in /etc/shadow.image"
+            grep -q "^${acct}:\*:" "$shadow" || {
+              echo "::error::Service account ${acct} is not locked in $shadow"
               exit 1
             }
           done
