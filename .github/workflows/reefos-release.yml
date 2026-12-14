@@ -286,12 +286,6 @@ jobs:
             dist/reefos-*-sbom.cdx.json
             dist/SHA256SUMS
 
-      - name: Attest CycloneDX SBOM
-        uses: actions/attest-sbom@v2
-        with:
-          subject-path: dist/${{ steps.sign.outputs.update_file }}
-          sbom-path: dist/reefos-${{ env.TAG }}-sbom.cdx.json
-
       - name: Create Draft GitHub Release
         run: |
           UPDATE_FILE="${{ steps.sign.outputs.update_file }}"
