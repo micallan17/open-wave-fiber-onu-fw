@@ -246,6 +246,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           path: src
+          fetch-depth: 0
 
       - name: Sign update.bin (Ed25519)
         id: sign
@@ -289,10 +290,28 @@ jobs:
       - name: Create Draft GitHub Release
         run: |
           UPDATE_FILE="${{ steps.sign.outputs.update_file }}"
+          PREV_TAG=$(git -C src describe --tags --abbrev=0 --match 'v*' --exclude "${TAG}" "${GITHUB_SHA}" 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ]; then
+            CHANGELOG_HEADING="## Changes Since ${PREV_TAG}"
+            CHANGELOG=$(git -C src log --no-merges --pretty=format:'- %s (`%h`)' "${PREV_TAG}..${GITHUB_SHA}")
+            COMPARE_LINE="**Full Changelog:** https://github.com/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${TAG}"
+          else
+            CHANGELOG_HEADING="## Recent Changes"
+            CHANGELOG=$(git -C src log --no-merges -n 20 --pretty=format:'- %s (`%h`)' "${GITHUB_SHA}")
+            COMPARE_LINE=""
+          fi
+          [ -n "$CHANGELOG" ] || CHANGELOG="- No code changes since ${PREV_TAG:-previous commit}."
+
           cat > notes.md <<EOF
           # ReefOS ${TAG} (Ubiquiti Wave Fiber ONU)
 
-          Built directly from source in public GitHub Actions (workflow run \`${GITHUB_RUN_ID}\`, commit \`${GITHUB_SHA}\`), verified **byte-for-byte reproducible** across two independent runners, with **zero proprietary blobs**, **CycloneDX 1.6.2 SBOM**, and **GitHub SLSA Build Provenance attestations**.
+          Built directly from source in public GitHub Actions (workflow run \`${GITHUB_RUN_ID}\`, commit \`${GITHUB_SHA}\`), verified **byte-for-byte reproducible** across two independent runners, with **zero proprietary blobs**, **CycloneDX 1.6 SBOM**, and **GitHub SLSA Build Provenance attestations**.
+
+          ${CHANGELOG_HEADING}
+
+          ${CHANGELOG}
+
+          ${COMPARE_LINE}
 
           ## Verification (FOSS-Verified)
 
@@ -316,7 +335,7 @@ jobs:
           - \`k0.uImage\` & \`r0.squashfs\` — Raw kernel + SquashFS rootfs images for initial install via \`install-wavefiber.sh\` or U-Boot TFTP
           - \`k0.System.map\` — Kernel symbol map matching \`k0.uImage\`
           - \`install-wavefiber.sh\` — Safe standby-bank installer script with trial-boot rollback
-          - \`reefos-${TAG}-sbom.cdx.json\` — CycloneDX 1.6.2 Software Bill of Materials (SBOM)
+          - \`reefos-${TAG}-sbom.cdx.json\` — CycloneDX 1.6 Software Bill of Materials (SBOM)
           - \`reefos-${TAG}-sources.tar\` — Complete Buildroot \`legal-info\` licenses, manifest, and source archives
           - \`SHA256SUMS\` — SHA-256 digests of all release files
           EOF
