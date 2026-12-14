@@ -81,6 +81,10 @@ for d in /sys/class/net/*; do
 	fi
 done
 
+section "MTDOOPS / CRASH PARTITION"
+grep '"oops"' /proc/mtd 2>/dev/null || echo "no oops MTD partition"
+dmesg 2>/dev/null | grep -i 'mtdoops\|ramoops' | tail -n 10 || true
+
 section "DMESG (LAST 120 LINES, SANITIZED)"
 dmesg 2>/dev/null | tail -n 120 | sed -E \
 	-e 's/(password|token|secret)=[^ ,;]+/\1=<REDACTED>/gi'

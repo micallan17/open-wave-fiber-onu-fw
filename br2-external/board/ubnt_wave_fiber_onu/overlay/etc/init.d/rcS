@@ -141,6 +141,11 @@ fi
 hostname -F /etc/hostname
 [ -n "$SYS_HOSTNAME" ] && { hostname "$SYS_HOSTNAME" || warn "the name $SYS_HOSTNAME was refused"; }
 
+# Expose the mtdoops partition read-only so unprivileged pond can show
+# persistent kernel crash dumps under System -> Device.
+oops_mtd=$(sed -n 's/^mtd\([0-9][0-9]*\):.*"oops"$/\1/p' /proc/mtd 2>/dev/null)
+[ -n "$oops_mtd" ] && [ -c "/dev/mtd${oops_mtd}ro" ] && chmod 444 "/dev/mtd${oops_mtd}ro" 2>/dev/null || true
+
 # The CPU port's interface, cpu, would otherwise take each frame that arrives
 # alone with an interrupt of its own. Polling again, up to twice, 50 us apart,
 # before its interrupt is enabled again takes the frames that arrive meanwhile

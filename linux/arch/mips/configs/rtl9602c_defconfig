@@ -93,6 +93,7 @@ CONFIG_MTD_SPI_NOR=y
 # without this the kernel erases 64 KiB blocks and makes them read-only.
 # tools/flash-layout checks this line, and the built kernel for it.
 CONFIG_MTD_SPI_NOR_USE_4K_SECTORS=y
+CONFIG_MTD_OOPS=y
 CONFIG_NETDEVICES=y
 CONFIG_NET_DSA_RTL9602C=y
 CONFIG_RTL9602C_ETH=y

@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <stdint.h>
 #include <unistd.h>
 
 int prov_uptime(struct prov_buf *out)
@@ -323,6 +324,143 @@ int prov_log(struct prov_buf *out)
 }
 
 #define CRASH_DIR "/sys/fs/pstore"
+#define MTDOOPS_REC_SIZE 4096U
+#define MTDOOPS_MAX_SLOTS 128U
+#define MTDOOPS_MAGIC_V1 0x5d005d00U
+#define MTDOOPS_MAGIC_V2 0x5d005e00U
+
+struct mtdoops_hdr {
+	uint32_t seq;
+	uint32_t magic;
+	int64_t timestamp;
+} __attribute__((packed));
+
+struct mtdoops_slot {
+	uint32_t seq;
+	uint32_t off;
+	int64_t time_s;
+	bool has_time;
+	size_t hdr_len;
+};
+
+static int mtdoops_cmp(const void *a, const void *b)
+{
+	const struct mtdoops_slot *sa = a, *sb = b;
+
+	if (sa->seq < sb->seq)
+		return -1;
+	if (sa->seq > sb->seq)
+		return 1;
+	return 0;
+}
+
+static int find_oops_mtd(char *dev, size_t cap)
+{
+	char rooted[512], line[256];
+	FILE *fp = fopen(prov_path("/proc/mtd", rooted, sizeof(rooted)), "r");
+	int idx = -1;
+
+	if (!fp)
+		return -1;
+	while (fgets(line, sizeof(line), fp)) {
+		unsigned int n;
+
+		if (strstr(line, "\"oops\"") && sscanf(line, "mtd%u:", &n) == 1) {
+			snprintf(dev, cap, "/dev/mtd%uro", n);
+			idx = (int)n;
+			break;
+		}
+	}
+	fclose(fp);
+	return idx;
+}
+
+static void emit_mtdoops_records(struct prov_buf *out, unsigned int *shown)
+{
+	char dev[64], rooted[512];
+	struct mtdoops_slot slots[MTDOOPS_MAX_SLOTS];
+	unsigned int nslots = 0, start, i;
+	uint8_t *buf;
+	int fd;
+
+	if (find_oops_mtd(dev, sizeof(dev)) < 0)
+		return;
+	fd = open(prov_path(dev, rooted, sizeof(rooted)), O_RDONLY | O_CLOEXEC);
+	if (fd < 0)
+		return;
+	buf = malloc(MTDOOPS_REC_SIZE);
+	if (!buf) {
+		close(fd);
+		return;
+	}
+	for (i = 0; i < MTDOOPS_MAX_SLOTS; i++) {
+		struct mtdoops_hdr hdr;
+		ssize_t n = pread(fd, &hdr, sizeof(hdr), (off_t)(i * MTDOOPS_REC_SIZE));
+
+		if (n < (ssize_t)sizeof(hdr))
+			break;
+		if (hdr.seq == 0xffffffffU)
+			continue;
+		if (hdr.magic == MTDOOPS_MAGIC_V2) {
+			slots[nslots].seq = hdr.seq;
+			slots[nslots].off = i * MTDOOPS_REC_SIZE;
+			slots[nslots].time_s = hdr.timestamp / 1000000000LL;
+			slots[nslots].has_time = hdr.timestamp > 0;
+			slots[nslots].hdr_len = sizeof(hdr);
+			nslots++;
+		} else if (hdr.magic == MTDOOPS_MAGIC_V1) {
+			slots[nslots].seq = hdr.seq;
+			slots[nslots].off = i * MTDOOPS_REC_SIZE;
+			slots[nslots].time_s = 0;
+			slots[nslots].has_time = false;
+			slots[nslots].hdr_len = 8;
+			nslots++;
+		}
+	}
+	qsort(slots, nslots, sizeof(slots[0]), mtdoops_cmp);
+	start = nslots > CRASH_RECORDS ? nslots - CRASH_RECORDS : 0;
+	for (i = start; i < nslots; i++) {
+		char name[32];
+		ssize_t n = pread(fd, buf, MTDOOPS_REC_SIZE, (off_t)slots[i].off);
+		size_t tlen, j;
+		char *text;
+
+		if (n <= (ssize_t)slots[i].hdr_len)
+			continue;
+		text = (char *)(buf + slots[i].hdr_len);
+		tlen = (size_t)n - slots[i].hdr_len;
+		while (tlen > 0 && ((unsigned char)text[tlen - 1] == 0xff ||
+				    text[tlen - 1] == '\0'))
+			tlen--;
+		for (j = 0; j < tlen; j++)
+			if (!text[j] || (unsigned char)text[j] == 0xff)
+				text[j] = '?';
+		snprintf(name, sizeof(name), "mtdoops-%u", slots[i].seq);
+		if ((*shown)++)
+			pv_comma(out);
+		pv_open(out, '{');
+		pv_key(out, "name");
+		pv_str(out, name);
+		pv_comma(out);
+		pv_key(out, "kind");
+		pv_str(out, "dmesg");
+		pv_comma(out);
+		pv_key(out, "reason");
+		pv_str(out, "oops");
+		pv_comma(out);
+		pv_key(out, "time_s");
+		if (slots[i].has_time)
+			pv_num(out, (long long)slots[i].time_s);
+		else
+			pv_null(out);
+		pv_comma(out);
+		pv_key(out, "text");
+		pv_strn(out, text, tlen);
+		pv_close(out, '}');
+	}
+	free(buf);
+	close(fd);
+}
 
 static int name_cmp(const void *a, const void *b)
 {
@@ -447,6 +585,7 @@ int prov_crash(struct prov_buf *out)
 		pv_strn(out, text, (size_t)len);
 		pv_close(out, '}');
 	}
+	emit_mtdoops_records(out, &shown);
 	pv_close(out, ']');
 	pv_close(out, '}');
 	free(text);
