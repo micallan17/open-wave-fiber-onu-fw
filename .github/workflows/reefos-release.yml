@@ -1,0 +1,335 @@
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 Allan & Contributors
+# SPDX-FileCopyrightText: 2026 Paweł Phan <szop.hektar_1w@icloud.com>
+#
+# Public, reproducible, FOSS-verified release pipeline for ReefOS
+# (Ubiquiti Wave Fiber ONU / BOARD=ubnt_wave_fiber_onu):
+#
+# 1. Builds the firmware twice from source inside a pinned Debian 13 container
+#    on two independent GitHub Actions runners (matrix a & b) and verifies
+#    byte-for-byte reproducibility (cmp on images + rootfs tree digest).
+# 2. Enforces zero proprietary blobs, strict Lexra isa-gate (+ negative
+#    control), qemu-mips applet smoke tests, and zero backdoor/bench files.
+# 3. Generates a CycloneDX 1.6.2 SBOM via Buildroot's native generate-cyclonedx
+#    and full GPL/FOSS legal-info archive.
+# 4. Signs update.bin with Ed25519 (secrets.RELEASE_SIGNING_KEY) when present.
+# 5. Publishes cryptographic SLSA Build Provenance attestations
+#    (actions/attest-build-provenance) so anyone can verify artifacts with
+#    `gh attestation verify`.
+# 6. Uploads all artifacts + SHA256SUMS to a draft GitHub Release for final
+#    hardware verification before publishing.
+
+name: ReefOS Release (FOSS-Verified)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag override (e.g. v1.7.1; leave empty to use os-release VERSION_ID)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reefos-release-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEBIAN_FRONTEND: noninteractive
+  BOARD: ubnt_wave_fiber_onu
+  TOOLCHAIN_REPOSITORY: saquili/open-dfp-34x-2c
+
+jobs:
+  build:
+    name: Reproducible Build (${{ matrix.build }})
+    runs-on: ubuntu-24.04
+    container:
+      image: debian:trixie@sha256:f324c7ff54321e8d9c588493a20244965938ce0aa50bbd1022d38010e9ffc4b1
+      volumes:
+        - /usr/share/dotnet:/runner-unused/dotnet
+        - /usr/local/lib/android:/runner-unused/android
+        - /opt/ghc:/runner-unused/ghc
+        - /opt/hostedtoolcache:/runner-unused/toolcache
+    timeout-minutes: 240
+    strategy:
+      fail-fast: true
+      matrix:
+        build: [a, b]
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Install build tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git python3 \
+            patch xz-utils make gcc g++ libc6-dev binutils perl bzip2 gzip cpio \
+            unzip rsync file bc findutils gawk wget sed diffutils tar debianutils \
+            bison flex binutils-mips-linux-gnu gcc-mips-linux-gnu qemu-user cmake zstd
+          git config --global --add safe.directory '*'
+
+      - name: Checkout source code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+
+      - name: Resolve linux/ tree hash
+        id: linux
+        run: echo "tree=$(git rev-parse HEAD:linux)" >> "$GITHUB_OUTPUT"
+
+      - name: Cache linux/ source archive
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: build/kernel
+          key: kernel-archive-${{ steps.linux.outputs.tree }}
+
+      - name: Cache Buildroot downloads
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: build/dl
+          key: dl-${{ hashFiles('buildroot/VERSION', 'buildroot/patches/**', 'br2-external/package/**', 'br2-external/configs/**', 'br2-external/toolchain/PIN') }}
+          restore-keys: dl-
+
+      - name: Build Wave Fiber ONU firmware
+        run: |
+          df -h / | tail -n 1
+          rm -rf /runner-unused/*/* &
+          cleaner=$!
+          start=$(date +%s)
+          make BOARD="${BOARD}" IMAGE_OUT="$PWD/build/image-${{ matrix.build }}"
+          wait "$cleaner" || true
+          df -h / | tail -n 1
+          echo "build took $(( $(date +%s) - start )) seconds"
+          echo "toolchain: $(cat build/image-${{ matrix.build }}/.toolchain)"
+          cat build/image-${{ matrix.build }}/images/SHA256SUMS
+
+      - name: Determine release version & tag
+        id: version
+        run: |
+          release="build/image-${{ matrix.build }}/target/etc/os-release"
+          ver=$(sed -n 's/^VERSION_ID=//p' "$release")
+          echo "os-release VERSION_ID=$ver BUILD_ID=$(sed -n 's/^BUILD_ID=//p' "$release")"
+          if [ -n "${{ github.event.inputs.release_tag }}" ]; then
+            tag="${{ github.event.inputs.release_tag }}"
+          elif [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF#refs/tags/}"
+          else
+            tag="v${ver#v}"
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "resolved tag=$tag"
+
+      - name: Verify no bench files or backdoor credentials
+        run: |
+          target="build/image-${{ matrix.build }}/target"
+          for f in etc/pond.token root/.ssh/authorized_keys usr/sbin/telnetd bin/telnetd; do
+            if [ -e "$target/$f" ]; then
+              echo "::error::Forbidden file /$f found in target rootfs"
+              exit 1
+            fi
+          done
+          # Verify all daemon accounts are locked (*) with /bin/false
+          for acct in pond ntp dhcp6d pppoed omcid dhcpc; do
+            grep -q "^${acct}:\*:" "$target/etc/shadow.image" || {
+              echo "::error::Service account ${acct} is not locked in /etc/shadow.image"
+              exit 1
+            }
+          done
+
+      - name: Run ISA gate negative control & qemu-mips applet check
+        run: |
+          br2-external/tests/toolchain/negative-control
+          br2-external/tests/image/check-applets "build/image-${{ matrix.build }}/target"
+
+      - name: Stage reproducibility comparison files
+        run: |
+          mkdir -p compare
+          cp "build/image-${{ matrix.build }}/images/"{k0.uImage,k0.System.map,r0.squashfs,update.bin,SHA256SUMS} compare/
+          br2-external/tests/image/tree-digest "build/image-${{ matrix.build }}/target" > compare/tree.txt
+
+      - name: Upload build comparison artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reefos-build-${{ matrix.build }}
+          path: compare/
+          if-no-files-found: error
+
+      - name: Generate CycloneDX SBOM & GPL legal-info
+        if: matrix.build == 'a'
+        run: |
+          tag="${{ steps.version.outputs.tag }}"
+          mkdir -p dist
+          cp build/image-a/images/{k0.uImage,k0.System.map,r0.squashfs,update.bin} dist/
+          cp tools/install-wavefiber.sh dist/
+          chmod 0755 dist/install-wavefiber.sh
+
+          # Native Buildroot CycloneDX 1.6.2 SBOM
+          make sbom BOARD="${BOARD}" IMAGE_OUT="$PWD/build/image-a" \
+            SBOM_NAME="ReefOS" SBOM_VERSION="$tag" \
+            SBOM_OUT="$PWD/dist/reefos-${tag}-sbom.cdx.json"
+
+          # Full Buildroot legal-info (licenses + manifest + source archive)
+          make legal-info BOARD="${BOARD}" IMAGE_OUT="$PWD/build/image-a"
+          tar -C build/image-a --sort=name --owner=0 --group=0 --numeric-owner \
+            --mtime="@$(git log -1 --format=%ct)" \
+            -cf "dist/reefos-${tag}-sources.tar" legal-info
+
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          cat dist/SHA256SUMS
+          ls -lh dist/
+
+      - name: Upload release staging artifact
+        if: matrix.build == 'a'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: reefos-release-staging
+          path: dist/
+          if-no-files-found: error
+
+  compare:
+    name: Verify Byte-for-Byte Reproducibility
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Compare runner A and runner B outputs
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name reefos-build-a --dir a
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name reefos-build-b --dir b
+          for f in k0.uImage k0.System.map r0.squashfs update.bin; do
+            cmp "a/$f" "b/$f"
+          done
+          diff -u a/SHA256SUMS b/SHA256SUMS
+          diff -u a/tree.txt b/tree.txt
+          echo "Verified: both independent builds produced byte-for-byte identical firmware images and rootfs trees."
+
+  release:
+    name: Sign, Attest & Create Draft Release
+    needs: [build, compare]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.build.outputs.tag }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - name: Download staged release artifacts
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name reefos-release-staging --dir dist
+          (cd dist && sha256sum -c SHA256SUMS)
+
+      - name: Checkout signing tools
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          path: src
+
+      - name: Sign update.bin (Ed25519)
+        id: sign
+        env:
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          board="src/br2-external/board/dfp-34x-2c3"
+          if [ -n "$RELEASE_SIGNING_KEY" ]; then
+            key="$RUNNER_TEMP/release.pem"
+            (umask 077 && printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key")
+            python3 "$board/signupdate.py" sign "$key" dist/update.bin "dist/reefos-${TAG}-update-signed.bin"
+            rm -f "$key"
+            python3 "$board/signupdate.py" check "dist/reefos-${TAG}-update-signed.bin" "$board/overlay/etc/onu-update.keys" |
+              tee "$RUNNER_TEMP/check.txt"
+            grep -qx SIGNATURE=valid "$RUNNER_TEMP/check.txt"
+            rm -f dist/update.bin
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "update_file=reefos-${TAG}-update-signed.bin" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::secrets.RELEASE_SIGNING_KEY is not set; publishing unsigned reefos-${TAG}-update.bin."
+            mv dist/update.bin "dist/reefos-${TAG}-update.bin"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "update_file=reefos-${TAG}-update.bin" >> "$GITHUB_OUTPUT"
+          fi
+          rm -f dist/SHA256SUMS
+          (cd dist && sha256sum -- * > SHA256SUMS)
+          cat dist/SHA256SUMS
+
+      - name: Generate SLSA Build Provenance Attestations
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            dist/k0.uImage
+            dist/r0.squashfs
+            dist/k0.System.map
+            dist/reefos-*-update*.bin
+            dist/install-wavefiber.sh
+            dist/reefos-*-sbom.cdx.json
+            dist/SHA256SUMS
+
+      - name: Attest CycloneDX SBOM
+        uses: actions/attest-sbom@v2
+        with:
+          subject-path: dist/${{ steps.sign.outputs.update_file }}
+          sbom-path: dist/reefos-${{ env.TAG }}-sbom.cdx.json
+
+      - name: Create Draft GitHub Release
+        run: |
+          UPDATE_FILE="${{ steps.sign.outputs.update_file }}"
+          cat > notes.md <<EOF
+          # ReefOS ${TAG} (Ubiquiti Wave Fiber ONU)
+
+          Built directly from source in public GitHub Actions (workflow run \`${GITHUB_RUN_ID}\`, commit \`${GITHUB_SHA}\`), verified **byte-for-byte reproducible** across two independent runners, with **zero proprietary blobs**, **CycloneDX 1.6.2 SBOM**, and **GitHub SLSA Build Provenance attestations**.
+
+          ## Verification (FOSS-Verified)
+
+          1. **Verify SHA-256 checksums:**
+             \`\`\`bash
+             sha256sum -c SHA256SUMS
+             \`\`\`
+          2. **Verify GitHub Build Provenance attestation:**
+             \`\`\`bash
+             gh attestation verify ${UPDATE_FILE} --repo ${GITHUB_REPOSITORY}
+             \`\`\`
+          3. **Verify Ed25519 release signature** *(when signed)*:
+             \`\`\`bash
+             python3 br2-external/board/dfp-34x-2c3/signupdate.py check \\
+               ${UPDATE_FILE} \\
+               br2-external/board/dfp-34x-2c3/overlay/etc/onu-update.keys
+             \`\`\`
+
+          ## Release Artifacts
+          - \`${UPDATE_FILE}\` — ReefOS Web UI / \`onu-update\` dual-bank upgrade package
+          - \`k0.uImage\` & \`r0.squashfs\` — Raw kernel + SquashFS rootfs images for initial install via \`install-wavefiber.sh\` or U-Boot TFTP
+          - \`k0.System.map\` — Kernel symbol map matching \`k0.uImage\`
+          - \`install-wavefiber.sh\` — Safe standby-bank installer script with trial-boot rollback
+          - \`reefos-${TAG}-sbom.cdx.json\` — CycloneDX 1.6.2 Software Bill of Materials (SBOM)
+          - \`reefos-${TAG}-sources.tar\` — Complete Buildroot \`legal-info\` licenses, manifest, and source archives
+          - \`SHA256SUMS\` — SHA-256 digests of all release files
+          EOF
+
+          cd dist
+          gh release create "${TAG}" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --draft \
+            --title "ReefOS ${TAG} (Ubiquiti Wave Fiber ONU)" \
+            --notes-file ../notes.md \
+            -- *

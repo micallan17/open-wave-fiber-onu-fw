@@ -9,7 +9,7 @@
 
 .DEFAULT_GOAL := image
 
-.PHONY: image image-check ram-image linux omcid onu-utils pond sdk legal-info docs check ramboot flash \
+.PHONY: image image-check ram-image linux omcid onu-utils pond sdk legal-info sbom docs check ramboot flash \
         buildroot clean distclean help
 
 # The kernel is built out of tree, for MIPS. A Debian host needs the package
@@ -243,6 +243,20 @@ legal-info:
 	  cp "$$src" "$(IMAGE_OUT)/legal-info/toolchain/"; \
 	fi
 	@echo "open-dfp-34x-2c: the licence information is in $(IMAGE_OUT)/legal-info"
+
+# CycloneDX 1.6.2 Software Bill of Materials (SBOM) generated directly from
+# Buildroot's package dependency graph (make show-info | utils/generate-cyclonedx).
+SBOM_OUT     ?= $(IMAGE_OUT)/images/sbom.cdx.json
+SBOM_NAME    ?= ReefOS
+SBOM_VERSION ?= $(shell sed -n 's/^VERSION_ID=//p' "$(IMAGE_OUT)/target/etc/os-release" 2>/dev/null || git describe --tags --always 2>/dev/null || echo dev)
+sbom:
+	$(BR2_ENV) $(TOOLCHAIN_ENV) \
+	  make -C "$(IMAGE_OUT)" show-info | \
+	  "$$br/utils/generate-cyclonedx" \
+	    --project-name "$(SBOM_NAME)" \
+	    --project-version "$(SBOM_VERSION)" \
+	    --out-file "$(SBOM_OUT)"
+	@echo "open-dfp-34x-2c: CycloneDX SBOM written to $(SBOM_OUT)"
 
 # The repository's pages as HTML in DOCS_OUT, rendered by docutils, which fails
 # on any warning (tools/docs/README.rst); "make -C linux htmldocs" renders the
