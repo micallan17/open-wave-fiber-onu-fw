@@ -549,10 +549,7 @@ export const useHwOptSet = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (arg: { key: "GPON_MCAST_DROP" | "SFP_PAUSE"; on: boolean }) => {
-      await request("/api/set/hwopt", {
-        method: "POST",
-        body: `${arg.key}=${arg.on ? "1" : "0"}\n`,
-      });
+      await request("/api/set/hwopt", `${arg.key}=${arg.on ? "1" : "0"}\n`);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["hwopt"] }),
   });
