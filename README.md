@@ -67,8 +67,6 @@ While ReefOS contains **no code** from the projects below, it owes a great deal 
 
 ## Features & Status
 
-> See **[ROADMAP.md](ROADMAP.md)** for planned `v1.7.x` hardening (`mtdoops`, upstream PRs), `v1.8–v1.9` multi-OLT & Router/HGU validation, and `v2.0+` multi-board RTL9601D SFP expansion.
-
 | Feature | Status | Details |
 | :--- | :--- | :--- |
 | **Linux 6.18.64 LTS + Dual-Bank A/B** | Verified Live | Dual-bank `k0/r0` & `k1/r1`, watchdog trial-boot rollback, **zero-reboot Copy Running Bank to Standby Bank** (`onu-update copy`), **1:1 full 16 MiB SPI NOR backup** (including `hw` & `sec`), `ramoops` crash dumps |
