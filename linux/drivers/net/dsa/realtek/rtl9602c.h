@@ -2212,6 +2212,8 @@ struct rtl9602c_priv {
 	bool sds_an;
 	/** @sds_found: the lane's receiver has synchronised with the host */
 	bool sds_found;
+	/** @sfp_pause_off: disable 802.3x PAUSE frames on the host SFP/LAN port */
+	bool sfp_pause_off;
 	/** @sds_try: the entry of the lane settings in force */
 	u8 sds_try;
 	/** @sds_waited: checks that found the lane not synchronised in @sds_try */
@@ -2594,6 +2596,8 @@ struct rtl9602c_priv {
  *	ONU gives when the OLT asks for it
  * @RTL9602C_DEVLINK_PARAM_ID_GPON_DISABLED: gpon_disabled, whether the OLT
  *	has disabled the ONU, which then comes up in O7
+ * @RTL9602C_DEVLINK_PARAM_ID_GPON_MCAST_DROP: gpon_mcast_drop, whether to drop
+ *	all downstream multicast frames in the GPON MAC
  * @RTL9602C_DEVLINK_PARAM_ID_CPU_RX_PPS: cpu_rx_pps, the packets a second
  *	the switch hands the CPU
  * @RTL9602C_DEVLINK_PARAM_ID_L3_TTL_DEC: l3_ttl_decrement, whether the
@@ -2602,6 +2606,8 @@ struct rtl9602c_priv {
  *	may be brought up in
  * @RTL9602C_DEVLINK_PARAM_ID_SFP_LANE_NOW: sfp_lane_now, the setting it
  *	runs in
+ * @RTL9602C_DEVLINK_PARAM_ID_SFP_PAUSE: sfp_pause, whether 802.3x flow control
+ *	(PAUSE) is enabled on the host port
  * @RTL9602C_DEVLINK_PARAM_ID_PTP_TC: ptp_transparent_clock, "off", "e2e" or
  *	"p2p" (enum rtl9602c_ptp_tc)
  * @RTL9602C_DEVLINK_PARAM_ID_PTP_PATH_DELAY: ptp_path_delay_ns, the path
@@ -2633,10 +2639,12 @@ enum rtl9602c_devlink_param_id {
 	RTL9602C_DEVLINK_PARAM_ID_GPON_SERIAL,
 	RTL9602C_DEVLINK_PARAM_ID_GPON_PASSWORD,
 	RTL9602C_DEVLINK_PARAM_ID_GPON_DISABLED,
+	RTL9602C_DEVLINK_PARAM_ID_GPON_MCAST_DROP,
 	RTL9602C_DEVLINK_PARAM_ID_CPU_RX_PPS,
 	RTL9602C_DEVLINK_PARAM_ID_L3_TTL_DEC,
 	RTL9602C_DEVLINK_PARAM_ID_SFP_LANE,
 	RTL9602C_DEVLINK_PARAM_ID_SFP_LANE_NOW,
+	RTL9602C_DEVLINK_PARAM_ID_SFP_PAUSE,
 	RTL9602C_DEVLINK_PARAM_ID_PTP_TC,
 	RTL9602C_DEVLINK_PARAM_ID_PTP_PATH_DELAY,
 };
@@ -2838,6 +2846,8 @@ int rtl9602c_pon_password_set(struct rtl9602c_priv *p, const char *s);
 bool rtl9602c_pon_password_is_set(struct rtl9602c_priv *p);
 int rtl9602c_pon_disabled_set(struct rtl9602c_priv *p, bool on);
 bool rtl9602c_pon_disabled_get(struct rtl9602c_priv *p);
+int rtl9602c_pon_mcast_drop_set(struct rtl9602c_priv *p, bool on);
+bool rtl9602c_pon_mcast_drop_get(struct rtl9602c_priv *p);
 bool rtl9602c_pon_us_ready(struct rtl9602c_priv *p, unsigned int flow);
 int rtl9602c_pon_second_enable(struct rtl9602c_priv *p, bool on);
 

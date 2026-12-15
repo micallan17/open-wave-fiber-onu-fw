@@ -571,6 +571,30 @@ bool rtl9602c_pon_disabled_get(struct rtl9602c_priv *p)
 	return on;
 }
 
+int rtl9602c_pon_mcast_drop_set(struct rtl9602c_priv *p, bool on)
+{
+	struct rtl9602c_pon_data *pd = &p->pon;
+	int err = -ENODEV;
+
+	down_read(&pd->sem);
+	if (pd->pon_ops && pd->pon_ops->mcast_drop_set)
+		err = pd->pon_ops->mcast_drop_set(pd->pon, on);
+	up_read(&pd->sem);
+	return err;
+}
+
+bool rtl9602c_pon_mcast_drop_get(struct rtl9602c_priv *p)
+{
+	struct rtl9602c_pon_data *pd = &p->pon;
+	bool on = false;
+
+	down_read(&pd->sem);
+	if (pd->pon_ops && pd->pon_ops->mcast_drop_get)
+		on = pd->pon_ops->mcast_drop_get(pd->pon);
+	up_read(&pd->sem);
+	return on;
+}
+
 /**
  * rtl9602c_pon_us_ready() - whether a GEM port's upstream is programmed
  * @p: the switch

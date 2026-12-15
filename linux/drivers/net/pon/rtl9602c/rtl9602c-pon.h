@@ -164,6 +164,8 @@ struct rtl9602c_pon {
 	 * exactly when it is set, and a bring-up starts in O7
 	 */
 	bool gpon_disabled;
+	/** @gpon_mcast_drop: drop all downstream multicast in the GPON MAC */
+	bool gpon_mcast_drop;
 
 	/** @gpon_state: the activation state, an RTL9602C_ONU_O* value */
 	u8 gpon_state;
@@ -422,6 +424,7 @@ int rtl9602c_gpon_start(struct rtl9602c_pon *p);
 int rtl9602c_gpon_sn_set(struct rtl9602c_pon *p, const char *s);
 int rtl9602c_gpon_password_set(struct rtl9602c_pon *p, const char *s);
 int rtl9602c_gpon_disabled_set(struct rtl9602c_pon *p, bool on);
+int rtl9602c_gpon_mcast_drop_set(struct rtl9602c_pon *p, bool on);
 void rtl9602c_gpon_stop(struct rtl9602c_pon *p);
 int rtl9602c_gpon_port_bind(struct rtl9602c_pon *p, unsigned int idx,
 			    u16 port_id);

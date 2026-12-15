@@ -92,6 +92,18 @@ static bool rtl9602c_pon_op_disabled_get(void *pon)
 	return READ_ONCE(p->gpon_disabled);
 }
 
+static int rtl9602c_pon_op_mcast_drop_set(void *pon, bool on)
+{
+	return rtl9602c_gpon_mcast_drop_set(pon, on);
+}
+
+static bool rtl9602c_pon_op_mcast_drop_get(void *pon)
+{
+	struct rtl9602c_pon *p = pon;
+
+	return READ_ONCE(p->gpon_mcast_drop);
+}
+
 static bool rtl9602c_pon_op_us_ready(void *pon, unsigned int flow)
 {
 	return rtl9602c_gem_us_ready(pon, flow);
@@ -114,6 +126,8 @@ static const struct rtl9602c_pon_ops rtl9602c_pon_ops = {
 	.password_is_set = rtl9602c_pon_op_password_is_set,
 	.disabled_set	= rtl9602c_pon_op_disabled_set,
 	.disabled_get	= rtl9602c_pon_op_disabled_get,
+	.mcast_drop_set	= rtl9602c_pon_op_mcast_drop_set,
+	.mcast_drop_get	= rtl9602c_pon_op_mcast_drop_get,
 	.us_ready	= rtl9602c_pon_op_us_ready,
 	.second_enable	= rtl9602c_pon_op_second_enable,
 };

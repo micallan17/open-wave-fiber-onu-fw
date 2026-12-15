@@ -1515,6 +1515,9 @@ static int rtl9602c_devlink_param_get(struct dsa_switch *ds, u32 id,
 	case RTL9602C_DEVLINK_PARAM_ID_GPON_DISABLED:
 		ctx->val.vbool = rtl9602c_pon_disabled_get(p);
 		return 0;
+	case RTL9602C_DEVLINK_PARAM_ID_GPON_MCAST_DROP:
+		ctx->val.vbool = rtl9602c_pon_mcast_drop_get(p);
+		return 0;
 	case RTL9602C_DEVLINK_PARAM_ID_CPU_RX_PPS:
 		ctx->val.vu32 = rtl9602c_cpu_rate_get(p);
 		return 0;
@@ -1533,6 +1536,9 @@ static int rtl9602c_devlink_param_get(struct dsa_switch *ds, u32 id,
 			rtl9602c_sds_tries[p->sds_try].param : "searching",
 			sizeof(ctx->val.vstr));
 		mutex_unlock(&p->sds_lock);
+		return 0;
+	case RTL9602C_DEVLINK_PARAM_ID_SFP_PAUSE:
+		ctx->val.vbool = !READ_ONCE(p->sfp_pause_off);
 		return 0;
 	case RTL9602C_DEVLINK_PARAM_ID_PTP_TC:
 		rtl9602c_ptp_tc_get(p, ctx->val.vstr, sizeof(ctx->val.vstr));
@@ -1589,6 +1595,8 @@ static int rtl9602c_devlink_param_set(struct dsa_switch *ds, u32 id,
 		 * with -EBUSY there.
 		 */
 		return rtl9602c_pon_disabled_set(p, ctx->val.vbool);
+	case RTL9602C_DEVLINK_PARAM_ID_GPON_MCAST_DROP:
+		return rtl9602c_pon_mcast_drop_set(p, ctx->val.vbool);
 	case RTL9602C_DEVLINK_PARAM_ID_DOS_PORTS:
 		if (ctx->val.vu32 & ~(u32)RTL9602C_DOS_PORT_EN_MASK)
 			return -ERANGE;
@@ -1698,6 +1706,14 @@ static int rtl9602c_devlink_param_set(struct dsa_switch *ds, u32 id,
 	/* What the lane runs in is read only. */
 	case RTL9602C_DEVLINK_PARAM_ID_SFP_LANE_NOW:
 		return -EOPNOTSUPP;
+	case RTL9602C_DEVLINK_PARAM_ID_SFP_PAUSE:
+		WRITE_ONCE(p->sfp_pause_off, !ctx->val.vbool);
+		rtl9602c_rmw(p, RTL9602C_PORT_FORCE_VAL(RTL9602C_PORT_SFP),
+			     RTL9602C_PORT_FORCE_TXPAUSE |
+			     RTL9602C_PORT_FORCE_RXPAUSE,
+			     ctx->val.vbool ? (RTL9602C_PORT_FORCE_TXPAUSE |
+					       RTL9602C_PORT_FORCE_RXPAUSE) : 0);
+		return 0;
 	case RTL9602C_DEVLINK_PARAM_ID_PTP_TC:
 		return rtl9602c_ptp_tc_set(p, ctx->val.vstr);
 	case RTL9602C_DEVLINK_PARAM_ID_PTP_PATH_DELAY:
@@ -1819,6 +1835,10 @@ static const struct devlink_param rtl9602c_devlink_params[] = {
 	DSA_DEVLINK_PARAM_DRIVER(RTL9602C_DEVLINK_PARAM_ID_GPON_DISABLED,
 				 "gpon_disabled", DEVLINK_PARAM_TYPE_BOOL,
 				 BIT(DEVLINK_PARAM_CMODE_RUNTIME)),
+	/* Drop all downstream multicast frames in the GPON MAC (non-IPTV). */
+	DSA_DEVLINK_PARAM_DRIVER(RTL9602C_DEVLINK_PARAM_ID_GPON_MCAST_DROP,
+				 "gpon_mcast_drop", DEVLINK_PARAM_TYPE_BOOL,
+				 BIT(DEVLINK_PARAM_CMODE_RUNTIME)),
 	DSA_DEVLINK_PARAM_DRIVER(RTL9602C_DEVLINK_PARAM_ID_CPU_RX_PPS,
 				 "cpu_rx_pps", DEVLINK_PARAM_TYPE_U32,
 				 BIT(DEVLINK_PARAM_CMODE_RUNTIME)),
@@ -1838,6 +1858,10 @@ static const struct devlink_param rtl9602c_devlink_params[] = {
 	/* The setting the lane runs in, or "searching". */
 	DSA_DEVLINK_PARAM_DRIVER(RTL9602C_DEVLINK_PARAM_ID_SFP_LANE_NOW,
 				 "sfp_lane_now", DEVLINK_PARAM_TYPE_STRING,
+				 BIT(DEVLINK_PARAM_CMODE_RUNTIME)),
+	/* Whether 802.3x flow control (PAUSE) is enabled on the host port. */
+	DSA_DEVLINK_PARAM_DRIVER(RTL9602C_DEVLINK_PARAM_ID_SFP_PAUSE,
+				 "sfp_pause", DEVLINK_PARAM_TYPE_BOOL,
 				 BIT(DEVLINK_PARAM_CMODE_RUNTIME)),
 	/* The switch as a PTP transparent clock: "off", "e2e" or "p2p". */
 	DSA_DEVLINK_PARAM_DRIVER(RTL9602C_DEVLINK_PARAM_ID_PTP_TC,
@@ -2287,6 +2311,10 @@ static void rtl9602c_mac_link_up(struct phylink_config *config,
 	struct dsa_port *dp = dsa_phylink_to_port(config);
 	struct rtl9602c_priv *p = dp->ds->priv;
 
+	if (dp->index == RTL9602C_PORT_SFP && READ_ONCE(p->sfp_pause_off)) {
+		tx_pause = false;
+		rx_pause = false;
+	}
 	rtl9602c_force_link(p, dp->index, true, RTL9602C_PORT_FORCE_SPEED_1000,
 			    duplex == DUPLEX_FULL, tx_pause, rx_pause);
 }

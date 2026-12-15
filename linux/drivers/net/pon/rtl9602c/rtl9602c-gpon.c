@@ -2997,7 +2997,7 @@ static int rtl9602c_gpon_bringup(struct rtl9602c_pon *p)
 		     RTL9602C_GEM_DS_MC_FILTER_EXCLUDE,
 		     RTL9602C_GEM_DS_MC_FILTER_BCAST_PASS |
 		     RTL9602C_GEM_DS_MC_FILTER_UCAST_PASS | RTL9602C_GEM_DS_MC_FILTER_FCS_CHECK |
-		     RTL9602C_GEM_DS_MC_FILTER_EXCLUDE);
+		     (p->gpon_mcast_drop ? 0 : RTL9602C_GEM_DS_MC_FILTER_EXCLUDE));
 
 	/*
 	 * Every downstream GTC event: a received PLOAM, which the interrupt
@@ -3232,6 +3232,31 @@ int rtl9602c_gpon_disabled_set(struct rtl9602c_pon *p, bool on)
 	}
 	mutex_unlock(&p->gpon_lock);
 	return err;
+}
+
+/**
+ * rtl9602c_gpon_mcast_drop_set() - drop or pass downstream GPON multicast
+ * @p: the PON device
+ * @on: true to drop all downstream multicast in the GPON MAC, false to pass
+ *
+ * Clears or sets RTL9602C_GEM_DS_MC_FILTER_EXCLUDE (bit 0 of 0x704080),
+ * leaving unicast and broadcast untouched. For non-IPTV lines whose OLT
+ * floods multicast GEM flows.
+ *
+ * Context: process context; takes gpon_lock.
+ * Return: 0.
+ */
+int rtl9602c_gpon_mcast_drop_set(struct rtl9602c_pon *p, bool on)
+{
+	mutex_lock(&p->gpon_lock);
+	p->gpon_mcast_drop = on;
+	rtl9602c_pon_rmw(p, RTL9602C_GEM_DS_MC_FILTER,
+			 RTL9602C_GEM_DS_MC_FILTER_EXCLUDE,
+			 on ? 0 : RTL9602C_GEM_DS_MC_FILTER_EXCLUDE);
+	pr_info("<GPON> downstream multicast %s\n",
+		on ? "dropped in MAC" : "passed");
+	mutex_unlock(&p->gpon_lock);
+	return 0;
 }
 
 /**

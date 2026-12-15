@@ -133,6 +133,8 @@ struct rtl9602c_pon_host_ops {
  *	comes up in O7; or clear that, which while the MAC is up takes an ONU
  *	in O7 to O2. -EBUSY for a disable while the MAC is up
  * @disabled_get: whether the OLT has disabled the ONU
+ * @mcast_drop_set: drop all downstream multicast frames in the GPON MAC
+ * @mcast_drop_get: whether downstream GPON multicast frames are dropped
  * @us_ready: whether the GEM port in @flow has its upstream programmed
  * @second_enable: whether the GPON interrupt comes once every 8000
  *	downstream frames, a second of the OLT's clock, for
@@ -150,6 +152,8 @@ struct rtl9602c_pon_ops {
 	bool (*password_is_set)(void *pon);
 	int (*disabled_set)(void *pon, bool on);
 	bool (*disabled_get)(void *pon);
+	int (*mcast_drop_set)(void *pon, bool on);
+	bool (*mcast_drop_get)(void *pon);
 	bool (*us_ready)(void *pon, unsigned int flow);
 	void (*second_enable)(void *pon, bool on);
 };
