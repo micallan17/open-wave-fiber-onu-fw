@@ -555,7 +555,8 @@ int prov_hwopt_write(const char *val, char *err, size_t errcap,
 {
 	char v[8];
 	const char *key = NULL;
-	const char *params[5];
+	const char *names[2] = { "key", "val" };
+	const char *values[2];
 	int rc;
 
 	if (line_of(val, "GPON_MCAST_DROP", v, sizeof(v))) {
@@ -573,12 +574,9 @@ int prov_hwopt_write(const char *val, char *err, size_t errcap,
 	rc = prov_change_take(&g_hwopt, done, ctx, err, errcap);
 	if (rc)
 		return rc;
-	params[0] = "key";
-	params[1] = key;
-	params[2] = "val";
-	params[3] = v;
-	params[4] = NULL;
-	rc = bus_act_begin("hwopt", params, NULL, 0, NULL, hwopt_done, NULL);
+	values[0] = key;
+	values[1] = v;
+	rc = bus_act_begin("hwopt", names, values, 2, NULL, hwopt_done, NULL);
 	if (rc) {
 		prov_change_drop(&g_hwopt);
 		snprintf(err, errcap, "hardware option could not be applied");

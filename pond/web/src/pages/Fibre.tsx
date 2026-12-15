@@ -2207,6 +2207,11 @@ function McastDropCard() {
         <span className="grid gap-1">
           <span className="text-sm font-medium">{t("fibre.mcastDropLabel")}</span>
           <span className="text-xs text-base-content/70">{t("fibre.mcastDropHint")}</span>
+          {setHw.isError && (
+            <span className="text-xs text-error">
+              {setHw.error instanceof Error ? setHw.error.message : String(setHw.error)}
+            </span>
+          )}
         </span>
       </label>
     </Card>

@@ -243,6 +243,11 @@ function LaneCard() {
               <span className="grid gap-1">
                 <span className="text-sm font-medium">{t("sfp.pauseLabel")}</span>
                 <span className="text-xs text-base-content/70">{t("sfp.pauseHint")}</span>
+                {setHw.isError && (
+                  <span className="text-xs text-error">
+                    {setHw.error instanceof Error ? setHw.error.message : String(setHw.error)}
+                  </span>
+                )}
               </span>
             </label>
           </div>
