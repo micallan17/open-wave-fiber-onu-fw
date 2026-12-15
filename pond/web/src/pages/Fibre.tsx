@@ -23,6 +23,8 @@ import {
   useIdentityChange,
   useOltLogin,
   useOmci,
+  useHwOpt,
+  useHwOptSet,
   usePonDrop,
   useServiceRuleChange,
 } from "../api/config";
@@ -2187,6 +2189,30 @@ function LastDropCard() {
   );
 }
 
+function McastDropCard() {
+  const { t } = useI18n();
+  const hw = useHwOpt();
+  const setHw = useHwOptSet();
+  const on = hw.data?.gpon_mcast_drop ?? false;
+  return (
+    <Card title={t("fibre.mcastDropTitle")}>
+      <label className="flex cursor-pointer items-start gap-3">
+        <input
+          type="checkbox"
+          className="toggle toggle-primary toggle-sm mt-0.5"
+          checked={on}
+          disabled={hw.isLoading || setHw.isPending}
+          onChange={(e) => setHw.mutate({ key: "GPON_MCAST_DROP", on: e.currentTarget.checked })}
+        />
+        <span className="grid gap-1">
+          <span className="text-sm font-medium">{t("fibre.mcastDropLabel")}</span>
+          <span className="text-xs text-base-content/70">{t("fibre.mcastDropHint")}</span>
+        </span>
+      </label>
+    </Card>
+  );
+}
+
 export function FibrePage() {
   const { t } = useI18n();
   return (
@@ -2204,6 +2230,7 @@ export function FibrePage() {
       <div className="grid gap-4">
         <LineState />
         <LastDropCard />
+        <McastDropCard />
       </div>
     </Page>
   );

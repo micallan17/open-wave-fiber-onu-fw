@@ -398,6 +398,9 @@ onu-update digest >/dev/null 2>&1 &
 /usr/sbin/ubnt-ledmon &
 /usr/sbin/ubnt-btnmon &
 
+# Apply persisted opt-in hardware options (gpon_mcast_drop, sfp_pause)
+[ -x /usr/lib/onu/onu-hwopt ] && /usr/lib/onu/onu-hwopt apply
+
 # Run custom persistent user scripts if present
 if [ -d /config/init.d ]; then
 	for s in /config/init.d/S*; do

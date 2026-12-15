@@ -335,6 +335,10 @@ export const pl: Dictionary = {
     dropAlarms: "Alarmy",
     dropOptics: "Moc optyczna przy spadku",
     dropTemp: "Temperatura BOSA",
+    mcastDropTitle: "Filtr multicast GPON",
+    mcastDropLabel: "Odrzucaj cały ruch multicast w dół w MAC GPON",
+    mcastDropHint:
+      "Odrzuca ramki multicast w dół w MAC GPON, nie naruszając ruchu unicast. Włącz tylko na łączach bez IPTV, jeśli OLT zalewa port ruchem multicast.",
     dropErrors: "Liczniki przy spadku",
     loid: "LOID (logiczny identyfikator ONU)",
     loidPassword: "Hasło LOID",
@@ -951,6 +955,9 @@ export const pl: Dictionary = {
       "Przełączyć linię SFP na wybrany tryb? Jeśli urządzenie hosta go nie obsłuży, łącze zniknie razem z panelem; wkładka sama wróci do obecnego trybu po 90\u00a0s, jeśli nie potwierdzisz zmiany.",
     modeSafety:
       "Zmiana trybu działa na próbę: zostaje tylko wtedy, gdy potwierdzisz ją z panelu w ciągu 90\u00a0s. Inaczej wkładka sama wraca do poprzedniego trybu.",
+    pauseLabel: "Kontrola przepływu (802.3x PAUSE)",
+    pauseHint:
+      "Wysyła i respektuje ramki PAUSE 802.3x na porcie hosta 2.5GbE (działa od razu i zachowuje się po restarcie). Wyłącz tylko, jeśli router blokuje się na ramkach PAUSE.",
     modeUnavailable:
       "Ta wkładka nie pozwala jeszcze zmieniać trybu z panelu (wymaga aktualizacji oprogramowania).",
     trial:

@@ -534,6 +534,59 @@ int prov_crash_set(const char *val, char *err, size_t errcap)
 	return prov_wait(prov_crash_write(val, err, errcap, prov_waited, &w), &w);
 }
 
+/* Opt-in hardware options (gpon_mcast_drop, sfp_pause) via onu-hwopt. */
+static struct prov_change g_hwopt;
+
+static void hwopt_done(void *ctx, int code, const char *output)
+{
+	char err[256];
+
+	(void)ctx;
+	if (code) {
+		snprintf(err, sizeof(err), "%s",
+			 *output ? output : "hardware option could not be applied");
+		err[strcspn(err, "\n")] = '\0';
+	}
+	prov_change_end(&g_hwopt, code ? -EIO : 0, code ? err : "");
+}
+
+int prov_hwopt_write(const char *val, char *err, size_t errcap,
+		     prov_done done, void *ctx)
+{
+	char v[8];
+	const char *key = NULL;
+	const char *params[5];
+	int rc;
+
+	if (line_of(val, "GPON_MCAST_DROP", v, sizeof(v))) {
+		key = "gpon_mcast_drop";
+	} else if (line_of(val, "SFP_PAUSE", v, sizeof(v))) {
+		key = "sfp_pause";
+	} else {
+		snprintf(err, errcap, "GPON_MCAST_DROP=0|1 or SFP_PAUSE=0|1");
+		return -EINVAL;
+	}
+	if (strcmp(v, "0") && strcmp(v, "1")) {
+		snprintf(err, errcap, "value must be 0 or 1");
+		return -EINVAL;
+	}
+	rc = prov_change_take(&g_hwopt, done, ctx, err, errcap);
+	if (rc)
+		return rc;
+	params[0] = "key";
+	params[1] = key;
+	params[2] = "val";
+	params[3] = v;
+	params[4] = NULL;
+	rc = bus_act_begin("hwopt", params, NULL, 0, NULL, hwopt_done, NULL);
+	if (rc) {
+		prov_change_drop(&g_hwopt);
+		snprintf(err, errcap, "hardware option could not be applied");
+		return -EIO;
+	}
+	return -EINPROGRESS;
+}
+
 /* A flag of KEY= in @text, 0 or 1, as JSON, or null. */
 static void pv_line_bool(struct prov_buf *out, const char *text, const char *key)
 {

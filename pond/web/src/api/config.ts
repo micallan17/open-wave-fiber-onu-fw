@@ -533,6 +533,31 @@ export const usePonDrop = () =>
     retry: false,
   });
 
+export interface HwOpt {
+  gpon_mcast_drop: boolean;
+  sfp_pause: boolean;
+}
+
+export const useHwOpt = () =>
+  useQuery({
+    queryKey: ["hwopt"],
+    queryFn: async () => (await request<Value<HwOpt>>("/api/get/hwopt")).value,
+    retry: false,
+  });
+
+export const useHwOptSet = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (arg: { key: "GPON_MCAST_DROP" | "SFP_PAUSE"; on: boolean }) => {
+      await request("/api/set/hwopt", {
+        method: "POST",
+        body: `${arg.key}=${arg.on ? "1" : "0"}\n`,
+      });
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["hwopt"] }),
+  });
+};
+
 
 /*
  * The keys of the stick's two servers, each change with root's password

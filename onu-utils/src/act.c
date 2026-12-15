@@ -111,6 +111,8 @@ const struct act_method act_methods[] = {
 	  .fd_out = true, .needs_password = true, .timeout_s = 600 },
 	{ .name = "diagnostics", .program = LIB "onu-diag",
 	  .fd_out = true, .timeout_s = 30 },
+	{ .name = "hwopt", .program = LIB "onu-hwopt", .fixed = { "set" },
+	  .params = { { "key", LOWER "_", 24 }, { "val", "01", 1 } } },
 	{ .name = "ssh_state", .program = "/usr/sbin/onu-config", .fixed = { "ssh", "show" } },
 	{ .name = "ssh_host_key_new", .program = "/usr/sbin/onu-config", .fixed = { "ssh", "new" },
 	  .needs_password = true },

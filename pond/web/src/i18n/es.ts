@@ -340,6 +340,10 @@ export const es: Dictionary = {
     dropAlarms: "Alarmas",
     dropOptics: "Potencia óptica al caer",
     dropTemp: "Temperatura BOSA",
+    mcastDropTitle: "Filtro multicast GPON",
+    mcastDropLabel: "Descartar todo el multicast descendente en el MAC GPON",
+    mcastDropHint:
+      "Descarta las tramas multicast descendentes en el MAC GPON sin afectar el tráfico unicast. Activar solo en líneas sin IPTV si la OLT inunda tráfico multicast.",
     dropErrors: "Contadores al caer",
     loid: "LOID (ID lógico de ONU)",
     loidPassword: "Contraseña LOID",
@@ -960,6 +964,9 @@ export const es: Dictionary = {
       "¿Cambiar el enlace LAN 2.5GbE al modo elegido? Si el host no lo acepta, el enlace se perderá junto con el acceso al panel; la ONU volverá al modo actual después de 90\u00a0s a menos que conserve el cambio.",
     modeSafety:
       "El cambio de modo es a prueba: solo permanece si lo confirma desde el panel dentro de 90\u00a0s. De lo contrario, la ONU volverá al modo anterior por sí sola.",
+    pauseLabel: "Control de flujo (802.3x PAUSE)",
+    pauseHint:
+      "Envía y respeta tramas PAUSE 802.3x en el puerto host 2.5GbE (se aplica al instante y persiste tras reinicios). Desactívelo solo si su router se bloquea con tramas PAUSE.",
     modeUnavailable:
       "Esta ONU aún no puede cambiar el modo desde el panel (necesita una actualización de software).",
     trial:

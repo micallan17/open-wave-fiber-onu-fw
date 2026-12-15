@@ -135,6 +135,9 @@ int prov_onu(struct prov_buf *out);
 int prov_optics(struct prov_buf *out);
 int prov_thermal(struct prov_buf *out);
 int prov_pon_drop(struct prov_buf *out);
+int prov_hwopt(struct prov_buf *out);
+int prov_hwopt_write(const char *val, char *err, size_t errcap, prov_done done,
+		     void *ctx);
 int prov_port_counters(struct prov_buf *out);
 int prov_ports(struct prov_buf *out);
 int prov_root_mtd(const char *cmdline);

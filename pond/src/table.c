@@ -129,6 +129,10 @@ const struct prov pond_provs[] = {
 	{ "pon_drop", "GPON",
 	  "Last O5 drop black-box snapshot since boot, or null when no drop occurred",
 	  prov_pon_drop, NULL, PROV_VOLATILE },
+	{ "hwopt", "System",
+	  "Opt-in RTL9601D hardware options: gpon_mcast_drop (GPON MAC multicast drop) "
+	  "and sfp_pause (802.3x flow control on the host port)",
+	  prov_hwopt, prov_hwopt_write, PROV_VOLATILE },
 
 	{ "gem_counters", "Data path", "Per-GEM-port counters from the PON MAC",
 	  prov_gem_counters, NULL, 0 },

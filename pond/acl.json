@@ -39,6 +39,7 @@
                 "update_copy",
                 "update_backup",
                 "diagnostics",
+                "hwopt",
                 "ssh_state",
                 "ssh_host_key_new",
                 "ssh_key_add",

@@ -816,3 +816,20 @@ int prov_pon_drop(struct prov_buf *out)
 	pv_close(out, '}');
 	return 0;
 }
+
+/*
+ * Persisted opt-in hardware options written by /usr/lib/onu/onu-hwopt to
+ * /run/onu-hwopt.json (gpon_mcast_drop, sfp_pause).
+ */
+int prov_hwopt(struct prov_buf *out)
+{
+	char buf[256];
+
+	if (prov_slurp("/run/onu-hwopt.json", buf, sizeof(buf), NULL) ||
+	    buf[0] != '{') {
+		pv_raw(out, "{\"gpon_mcast_drop\":false,\"sfp_pause\":true}");
+		return 0;
+	}
+	pv_raw(out, buf);
+	return 0;
+}

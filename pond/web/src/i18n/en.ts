@@ -338,6 +338,10 @@ export const en = {
     dropAlarms: "Alarms",
     dropOptics: "Optical power at drop",
     dropTemp: "BOSA temperature",
+    mcastDropTitle: "GPON multicast filter",
+    mcastDropLabel: "Drop all downstream multicast in GPON MAC",
+    mcastDropHint:
+      "Drops downstream multicast frames in the GPON MAC while leaving unicast untouched. Enable only on non-IPTV lines if the OLT floods multicast traffic.",
     dropErrors: "Counters at drop",
     loid: "LOID (logical ONU ID)",
     loidPassword: "LOID password",
@@ -958,6 +962,9 @@ export const en = {
       "Switch the 2.5GbE LAN link to the chosen mode? If the host does not take it, the link goes and the panel with it; the ONU goes back to the current mode after 90\u00a0s unless you keep the change.",
     modeSafety:
       "A mode change is on trial: it stays only when you keep it from the panel within 90\u00a0s. Otherwise the ONU goes back to the previous mode by itself.",
+    pauseLabel: "Flow control (802.3x PAUSE)",
+    pauseHint:
+      "Sends and honours 802.3x PAUSE frames on the 2.5GbE host port (applied live, persists across reboots). Turn off only if your router stalls on PAUSE frames.",
     modeUnavailable:
       "This ONU cannot change the mode from the panel yet (it needs a software update).",
     trial:

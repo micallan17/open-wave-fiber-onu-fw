@@ -25,6 +25,8 @@ import {
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import {
+  useHwOpt,
+  useHwOptSet,
   useLaneChange,
   useMgmt,
   useMgmtChange,
@@ -94,6 +96,9 @@ const MODES: {
 
 function LaneCard() {
   const { t, lang } = useI18n();
+  const hw = useHwOpt();
+  const setHw = useHwOptSet();
+  const pauseOn = hw.data?.sfp_pause ?? true;
   /* A mode's whole name: its speed, and with negotiation or without. */
   const modeName = (m: (typeof MODES)[number] | undefined) =>
     !m || m.an == null
@@ -225,6 +230,21 @@ function LaneCard() {
             <span className="min-w-0 flex-1 basis-64 text-xs text-base-content/70">
               {t("sfp.modeSafety")}
             </span>
+          </div>
+          <div className="mt-4 border-t border-base-300 pt-4">
+            <label className="flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                className="toggle toggle-primary toggle-sm mt-0.5"
+                checked={pauseOn}
+                disabled={hw.isLoading || setHw.isPending}
+                onChange={(e) => setHw.mutate({ key: "SFP_PAUSE", on: e.currentTarget.checked })}
+              />
+              <span className="grid gap-1">
+                <span className="text-sm font-medium">{t("sfp.pauseLabel")}</span>
+                <span className="text-xs text-base-content/70">{t("sfp.pauseHint")}</span>
+              </span>
+            </label>
           </div>
         </>
       )}

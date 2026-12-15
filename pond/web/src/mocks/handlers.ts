@@ -2020,6 +2020,21 @@ const stick = [
     return away() ?? (signedIn ? HttpResponse.json({ id: "pon_drop", value: null }) : unauthorized());
   }),
 
+  http.get("*/api/get/hwopt", async () => {
+    await delay(60);
+    return (
+      away() ??
+      (signedIn
+        ? HttpResponse.json({ id: "hwopt", value: { gpon_mcast_drop: false, sfp_pause: true } })
+        : unauthorized())
+    );
+  }),
+
+  http.post("*/api/set/hwopt", async () => {
+    await delay(80);
+    return away() ?? (signedIn ? HttpResponse.json({ ok: true }) : unauthorized());
+  }),
+
   http.post("*/api/set/identity", async ({ request }) => {
     await delay(700);
     if (!signedIn) return unauthorized();
