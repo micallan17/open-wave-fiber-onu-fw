@@ -5,6 +5,7 @@
 [![License: GPL-2.0-only](https://img.shields.io/badge/License-GPL--2.0--only-blue.svg)](LICENSES/preferred/GPL-2.0-only.txt)
 [![Kernel: Linux 6.18 LTS](https://img.shields.io/badge/Kernel-Linux%206.18%20LTS-brightgreen.svg)](#features)
 [![Zero Proprietary Blobs](https://img.shields.io/badge/Blobs-0%20Proprietary-success.svg)](#100-open-source--security)
+[![Hack GPON: open source, verified build](https://hack-gpon.org/badges/foss-verified.svg)](https://hack-gpon.org/firmware/#badges)
 
 **ReefOS** is a **100% open-source, fully rebuildable Linux 6.18 LTS firmware** and modern web management panel for the **Ubiquiti Wave Fiber ONU** (`UF-Wave-ONU`) — with a ground-up GPL-2.0 **Realtek RTL8290C BOSA** optical driver, full **2.5GbE LAN**, **ITU-T G.984.3 / G.988** GPON/OMCI compliance, and **failsafe dual-bank Ed25519-signed updates**.
 
