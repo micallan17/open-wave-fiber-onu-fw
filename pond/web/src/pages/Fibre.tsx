@@ -40,7 +40,7 @@ import { PanelCard, SidePanel, withPanel } from "../components/SidePanel";
 import { HistoryNote, Sparkline } from "../components/TrafficChart";
 import { Badge, Card, Detail, Facts, Figure, GroupRow, Stat, TABLE } from "../components/ui";
 import { type Key, useI18n } from "../i18n";
-import { bitrate, dbmText, decimal, duration, integer } from "../lib/format";
+import { bitrate, dbmText, decimal, duration, integer, localDateTime, utcTooltip } from "../lib/format";
 import { handOltLogin } from "../lib/handoff";
 import { OLT_PRESETS, type OltPreset } from "../lib/oltPresets";
 import {
@@ -2156,6 +2156,21 @@ function LastDropCard() {
       ) : (
         <Facts
           rows={[
+            ...(d.time > 1_000_000_000
+              ? [
+                  [
+                    t("system.crashWhen"),
+                    <time
+                      key="drop-when"
+                      dateTime={new Date(d.time * 1000).toISOString()}
+                      title={utcTooltip(d.time)}
+                      className="cursor-help underline decoration-dotted underline-offset-2"
+                    >
+                      {localDateTime(d.time, lang)}
+                    </time>,
+                  ] as [string, ReturnType<typeof Object>],
+                ]
+              : []),
             [t("fibre.dropToState"), d.to_state || "–"],
             [t("fibre.dropPrevO5"), duration(Math.round(d.prev_o5_ms / 1000), lang)],
             [t("fibre.dropAlarms"), d.alarms],

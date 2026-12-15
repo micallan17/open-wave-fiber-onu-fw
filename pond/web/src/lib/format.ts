@@ -105,3 +105,16 @@ export function day(seconds: number, lang: Lang): string {
 export function percent(share: number, lang: Lang): string {
   return new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 0 }).format(share);
 }
+
+/** A moment given in Unix seconds formatted in the browser's local timezone. */
+export function localDateTime(seconds: number, lang: Lang): string {
+  return new Intl.DateTimeFormat(lang, {
+    dateStyle: "medium",
+    timeStyle: "medium",
+  }).format(seconds * 1000);
+}
+
+/** A moment given in Unix seconds formatted as an exact UTC tooltip string. */
+export function utcTooltip(seconds: number): string {
+  return `${new Date(seconds * 1000).toISOString().replace("T", " ").slice(0, 19)} UTC`;
+}
