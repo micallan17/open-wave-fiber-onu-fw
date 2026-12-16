@@ -631,12 +631,12 @@ export function SoftwarePage() {
         <Columns>
           <Stack>
             <Update />
-            <Copies />
           </Stack>
           <Stack>
-            <HowUpdate />
+            <Copies />
           </Stack>
         </Columns>
+        <HowUpdate />
       </Stack>
     </Page>
   );

@@ -2375,8 +2375,10 @@ export function FibrePage() {
       <div className="grid gap-4">
         <LineState />
         <OpticsHistoryCard />
-        <LastDropCard />
-        <McastDropCard />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <LastDropCard />
+          <McastDropCard />
+        </div>
       </div>
     </Page>
   );

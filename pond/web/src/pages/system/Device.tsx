@@ -858,11 +858,11 @@ export function DevicePage() {
         <Columns>
           <Stack>
             <DeviceCard />
+            <ClockCard />
           </Stack>
           <Stack>
-            <CrashCard />
-            <ClockCard />
             <Maintenance />
+            <CrashCard />
           </Stack>
         </Columns>
         <LiveLogsCard />
