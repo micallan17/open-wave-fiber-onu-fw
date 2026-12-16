@@ -104,7 +104,7 @@ function FlowTrace({
         strokeLinecap="round"
       />
       {active && (
-        <g className="motion-reduce:hidden">
+        <g className="motion-reduce:hidden" filter="url(#hw-glow)">
           {Array.from({ length: count }, (_, idx) => {
             const begin = `${((idx / count) * durNum).toFixed(2)}s`;
             return (
@@ -112,7 +112,7 @@ function FlowTrace({
                 key={`${x1}-${x2}-${y}-${idx}`}
                 cx={from}
                 cy={y}
-                r={bps > 1e6 ? 3.2 : 2.5}
+                r={bps > 1e6 ? 3.4 : 2.6}
                 fill={color}
                 opacity={0.95}
               >
@@ -120,6 +120,14 @@ function FlowTrace({
                   attributeName="cx"
                   from={String(from)}
                   to={String(to)}
+                  dur={dur}
+                  begin={begin}
+                  repeatCount="indefinite"
+                />
+                <animate
+                  attributeName="opacity"
+                  values="0.15;1;1;0.15"
+                  keyTimes="0;0.15;0.85;1"
                   dur={dur}
                   begin={begin}
                   repeatCount="indefinite"
@@ -203,6 +211,15 @@ export function HardwareCutaway({
           aria-label={t("hardware.aria")}
           className="block h-auto w-full min-w-[760px] select-none"
         >
+          <defs>
+            <filter id="hw-glow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="2.2" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
           {/* Outer PCB / Chassis Frame */}
           <rect
             x={136}
@@ -225,11 +242,25 @@ export function HardwareCutaway({
 
           {/* Physical Wave Fiber ONU LEDs: LAN · PON · PWR */}
           <g transform="translate(680, 30)" className="fill-current text-[10px] font-semibold tracking-wider opacity-85">
-            <circle cx={0} cy={-3.5} r={3.5} fill={lanActive ? "var(--color-success)" : "var(--color-base-300)"} />
+            <circle
+              cx={0}
+              cy={-3.5}
+              r={3.5}
+              fill={lanActive ? "var(--color-success)" : "var(--color-base-300)"}
+              filter={lanActive ? "url(#hw-glow)" : undefined}
+              className={lanActive && downBps + upBps > 50_000 ? "hw-led-pulse" : undefined}
+            />
             <text x={8} y={0}>LAN</text>
-            <circle cx={52} cy={-3.5} r={3.5} fill={TONE_STROKE[f.tone]} />
+            <circle
+              cx={52}
+              cy={-3.5}
+              r={3.5}
+              fill={TONE_STROKE[f.tone]}
+              filter="url(#hw-glow)"
+              className={!f.connected ? "hw-led-pulse" : undefined}
+            />
             <text x={60} y={0}>PON</text>
-            <circle cx={106} cy={-3.5} r={3.5} fill="var(--color-success)" />
+            <circle cx={106} cy={-3.5} r={3.5} fill="var(--color-success)" filter="url(#hw-glow)" />
             <text x={114} y={0}>PWR</text>
           </g>
 
@@ -246,7 +277,14 @@ export function HardwareCutaway({
               stroke={TONE_STROKE[f.tone]}
               strokeWidth={1}
             />
-            <circle cx={12} cy={10} r={3.5} fill={TONE_STROKE[f.tone]} />
+            <circle
+              cx={12}
+              cy={10}
+              r={3.5}
+              fill={TONE_STROKE[f.tone]}
+              filter="url(#hw-glow)"
+              className={!f.connected ? "hw-led-pulse" : undefined}
+            />
             <text x={22} y={13.5} className="fill-current text-[10.5px] font-semibold">
               {f.state.toUpperCase()} · {f.connected ? t("hardware.online") : t(`state.${f.stateKey}`)}
             </text>

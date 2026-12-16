@@ -27,6 +27,38 @@
   }
 }
 
+/* Smooth browser-rendered LED pulse & gauge/meter transitions (respects reduced motion). */
+@keyframes hw-led-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.hw-led-pulse {
+  animation: hw-led-pulse 1.8s ease-in-out infinite;
+}
+
+.progress::-webkit-progress-value,
+.progress::-moz-progress-bar,
+svg rect {
+  transition: width 450ms ease-out, fill 300ms ease-out, stroke 300ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-led-pulse {
+    animation: none;
+  }
+  .progress::-webkit-progress-value,
+  .progress::-moz-progress-bar,
+  svg rect {
+    transition: none;
+  }
+}
+
 /* The panel's two themes; the system's colour scheme picks one. */
 @plugin "daisyui/theme" {
   name: "onu-light";

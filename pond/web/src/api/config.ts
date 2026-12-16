@@ -579,6 +579,24 @@ export const useOpticsHistory = () =>
     retry: false,
   });
 
+export interface LogEntry {
+  level: number;
+  channel: "gpon" | "network" | "system";
+  text: string;
+}
+
+export interface LogsResponse {
+  entries: LogEntry[];
+}
+
+export const useLogs = (live: boolean) =>
+  useQuery({
+    queryKey: ["logs"],
+    queryFn: async () => (await request<Value<LogsResponse>>("/api/get/logs")).value,
+    refetchInterval: live ? 3_000 : false,
+    retry: false,
+  });
+
 
 /*
  * The keys of the stick's two servers, each change with root's password

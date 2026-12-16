@@ -12,7 +12,17 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, Clock as ClockIcon, Download, FileText, RotateCcw, RotateCw, Trash2 } from "lucide-react";
+import {
+  Check,
+  Clock as ClockIcon,
+  Download,
+  FileText,
+  Pause,
+  Play,
+  RotateCcw,
+  RotateCw,
+  Trash2,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { request } from "../../api/client";
@@ -21,6 +31,7 @@ import {
   useCrash,
   useCrashClear,
   useHostnameChange,
+  useLogs,
   useProductChange,
   useRestart,
   useFactoryReset,
@@ -734,20 +745,128 @@ function Maintenance() {
   );
 }
 
+function LiveLogsCard() {
+  const [live, setLive] = useState(true);
+  const [channel, setChannel] = useState<"all" | "gpon" | "network" | "system">("all");
+  const [query, setQuery] = useState("");
+  const logs = useLogs(live);
+  const all = logs.data?.entries ?? [];
+  const q = query.trim().toLowerCase();
+  const filtered = all.filter(
+    (e) => (channel === "all" || e.channel === channel) && (!q || e.text.toLowerCase().includes(q)),
+  );
+
+  const downloadLog = () => {
+    const body = filtered.map((e) => `[${e.channel.toUpperCase()}] ${e.text}`).join("\n");
+    const url = URL.createObjectURL(new Blob([body], { type: "text/plain" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `reefos-log-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.log`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const levelClass = (lvl: number) =>
+    lvl <= 3 ? "text-error" : lvl === 4 ? "text-warning" : "text-base-content/90";
+
+  const channelClass = (ch: string) =>
+    ch === "gpon"
+      ? "bg-info/15 text-info"
+      : ch === "network"
+        ? "bg-success/15 text-success"
+        : "bg-base-300 text-base-content/75";
+
+  return (
+    <Card
+      title="Live PON & System Logs"
+      action={
+        <div className="flex items-center gap-2">
+          <Badge tone={live ? "good" : "neutral"}>{live ? "Live (3s)" : "Paused"}</Badge>
+          <button
+            type="button"
+            className="btn btn-xs btn-outline"
+            onClick={() => setLive((v) => !v)}
+          >
+            {live ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
+            {live ? "Pause" : "Resume"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-xs btn-outline"
+            disabled={filtered.length === 0}
+            onClick={downloadLog}
+          >
+            <Download className="size-3.5" />
+            .log
+          </button>
+        </div>
+      }
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              ["all", "All"],
+              ["gpon", "GPON / Optics"],
+              ["network", "Network / LAN"],
+              ["system", "System"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setChannel(id)}
+              className={`btn btn-xs ${channel === id ? "btn-primary" : "btn-ghost"}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <input
+          type="search"
+          value={query}
+          onInput={(e) => setQuery(e.currentTarget.value)}
+          placeholder="Filter logs…"
+          className="input input-xs input-bordered w-48"
+        />
+      </div>
+      <div className="mt-2 max-h-72 overflow-auto rounded-box bg-base-200/70 p-2.5 font-mono text-[11.5px] leading-relaxed">
+        {filtered.length === 0 ? (
+          <span className="text-base-content/60">No matching log entries.</span>
+        ) : (
+          filtered.map((e, idx) => (
+            <div key={`${idx}-${e.text.slice(0, 24)}`} className="flex items-start gap-2 py-0.5">
+              <span
+                className={`mt-0.5 shrink-0 rounded px-1 text-[10px] font-semibold uppercase ${channelClass(e.channel)}`}
+              >
+                {e.channel}
+              </span>
+              <span className={`break-all ${levelClass(e.level)}`}>{e.text}</span>
+            </div>
+          ))
+        )}
+      </div>
+    </Card>
+  );
+}
+
 export function DevicePage() {
   const { t } = useI18n();
   return (
     <Page title={t("nav.device")} hint={t("system.deviceHint")}>
-      <Columns>
-        <Stack>
-          <DeviceCard />
-        </Stack>
-        <Stack>
-          <CrashCard />
-          <ClockCard />
-          <Maintenance />
-        </Stack>
-      </Columns>
+      <div className="grid gap-4">
+        <Columns>
+          <Stack>
+            <DeviceCard />
+          </Stack>
+          <Stack>
+            <CrashCard />
+            <ClockCard />
+            <Maintenance />
+          </Stack>
+        </Columns>
+        <LiveLogsCard />
+      </div>
     </Page>
   );
 }

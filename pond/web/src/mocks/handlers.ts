@@ -2056,6 +2056,26 @@ const stick = [
     );
   }),
 
+  http.get("*/api/get/logs", async () => {
+    await delay(50);
+    return (
+      away() ??
+      (signedIn
+        ? HttpResponse.json({
+            id: "logs",
+            value: {
+              entries: [
+                { level: 6, channel: "system", text: "[    0.508831] mtdoops: Attached to MTD device 8" },
+                { level: 6, channel: "gpon", text: "[    1.081237] rtl8290c 0-0050: Realtek RTL8290C detected (id 0x8290, rev 0x02)" },
+                { level: 6, channel: "network", text: "[    6.817317] rtl9602c 1b000000.switch eth0: Link is Up - 2.5Gbps/Full - flow control rx/tx" },
+                { level: 6, channel: "gpon", text: "[   17.104210] rtl9602c-switch: <GPON> O4 ranging -> O5 operation" },
+              ],
+            },
+          })
+        : unauthorized())
+    );
+  }),
+
   http.post("*/api/set/identity", async ({ request }) => {
     await delay(700);
     if (!signedIn) return unauthorized();

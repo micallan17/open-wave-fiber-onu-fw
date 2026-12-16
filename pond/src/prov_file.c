@@ -20,6 +20,9 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <stdint.h>
+#ifdef __linux__
+#include <sys/klog.h>
+#endif
 #include <time.h>
 #include <unistd.h>
 
@@ -971,4 +974,102 @@ int prov_optics_history(struct prov_buf *out)
 	pv_close(out, ']');
 	pv_close(out, '}');
 	return 0;
+}
+
+#define LOGS_BUF_CAP 32768
+#define LOGS_MAX_LINES 200
+
+static const char *log_channel(const char *s)
+{
+	if (strstr(s, "<GPON>") || strstr(s, "rtl8290c") || strstr(s, "gn25l95") ||
+	    strstr(s, "pon ") || strstr(s, "pon0") || strstr(s, "OMCI") ||
+	    strstr(s, "omci") || strstr(s, "optics:"))
+		return "gpon";
+	if (strstr(s, "eth0") || strstr(s, "RTL8221B") || strstr(s, "rtl9602c-eth") ||
+	    strstr(s, "rtl9602c-switch") || strstr(s, "DSA:") || strstr(s, "SFP lane"))
+		return "network";
+	return "system";
+}
+
+int prov_logs(struct prov_buf *out)
+{
+#ifdef __linux__
+	char *buf = malloc(LOGS_BUF_CAP + 1);
+	const char *lines[LOGS_MAX_LINES];
+	size_t lens[LOGS_MAX_LINES];
+	unsigned int head = 0, count = 0, start, i;
+	int n;
+	char *p;
+
+	if (!buf)
+		return -ENOMEM;
+	n = klogctl(3, buf, LOGS_BUF_CAP);
+	if (n < 0) {
+		free(buf);
+		pv_raw(out, "{\"entries\":[]}");
+		return 0;
+	}
+	buf[n] = '\0';
+	for (p = buf; *p; ) {
+		char *nl = strchr(p, '\n');
+		size_t len = nl ? (size_t)(nl - p) : strlen(p);
+
+		if (len > 0) {
+			lines[head] = p;
+			lens[head] = len;
+			head = (head + 1) % LOGS_MAX_LINES;
+			if (count < LOGS_MAX_LINES)
+				count++;
+		}
+		if (!nl)
+			break;
+		p = nl + 1;
+	}
+
+	pv_open(out, '{');
+	pv_key(out, "entries");
+	pv_open(out, '[');
+	start = count == LOGS_MAX_LINES ? head : 0;
+	for (i = 0; i < count; i++) {
+		unsigned int idx = (start + i) % LOGS_MAX_LINES;
+		const char *line = lines[idx];
+		size_t len = lens[idx];
+		int level = 6;
+		char clean[512];
+		size_t clen;
+
+		if (len >= 3 && line[0] == '<' && line[1] >= '0' && line[1] <= '7' &&
+		    line[2] == '>') {
+			level = line[1] - '0';
+			line += 3;
+			len -= 3;
+		}
+		clen = len < sizeof(clean) - 1 ? len : sizeof(clean) - 1;
+		memcpy(clean, line, clen);
+		clean[clen] = '\0';
+		if (strstr(clean, "password=") || strstr(clean, "token=") ||
+		    strstr(clean, "secret="))
+			snprintf(clean, sizeof(clean), "<redacted sensitive line>");
+
+		if (i)
+			pv_comma(out);
+		pv_open(out, '{');
+		pv_key(out, "level");
+		pv_num(out, level);
+		pv_comma(out);
+		pv_key(out, "channel");
+		pv_str(out, log_channel(clean));
+		pv_comma(out);
+		pv_key(out, "text");
+		pv_str(out, clean);
+		pv_close(out, '}');
+	}
+	pv_close(out, ']');
+	pv_close(out, '}');
+	free(buf);
+	return 0;
+#else
+	pv_raw(out, "{\"entries\":[]}");
+	return 0;
+#endif
 }
