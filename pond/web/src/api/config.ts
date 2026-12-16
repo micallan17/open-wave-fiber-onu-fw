@@ -555,6 +555,29 @@ export const useHwOptSet = () => {
   });
 };
 
+export interface OpticsSample {
+  time_s: number;
+  rx_uw: number | null;
+  tx_uw: number | null;
+  bosa_c: number | null;
+  soc_c: number | null;
+  bias_ma: number | null;
+}
+
+export interface OpticsHistory {
+  interval_s: number;
+  capacity: number;
+  samples: OpticsSample[];
+}
+
+export const useOpticsHistory = () =>
+  useQuery({
+    queryKey: ["optics_history"],
+    queryFn: async () => (await request<Value<OpticsHistory>>("/api/get/optics_history")).value,
+    refetchInterval: 60_000,
+    retry: false,
+  });
+
 
 /*
  * The keys of the stick's two servers, each change with root's password

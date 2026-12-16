@@ -20,6 +20,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <stdint.h>
+#include <time.h>
 #include <unistd.h>
 
 int prov_uptime(struct prov_buf *out)
@@ -831,5 +832,136 @@ int prov_hwopt(struct prov_buf *out)
 		return 0;
 	}
 	pv_raw(out, buf);
+	return 0;
+}
+
+#define OPTICS_HIST_CAP 288U
+#define OPTICS_HIST_INTERVAL_S 300
+#define OPTICS_HIST_FIRST_DELAY_S 15
+
+struct optics_sample {
+	int64_t time_s;
+	int32_t rx_uw;
+	int32_t tx_uw;
+	int32_t bosa_mc;
+	int32_t soc_mc;
+	int32_t bias_ma;
+};
+
+static struct optics_sample g_optics_hist[OPTICS_HIST_CAP];
+static unsigned int g_optics_head;
+static unsigned int g_optics_count;
+static time_t g_optics_next_mono;
+
+static time_t mono_sec(void)
+{
+	struct timespec ts;
+
+	if (clock_gettime(CLOCK_MONOTONIC, &ts))
+		return 0;
+	return ts.tv_sec;
+}
+
+void prov_optics_history_poll(void)
+{
+	char opt_dir[512], soc_dir[512];
+	struct optics_sample s;
+	long long v;
+	time_t now = mono_sec();
+
+	if (!g_optics_next_mono) {
+		g_optics_next_mono = now + OPTICS_HIST_FIRST_DELAY_S;
+		return;
+	}
+	if (now < g_optics_next_mono)
+		return;
+	g_optics_next_mono = now + OPTICS_HIST_INTERVAL_S;
+
+	s.time_s = (int64_t)time(NULL);
+	s.rx_uw = -1;
+	s.tx_uw = -1;
+	s.bosa_mc = -1000000;
+	s.soc_mc = -1000000;
+	s.bias_ma = -1;
+
+	if (!hwmon_dir("rtl8290c", opt_dir, sizeof(opt_dir)) ||
+	    !hwmon_dir("gn25l95", opt_dir, sizeof(opt_dir))) {
+		if (!hwmon_value(opt_dir, "power2_input", &v))
+			s.rx_uw = (int32_t)v;
+		if (!hwmon_value(opt_dir, "power1_input", &v))
+			s.tx_uw = (int32_t)v;
+		if (!hwmon_value(opt_dir, "temp1_input", &v))
+			s.bosa_mc = (int32_t)v;
+		if (!hwmon_value(opt_dir, "curr1_input", &v))
+			s.bias_ma = (int32_t)v;
+	}
+	if (!hwmon_dir("rtl9602c", soc_dir, sizeof(soc_dir))) {
+		if (!hwmon_value(soc_dir, "temp1_input", &v))
+			s.soc_mc = (int32_t)v;
+	}
+
+	g_optics_hist[g_optics_head] = s;
+	g_optics_head = (g_optics_head + 1) % OPTICS_HIST_CAP;
+	if (g_optics_count < OPTICS_HIST_CAP)
+		g_optics_count++;
+}
+
+int prov_optics_history(struct prov_buf *out)
+{
+	unsigned int i, start;
+
+	pv_open(out, '{');
+	pv_key(out, "interval_s");
+	pv_num(out, OPTICS_HIST_INTERVAL_S);
+	pv_comma(out);
+	pv_key(out, "capacity");
+	pv_num(out, OPTICS_HIST_CAP);
+	pv_comma(out);
+	pv_key(out, "samples");
+	pv_open(out, '[');
+	start = g_optics_count == OPTICS_HIST_CAP ? g_optics_head : 0;
+	for (i = 0; i < g_optics_count; i++) {
+		const struct optics_sample *s =
+			&g_optics_hist[(start + i) % OPTICS_HIST_CAP];
+
+		if (i)
+			pv_comma(out);
+		pv_open(out, '{');
+		pv_key(out, "time_s");
+		pv_num(out, (long long)s->time_s);
+		pv_comma(out);
+		pv_key(out, "rx_uw");
+		if (s->rx_uw >= 0)
+			pv_num(out, s->rx_uw);
+		else
+			pv_null(out);
+		pv_comma(out);
+		pv_key(out, "tx_uw");
+		if (s->tx_uw >= 0)
+			pv_num(out, s->tx_uw);
+		else
+			pv_null(out);
+		pv_comma(out);
+		pv_key(out, "bosa_c");
+		if (s->bosa_mc > -1000000)
+			pv_fixed(out, s->bosa_mc, 3);
+		else
+			pv_null(out);
+		pv_comma(out);
+		pv_key(out, "soc_c");
+		if (s->soc_mc > -1000000)
+			pv_fixed(out, s->soc_mc, 3);
+		else
+			pv_null(out);
+		pv_comma(out);
+		pv_key(out, "bias_ma");
+		if (s->bias_ma >= 0)
+			pv_num(out, s->bias_ma);
+		else
+			pv_null(out);
+		pv_close(out, '}');
+	}
+	pv_close(out, ']');
+	pv_close(out, '}');
 	return 0;
 }

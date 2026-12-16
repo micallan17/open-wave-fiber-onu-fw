@@ -25,6 +25,7 @@ import {
   useOmci,
   useHwOpt,
   useHwOptSet,
+  useOpticsHistory,
   usePonDrop,
   useServiceRuleChange,
 } from "../api/config";
@@ -2218,6 +2219,130 @@ function McastDropCard() {
   );
 }
 
+function MiniSparkline({
+  series,
+  color,
+  secondary,
+  secondaryColor,
+}: {
+  series: (number | null)[];
+  color: string;
+  secondary?: (number | null)[];
+  secondaryColor?: string;
+}) {
+  const vals = [...series, ...(secondary ?? [])].filter((v): v is number => v != null && Number.isFinite(v));
+  if (vals.length < 2) {
+    return <div className="h-12 rounded bg-base-200/60" />;
+  }
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const span = max - min || 1;
+  const pad = span * 0.12;
+  const lo = min - pad;
+  const hi = max + pad;
+  const w = 240;
+  const h = 48;
+  const toPath = (arr: (number | null)[]) => {
+    const pts: string[] = [];
+    for (let i = 0; i < arr.length; i++) {
+      const v = arr[i];
+      if (v == null || !Number.isFinite(v)) continue;
+      const x = (i / Math.max(1, arr.length - 1)) * w;
+      const y = h - ((v - lo) / (hi - lo)) * h;
+      pts.push(`${pts.length === 0 ? "M" : "L"}${x.toFixed(1)},${y.toFixed(1)}`);
+    }
+    return pts.join(" ");
+  };
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="h-12 w-full overflow-visible" preserveAspectRatio="none">
+      {secondary && secondaryColor && (
+        <path d={toPath(secondary)} fill="none" stroke={secondaryColor} strokeWidth="1.5" strokeDasharray="3 2" />
+      )}
+      <path d={toPath(series)} fill="none" stroke={color} strokeWidth="2" />
+    </svg>
+  );
+}
+
+function OpticsHistoryCard() {
+  const { t, lang } = useI18n();
+  const q = useOpticsHistory();
+  const samples = q.data?.samples ?? [];
+  const uwToDbmNum = (uw: number | null) => (uw == null || uw <= 0 ? null : 10 * Math.log10(uw / 1000));
+  const rx = samples.map((s) => uwToDbmNum(s.rx_uw));
+  const tx = samples.map((s) => uwToDbmNum(s.tx_uw));
+  const bosa = samples.map((s) => s.bosa_c);
+  const soc = samples.map((s) => s.soc_c);
+
+  const stats = (arr: (number | null)[], fmt: (n: number) => string) => {
+    const ok = arr.filter((v): v is number => v != null && Number.isFinite(v));
+    if (!ok.length) return { min: "–", now: "–", max: "–" };
+    return {
+      min: fmt(Math.min(...ok)),
+      now: fmt(ok[ok.length - 1]!),
+      max: fmt(Math.max(...ok)),
+    };
+  };
+
+  const rxS = stats(rx, (n) => dbmText(n, lang));
+  const txS = stats(tx, (n) => dbmText(n, lang));
+  const bosaS = stats(bosa, (n) => `${decimal(n, 1, lang)} °C`);
+  const socS = stats(soc, (n) => `${decimal(n, 1, lang)} °C`);
+
+  return (
+    <Card
+      title={t("fibre.histTitle")}
+      action={
+        <Badge tone={samples.length > 0 ? "good" : "neutral"}>
+          {t("fibre.histSamples", { n: samples.length })}
+        </Badge>
+      }
+    >
+      <p className="mb-3 text-xs text-base-content/70">{t("fibre.histHint")}</p>
+      {samples.length === 0 ? (
+        <p className="text-sm text-base-content/70">{t("fibre.histEmpty")}</p>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="grid gap-1.5 rounded-box border border-base-300 bg-base-200/30 p-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs font-medium text-base-content/80">{t("fibre.histRx")}</span>
+              <span className="font-mono text-sm font-semibold">{rxS.now}</span>
+            </div>
+            <MiniSparkline series={rx} color="#3b82f6" />
+            <div className="flex justify-between font-mono text-[11px] text-base-content/60">
+              <span>{t("fibre.histMin")}: {rxS.min}</span>
+              <span>{t("fibre.histMax")}: {rxS.max}</span>
+            </div>
+          </div>
+
+          <div className="grid gap-1.5 rounded-box border border-base-300 bg-base-200/30 p-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs font-medium text-base-content/80">{t("fibre.histTx")}</span>
+              <span className="font-mono text-sm font-semibold">{txS.now}</span>
+            </div>
+            <MiniSparkline series={tx} color="#10b981" />
+            <div className="flex justify-between font-mono text-[11px] text-base-content/60">
+              <span>{t("fibre.histMin")}: {txS.min}</span>
+              <span>{t("fibre.histMax")}: {txS.max}</span>
+            </div>
+          </div>
+
+          <div className="grid gap-1.5 rounded-box border border-base-300 bg-base-200/30 p-3">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs font-medium text-base-content/80">{t("fibre.histTemp")}</span>
+              <span className="font-mono text-sm font-semibold">{bosaS.now} / {socS.now}</span>
+            </div>
+            <MiniSparkline series={bosa} color="#f59e0b" secondary={soc} secondaryColor="#f43f5e" />
+            <div className="flex justify-between font-mono text-[11px] text-base-content/60">
+              <span>BOSA {bosaS.min}–{bosaS.max}</span>
+              <span>SoC {socS.min}–{socS.max}</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 export function FibrePage() {
   const { t } = useI18n();
   return (
@@ -2234,6 +2359,7 @@ export function FibrePage() {
     >
       <div className="grid gap-4">
         <LineState />
+        <OpticsHistoryCard />
         <LastDropCard />
         <McastDropCard />
       </div>

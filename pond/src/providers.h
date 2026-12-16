@@ -133,6 +133,8 @@ int prov_service_rules(struct prov_buf *out);
 int prov_omci_frames_from(struct prov_buf *out, unsigned long since);
 int prov_onu(struct prov_buf *out);
 int prov_optics(struct prov_buf *out);
+void prov_optics_history_poll(void);
+int prov_optics_history(struct prov_buf *out);
 int prov_thermal(struct prov_buf *out);
 int prov_pon_drop(struct prov_buf *out);
 int prov_hwopt(struct prov_buf *out);

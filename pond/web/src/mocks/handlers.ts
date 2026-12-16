@@ -2035,6 +2035,27 @@ const stick = [
     return away() ?? (signedIn ? HttpResponse.json({ ok: true }) : unauthorized());
   }),
 
+  http.get("*/api/get/optics_history", async () => {
+    await delay(60);
+    if (!signedIn) return unauthorized();
+    const nowS = Math.floor(Date.now() / 1000);
+    const samples = Array.from({ length: 48 }, (_, i) => ({
+      time_s: nowS - (47 - i) * 300,
+      rx_uw: Math.round(15 + Math.sin(i / 5) * 1.2),
+      tx_uw: Math.round(2240 + Math.cos(i / 6) * 35),
+      bosa_c: Number((66.2 + Math.sin(i / 7) * 1.8).toFixed(3)),
+      soc_c: Number((70.5 + Math.sin(i / 7) * 2.1).toFixed(3)),
+      bias_ma: 14,
+    }));
+    return (
+      away() ??
+      HttpResponse.json({
+        id: "optics_history",
+        value: { interval_s: 300, capacity: 288, samples },
+      })
+    );
+  }),
+
   http.post("*/api/set/identity", async ({ request }) => {
     await delay(700);
     if (!signedIn) return unauthorized();

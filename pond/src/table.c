@@ -122,6 +122,9 @@ const struct prov pond_provs[] = {
 	{ "optics", "Optics",
 	  "Temperature, supply, laser bias, Tx and Rx power", prov_optics, NULL,
 	  0 },
+	{ "optics_history", "Optics",
+	  "24-hour in-RAM ring buffer of 5-minute optical power and thermal samples",
+	  prov_optics_history, NULL, PROV_VOLATILE },
 	{ "thermal", "System",
 	  "The temperature of the SoC and of the optical module, and the levels "
 	  "at which the kernel warns and stops the stick",

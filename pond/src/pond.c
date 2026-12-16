@@ -1498,6 +1498,7 @@ int main(int argc, char **argv)
 		prov_settings_reap();
 		firmware_poll();
 		iptv_poll();
+		prov_optics_history_poll();
 		restart_when_due();
 	}
 
