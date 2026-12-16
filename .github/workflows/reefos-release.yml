@@ -54,7 +54,7 @@ jobs:
     name: Reproducible Build (${{ matrix.build }})
     runs-on: ubuntu-24.04
     container:
-      image: debian:trixie@sha256:f324c7ff54321e8d9c588493a20244965938ce0aa50bbd1022d38010e9ffc4b1
+      image: mirror.gcr.io/library/debian:trixie@sha256:f324c7ff54321e8d9c588493a20244965938ce0aa50bbd1022d38010e9ffc4b1
       volumes:
         - /usr/share/dotnet:/runner-unused/dotnet
         - /usr/local/lib/android:/runner-unused/android
