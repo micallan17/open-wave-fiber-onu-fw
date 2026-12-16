@@ -5,9 +5,9 @@
 [![License: GPL-2.0-only](https://img.shields.io/badge/License-GPL--2.0--only-blue.svg)](LICENSES/preferred/GPL-2.0-only.txt)
 [![Kernel: Linux 6.18 LTS](https://img.shields.io/badge/Kernel-Linux%206.18%20LTS-brightgreen.svg)](#features)
 [![Zero Proprietary Blobs](https://img.shields.io/badge/Blobs-0%20Proprietary-success.svg)](#100-open-source--security)
-[![Hack GPON: open source, verified build](https://hack-gpon.org/badges/foss-verified.svg)](https://hack-gpon.org/firmware/#badges)
+[![Hack GPON: open source, verified build](https://hack-gpon.org/badges/foss-verified.svg)](https://hack-gpon.org/firmware-reefos/)
 
-**ReefOS** is a **100% open-source, fully rebuildable Linux 6.18 LTS firmware** and modern web management panel for the **Ubiquiti Wave Fiber ONU** (`UF-Wave-ONU`) — with a ground-up GPL-2.0 **Realtek RTL8290C BOSA** optical driver, full **2.5GbE LAN**, **ITU-T G.984.3 / G.988** GPON/OMCI compliance, and **failsafe dual-bank Ed25519-signed updates**.
+**ReefOS** is a **100% open-source, FOSS-verified, fully rebuildable Linux 6.18 LTS firmware** and modern web management panel for the **Ubiquiti Wave Fiber ONU** (`UF-Wave-ONU`) — listed on **[Hack GPON](https://hack-gpon.org/firmware-reefos/)** — with a ground-up GPL-2.0 **Realtek RTL8290C BOSA** optical driver, full **2.5GbE LAN**, **ITU-T G.984.3 / G.988** GPON/OMCI compliance, and **failsafe dual-bank Ed25519-signed updates**.
 
 ---
 
@@ -59,6 +59,8 @@ While ReefOS contains **no code** from the projects below, it owes a great deal 
 ## 100% Open-Source & Security
 
 - **Zero Proprietary Blobs:** Every binary, library, and kernel module in the image is built from open-source code (`GPL-2.0-only`). No vendor `europacli`, `rtkbosa`, `librtk.so`, or legacy uClibc blobs are bundled.
+- **FOSS-Verified Reproducible CI Releases:** Official releases (`v1.7.1`+) are built directly in public GitHub Actions ([`reefos-release.yml`](.github/workflows/reefos-release.yml)) inside a pinned Debian 13 container on **two independent runners** verified **byte-for-byte identical**, shipping with `SHA256SUMS`, a **CycloneDX 1.6 SBOM**, full GPL `legal-info` sources, **Ed25519** release signatures, and **GitHub SLSA Build Provenance attestations** (`gh attestation verify`).
+- **No Backdoor Credentials:** Zero hidden vendor/ISP accounts, no `telnetd`, all 6 daemon accounts (`pond`, `ntp`, `dhcp6d`, `pppoed`, `omcid`, `dhcpc`) are locked (`*` / `/bin/false`), CI blocks bench keys/tokens from entering release images, and the documented initial `root` login prompts for a personal password on first sign-in.
 - **Universal Per-Unit Optics Calibration:** No unit-specific calibration files are stored in this repository. At boot, `/etc/init.d/rcS` dynamically locates the board's read-only `hw` MTD partition, mounts it read-only, streams that unit's own factory-bench `rtl8290c_dev0.data` into `/sys/bus/i2c/devices/0-0050/calibration`, and unmounts it. Every Wave Fiber ONU automatically uses its own factory optical calibration.
 - **Strict Lexra ISA Gate (`isa-gate`):** Every ELF object in the rootfs is statically audited at build time (zero exclusions) against the MIPS I integer + `ll`/`sc`/`sync` allowlist (`tools/isa-gate/isa-gate`) so no unsupported MIPS II/MIPS32 instructions (`beql`, `teq`, etc.) can crash the Lexra LX5281 core.
 - **Signed Firmware Updates (Advisory, ADR 0022):** Release images are signed with **Monocypher Ed25519** (`onu-update` checks signatures against `/etc/onu-update.keys` and displays the verification badge in the Web UI). Tampered or corrupted signatures are rejected before flashing; unsigned or custom-key developer builds are still permitted to install per upstream ADR 0022.
@@ -70,15 +72,15 @@ While ReefOS contains **no code** from the projects below, it owes a great deal 
 
 | Feature | Status | Details |
 | :--- | :--- | :--- |
-| **Linux 6.18.64 LTS + Dual-Bank A/B** | Verified Live | Dual-bank `k0/r0` & `k1/r1`, watchdog trial-boot rollback, **zero-reboot Copy Running Bank to Standby Bank** (`onu-update copy`), **1:1 full 16 MiB SPI NOR backup** (including `hw` & `sec`), `ramoops` crash dumps |
-| **2.5GbE LAN (`eth0` / RTL8221B)** | Verified Live | Auto-negotiation (`2500Base-X` / `1000Base-X`), wire-speed hardware switch offload (`0` missed RX packets), hardware DSA trap |
+| **Linux 6.18.64 LTS + Dual-Bank A/B** | Verified Live | Dual-bank `k0/r0` & `k1/r1`, watchdog trial-boot auto-commit/rollback, **zero-reboot Copy Running Bank to Standby Bank** (`onu-update copy`), **1:1 full 16 MiB SPI NOR backup** (including `hw` & `sec`), **`mtdoops` persistent crash dumps** (`mtd8` `oops`, survives preloader DRAM wipe) |
+| **2.5GbE LAN (`eth0` / RTL8221B)** | Verified Live | Auto-negotiation (`2500Base-X` / `1000Base-X`), wire-speed hardware switch offload (`0` missed RX packets), hardware DSA trap, persistent **802.3x PAUSE flow control** toggle (`sfp_pause`) |
 | **Open-Source RTL8290C Optical Driver** | Verified Live | Chip ID `0x8290`, on-die eFuse constants, per-unit `hw` calibration validation & safety guards, live SDADC temp / VCC / TX bias / TX & RX power, Class B+ thresholds |
-| **ITU-T G.984.3 / G.988 GPON & OMCI** | Verified Live | Production **Huawei OLT (`HWTC · 10`)**: `O5 operation`, AES-128 encryption, **8,000+ OMCI messages (`0` rejected)**, G.988 (`select=7`) & Huawei (`select=0`) `ME 263` optical tests, **OLT Identity Presets** (Huawei, Ubiquiti, ZTE, Nokia, FiberHome) with automatic active-preset detection |
+| **ITU-T G.984.3 / G.988 GPON & OMCI** | Verified Live | Production **Huawei OLT (`HWTC · 10`)**: `O5 operation`, AES-128 encryption, **8,000+ OMCI messages (`0` rejected)**, G.988 (`select=7`) & Huawei (`select=0`) `ME 263` optical tests, **OLT Identity Presets** (auto-detected), opt-in **GPON MAC multicast drop** (`gpon_mcast_drop`) for non-IPTV lines |
 | **Operating Modes (SFU Bridge / HGU Router)** | Bridge Verified / Router Untested | **Transparent L2 Bridge (SFU / PPTP ETH UNI)** is verified live with hardware switch offload; **Router / HGU mode** (VEIP, PPPoE/IPoE, DHCP, NAT, Firewall) is implemented from upstream BuchOS and pending Wave Fiber field testing |
-| **O5-Drop Black-Box & Diagnostics** | Verified Live | Event-driven **Last O5 Drop** recorder (`/run/pon-last-drop`, `GET /api/get/pon_drop`, **Switch → Fiber** card) + consolidated **System → Device → Maintenance** **Quick summary (`.txt`)** (always sanitized) and **Full report (`.json`)** with opt-in sensitive data toggle |
+| **O5-Drop Black-Box & Diagnostics** | Verified Live | Event-driven **Last O5 Drop** recorder (`/run/pon-last-drop`, `GET /api/get/pon_drop`, **Switch → Fiber** card), browser-timezone timestamps with UTC hover tooltips, and consolidated **System → Device → Maintenance** **Quick summary (`.txt`)** (always sanitized) & **Full report (`.json`)** with opt-in sensitive data toggle |
 | **Web Panel, AI Agent & Telemetry** | Verified Live | HTTPS/HTTP panel (`pond`) with **True Dark / Light / System** themes, **EN / ES / PL** localization, interactive hardware cutaway, live traffic flow diagram, **AI Agent Bearer Token API** (`/api/schema`, `/api/getm`), Prometheus `/api/metrics`, and **Network Optimizer** relay |
 | **LEDs & Physical Reset Button** | Verified Live | `ubnt-ledmon` optical bargraph (3/2/1 white LEDs + red LOS) & `ubnt-btnmon` short-press reboot / long-press factory reset |
-| **GitHub CI (`kernel` + `WaveFiber CI`)** | Passing | `checkpatch --strict`, `rtl9602c_defconfig` (`W=1`), `tinyconfig`, `dt-bindings`, `isa-gate`, `docs`, and tool checks |
+| **GitHub CI & FOSS-Verified Releases** | Passing | `kernel` (`checkpatch --strict`, `W=1`, `dtbs_check`), `WaveFiber CI`, and `ReefOS Release (FOSS-Verified)` (dual-runner reproducibility, `isa-gate`, `qemu-mips` `check-applets`, CycloneDX 1.6 SBOM, SLSA provenance) |
 
 ### Combined Live-Fiber Reliability & Soak Results (`v1.0.0` → `v1.7.0` · Huawei `HWTC` OLT)
 
@@ -120,7 +122,7 @@ ReefOS ships with a responsive single-page web interface (`pond`) featuring **bu
 | ![ReefOS Overview](docs/screenshots/overview.png) | ![ReefOS Under the Hood](docs/screenshots/under-the-hood.png) |
 | **Fiber, Optics & OLT Registration** | **2.5GbE LAN / Switch Port** |
 | ![ReefOS Fiber & Optics](docs/screenshots/optics.png) | ![ReefOS Switch](docs/screenshots/switch.png) |
-| **System, Device & `ramoops` Crash Viewer** | **Panel Access, AI Agent & Prometheus Monitoring** |
+| **System, Device & Crash Viewer** | **Panel Access, AI Agent & Prometheus Monitoring** |
 | ![ReefOS Device](docs/screenshots/device.png) | ![ReefOS Panel & Monitoring](docs/screenshots/panel.png) |
 | **About ReefOS & Upstream BuchOS Credits** | |
 | ![About ReefOS](docs/screenshots/about.png) | |
@@ -131,7 +133,7 @@ ReefOS ships with a responsive single-page web interface (`pond`) featuring **bu
 
 > [!IMPORTANT]
 > **Never overwrite your running bank, `boot`, `hw`, or `sec`.**
-> Always install Open-Wave-Fiber into the **standby (unused) bank** so your original Ubiquiti stock firmware remains completely untouched as an instant fallback.
+> Always install ReefOS into the **standby (unused) bank** so your original Ubiquiti stock firmware remains completely untouched as an instant fallback.
 
 ### Method 1: Automated Safe Installer Script (Recommended — SSH or Serial)
 
@@ -142,10 +144,10 @@ ReefOS ships with a responsive single-page web interface (`pond`) featuring **bu
 2. Reads `/proc/cmdline` (`root=31:5` → Bank 0, `root=31:7` → Bank 1) to find the **running bank** and targets **only the standby bank**.
 3. Validates `uImage` (`0x27051956`) and `SquashFS` (`hsqs`) headers and size budgets.
 4. Marks `sw_valid<standby>=0` during erase/write, reads both partitions back from flash, and verifies exact `sha256sum`/`md5sum` parity **before** touching U-Boot boot selection.
-5. Arms **one-shot watchdog trial boot** by default (`sw_tryactive=<standby>`): if Open-Wave-Fiber fails to boot or nobody signs in within 5 minutes, U-Boot **automatically rolls back** to your untouched stock firmware!
+5. Arms **one-shot watchdog trial boot** by default (`sw_tryactive=<standby>`): if ReefOS fails to boot or nobody signs in within 5 minutes, U-Boot **automatically rolls back** to your untouched stock firmware!
 
 #### Step-by-Step (from Stock Firmware over SSH/Serial)
-1. Download `k0.uImage`, `r0.squashfs` (or `web-install.tar`), and [`tools/install-wavefiber.sh`](tools/install-wavefiber.sh) from the [Releases](https://github.com/micallan17/open-wave-fiber-onu-fw/releases) page.
+1. Download `k0.uImage`, `r0.squashfs`, and [`install-wavefiber.sh`](tools/install-wavefiber.sh) from the [Releases](https://github.com/micallan17/open-wave-fiber-onu-fw/releases) page.
 2. Copy them to `/tmp` on your Wave Fiber ONU:
    ```bash
    scp -O tools/install-wavefiber.sh k0.uImage r0.squashfs root@192.168.1.1:/tmp/
@@ -183,7 +185,7 @@ run b1
 
 Because your stock bank is never overwritten during initial install, you can switch back at any time:
 
-- **From Open-Wave-Fiber SSH** (replace `0` with your stock bank):
+- **From ReefOS SSH** (replace `0` with your stock bank):
   ```bash
   onu-update return 0 && reboot
   ```
@@ -221,8 +223,8 @@ Because your stock bank is never overwritten during initial install, you can swi
 | :--- | :--- | :--- |
 | **GPON / OLT Identity** | **Operator → Identity** | 1-click **OLT Identity Presets** (auto-detected), GPON Serial Number, PLOAM password, Vendor ID, Equipment ID, Hardware/Software versions, OMCC version, and OLT-reported Ethernet/POTS port counts |
 | **Bridge / Router Mode** | **Internet → WAN / LAN / NAT / Firewall** | Transparent L2 Bridge (default, **verified live**) or Router / HGU mode (PPPoE / IPoE, IPv4/IPv6, DHCP, NAT, port forwarding, firewall — *implemented upstream, field-testing pending*) |
-| **Fiber, 2.5GbE LAN & VLANs** | **Switch → Fiber / LAN (2.5GbE) / VLANs** | Live optics & **Last O5 drop** black-box viewer, 2.5GbE link mode (`2500Base-X` / `1000Base-X`), management VLAN & PVID, bridge VLANs, MAC table |
-| **Device, Time & Diagnostics** | **System → Device** | Hostname, Product name (`ReefOS`), custom NTP server (e.g. local NAS), `ramoops` crash records, **Maintenance** **Quick summary (`.txt`)** (always sanitized) & **Full report (`.json`)** with opt-in sensitive data toggle, factory reset |
+| **Fiber, 2.5GbE LAN & VLANs** | **Switch → Fiber / LAN (2.5GbE) / VLANs** | Live optics, **Last O5 drop** black-box viewer, **GPON multicast filter** (`gpon_mcast_drop`), 2.5GbE link mode (`2500Base-X` / `1000Base-X`), **802.3x PAUSE flow control** (`sfp_pause`), management VLAN & PVID, bridge VLANs, MAC table |
+| **Device, Time & Diagnostics** | **System → Device** | Hostname, Product name (`ReefOS`), custom NTP server (e.g. local NAS), **`mtdoops` persistent crash records**, **Maintenance** **Quick summary (`.txt`)** (always sanitized) & **Full report (`.json`)** with opt-in sensitive data toggle, factory reset |
 | **Access, Keys & Monitoring** | **System → Panel / SSH / HTTPS** | Password, SSH authorized keys & key-only login, custom TLS certificates, read-only Prometheus/JSON & AI Agent bearer token |
 | **Dual-Bank Updates** | **System → Software** | Upload Ed25519-signed `update-signed.bin` into the standby bank, watchdog-protected trial boot, **zero-reboot Copy to standby bank**, bank switching, full 16 MiB 1:1 SPI NOR flash backup |
 
@@ -246,6 +248,10 @@ onu-update copy
 # Generate a sanitized plain-text diagnostics report (safe for GitHub issues)
 /usr/lib/onu/onu-diag
 
+# Toggle persistent hardware options live (zero reboot)
+/usr/lib/onu/onu-hwopt set gpon_mcast_drop 1   # or 0 (default)
+/usr/lib/onu/onu-hwopt set sfp_pause 0         # or 1 (default)
+
 # View or manage persistent settings (identity, management IP/VLAN, NTP, SSH, TLS)
 onu-config --help
 
@@ -261,6 +267,21 @@ onu-factory-reset
 ## Upgrading ReefOS
 
 Once running ReefOS, upgrades use Ed25519-signed `reefos-vX.Y.Z-update-signed.bin` packages and automatically write to the standby bank while preserving all settings:
+
+### Verify a Release (`foss-verified`)
+```bash
+# 1. Verify SHA-256 checksums
+sha256sum -c SHA256SUMS
+
+# 2. Verify GitHub SLSA Build Provenance attestation
+gh attestation verify reefos-vX.Y.Z-update-signed.bin \
+    --repo micallan17/open-wave-fiber-onu-fw
+
+# 3. Verify Ed25519 release signature
+python3 br2-external/board/dfp-34x-2c3/signupdate.py check \
+    reefos-vX.Y.Z-update-signed.bin \
+    br2-external/board/dfp-34x-2c3/overlay/etc/onu-update.keys
+```
 
 ### Web UI (Recommended)
 1. Go to **System → Software**.
@@ -331,8 +352,11 @@ reboot
 git clone https://github.com/micallan17/open-wave-fiber-onu-fw.git
 cd open-wave-fiber-onu-fw
 
-# Build kernel, rootfs, update.bin, and web-install.tar (runs image-check + isa-gate)
+# Build kernel, rootfs, and update.bin (runs flash-layout + image-budget + isa-gate)
 make BOARD=ubnt_wave_fiber_onu
+
+# Generate CycloneDX 1.6 SBOM from Buildroot's package graph
+make sbom BOARD=ubnt_wave_fiber_onu
 
 # Sign update.bin with your Ed25519 private key
 python3 br2-external/board/dfp-34x-2c3/signupdate.py sign \
