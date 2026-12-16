@@ -2307,7 +2307,10 @@ function OpticsHistoryCard() {
         <div className="grid gap-4 md:grid-cols-3">
           <div className="grid gap-1.5 rounded-box border border-base-300 bg-base-200/30 p-3">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs font-medium text-base-content/80">{t("fibre.histRx")}</span>
+              <span className="flex items-center gap-1.5 text-xs font-medium text-base-content/80">
+                <span className="inline-block h-2 w-2 rounded-full bg-[#3b82f6]" />
+                {t("fibre.histRx")}
+              </span>
               <span className="font-mono text-sm font-semibold">{rxS.now}</span>
             </div>
             <MiniSparkline series={rx} color="#3b82f6" />
@@ -2319,7 +2322,10 @@ function OpticsHistoryCard() {
 
           <div className="grid gap-1.5 rounded-box border border-base-300 bg-base-200/30 p-3">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="text-xs font-medium text-base-content/80">{t("fibre.histTx")}</span>
+              <span className="flex items-center gap-1.5 text-xs font-medium text-base-content/80">
+                <span className="inline-block h-2 w-2 rounded-full bg-[#10b981]" />
+                {t("fibre.histTx")}
+              </span>
               <span className="font-mono text-sm font-semibold">{txS.now}</span>
             </div>
             <MiniSparkline series={tx} color="#10b981" />
@@ -2336,8 +2342,14 @@ function OpticsHistoryCard() {
             </div>
             <MiniSparkline series={bosa} color="#f59e0b" secondary={soc} secondaryColor="#f43f5e" />
             <div className="flex justify-between font-mono text-[11px] text-base-content/60">
-              <span>BOSA {bosaS.min}–{bosaS.max}</span>
-              <span>SoC {socS.min}–{socS.max}</span>
+              <span className="flex items-center gap-1">
+                <span className="inline-block h-0.5 w-3 bg-[#f59e0b]" />
+                BOSA {bosaS.min}–{bosaS.max}
+              </span>
+              <span className="flex items-center gap-1">
+                <span className="inline-block h-0.5 w-3 border-t-2 border-dashed border-[#f43f5e]" />
+                SoC {socS.min}–{socS.max}
+              </span>
             </div>
           </div>
         </div>
