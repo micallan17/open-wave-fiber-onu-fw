@@ -745,11 +745,15 @@ int prov_pon_drop(struct prov_buf *out)
 	long long count = 0, ts = 0, prev_o5_ms = 0, bip = 0, ploam_crc = 0;
 	long long bwmap_crc = 0, fec_uncorr = 0, rx_uw = -1, tx_uw = -1, temp_mc = -1000000;
 	double uptime_s = 0.0;
+	bool persisted = false;
 	char *p;
 
 	if (prov_slurp("/run/pon-last-drop", buf, sizeof(buf), NULL)) {
-		pv_null(out);
-		return 0;
+		if (prov_slurp("/config/pon-last-drop", buf, sizeof(buf), NULL)) {
+			pv_null(out);
+			return 0;
+		}
+		persisted = true;
 	}
 	for (p = buf; *p; ) {
 		char *nl = strchr(p, '\n');
@@ -814,6 +818,9 @@ int prov_pon_drop(struct prov_buf *out)
 	pv_comma(out);
 	pv_key(out, "temp_c");
 	if (temp_mc > -1000000) pv_fixed(out, temp_mc, 3); else pv_null(out);
+	pv_comma(out);
+	pv_key(out, "persisted");
+	pv_bool(out, persisted);
 	pv_close(out, '}');
 	return 0;
 }

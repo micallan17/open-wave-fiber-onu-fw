@@ -2149,9 +2149,12 @@ function LastDropCard() {
     <Card
       title={t("fibre.dropTitle")}
       action={
-        <Badge tone={d ? "warn" : "good"}>
-          {d ? t("fibre.dropCount", { n: d.count }) : t("fibre.dropNone")}
-        </Badge>
+        <div className="flex items-center gap-2">
+          {d?.persisted && <Badge tone="neutral">previous boot</Badge>}
+          <Badge tone={d ? "warn" : "good"}>
+            {d ? t("fibre.dropCount", { n: d.count }) : t("fibre.dropNone")}
+          </Badge>
+        </div>
       }
     >
       {!d ? (

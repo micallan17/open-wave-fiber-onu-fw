@@ -523,6 +523,7 @@ export interface PonDrop {
   rx_uw: number | null;
   tx_uw: number | null;
   temp_c: number | null;
+  persisted?: boolean;
 }
 
 export const usePonDrop = () =>

@@ -200,9 +200,13 @@ static int kept = PON_KEEP_UNKNOWN;
 
 /* O5-drop black-box snapshot state (writes /run/pon-last-drop on O5 -> !O5). */
 #define DROP_FILE "/run/pon-last-drop"
+#define DROP_PERSIST_FILE "/config/pon-last-drop"
+#define DROP_PERSIST_MIN_O5_MS 60000ULL
+#define DROP_PERSIST_COOLDOWN_S 300
 static bool was_o5;
 static uint64_t last_o5_ms;
 static unsigned int drop_count;
+static time_t last_persist_mono;
 
 static long read_sys_long(const char *path, long dflt)
 {
@@ -280,33 +284,60 @@ static void record_o5_drop(const struct pon_dev *d)
 	}
 	read_optics_hwmon(&rx_uw, &tx_uw, &temp_mc);
 
-	f = fopen(DROP_FILE ".tmp", "w");
-	if (f) {
-		fprintf(f,
-			"COUNT=%u\n"
-			"TIME=%lld\n"
-			"UPTIME=%.1f\n"
-			"TO_STATE=%s\n"
-			"PREV_O5_MS=%" PRIu64 "\n"
-			"ALARMS=0x%x\n"
-			"BIP_ERRORS=%" PRIu64 "\n"
-			"PLOAM_CRC=%" PRIu64 "\n"
-			"BWMAP_CRC=%" PRIu64 "\n"
-			"FEC_UNCORR=%" PRIu64 "\n"
-			"RX_UW=%ld\n"
-			"TX_UW=%ld\n"
-			"TEMP_MC=%ld\n",
-			drop_count, (long long)time(NULL), up_s,
-			pon_state_name(d->state), last_o5_ms,
-			(d->have & (1u << PON_A_DEV_ALARMS)) ? d->alarms : 0u,
-			d->stats[PON_A_DEV_STATS_BIP_ERRORS],
-			d->stats[PON_A_DEV_STATS_PLOAM_CRC_ERRORS],
-			d->stats[PON_A_DEV_STATS_BWMAP_CRC_ERRORS],
-			d->stats[PON_A_DEV_STATS_FEC_UNCORRECTABLE_CODEWORDS],
-			rx_uw, tx_uw, temp_mc);
-		fclose(f);
-		chmod(DROP_FILE ".tmp", 0644);
-		rename(DROP_FILE ".tmp", DROP_FILE);
+	{
+		char snap[1024];
+		int n = snprintf(snap, sizeof(snap),
+				 "COUNT=%u\n"
+				 "TIME=%lld\n"
+				 "UPTIME=%.1f\n"
+				 "TO_STATE=%s\n"
+				 "PREV_O5_MS=%" PRIu64 "\n"
+				 "ALARMS=0x%x\n"
+				 "BIP_ERRORS=%" PRIu64 "\n"
+				 "PLOAM_CRC=%" PRIu64 "\n"
+				 "BWMAP_CRC=%" PRIu64 "\n"
+				 "FEC_UNCORR=%" PRIu64 "\n"
+				 "RX_UW=%ld\n"
+				 "TX_UW=%ld\n"
+				 "TEMP_MC=%ld\n",
+				 drop_count, (long long)time(NULL), up_s,
+				 pon_state_name(d->state), last_o5_ms,
+				 (d->have & (1u << PON_A_DEV_ALARMS)) ? d->alarms : 0u,
+				 d->stats[PON_A_DEV_STATS_BIP_ERRORS],
+				 d->stats[PON_A_DEV_STATS_PLOAM_CRC_ERRORS],
+				 d->stats[PON_A_DEV_STATS_BWMAP_CRC_ERRORS],
+				 d->stats[PON_A_DEV_STATS_FEC_UNCORRECTABLE_CODEWORDS],
+				 rx_uw, tx_uw, temp_mc);
+		if (n > 0 && (size_t)n < sizeof(snap)) {
+			f = fopen(DROP_FILE ".tmp", "w");
+			if (f) {
+				fwrite(snap, 1, (size_t)n, f);
+				fclose(f);
+				chmod(DROP_FILE ".tmp", 0644);
+				rename(DROP_FILE ".tmp", DROP_FILE);
+			}
+			/*
+			 * Flash-safe persistence: only save to /config if the link
+			 * was stably in O5 (>= 60 s) and at most once every 5 min
+			 * so a flapping fiber can never wear SPI NOR flash.
+			 */
+			if (last_o5_ms >= DROP_PERSIST_MIN_O5_MS) {
+				struct timespec ts;
+				time_t mono = clock_gettime(CLOCK_MONOTONIC, &ts) ? 0 : ts.tv_sec;
+
+				if (!last_persist_mono ||
+				    mono - last_persist_mono >= DROP_PERSIST_COOLDOWN_S) {
+					f = fopen(DROP_PERSIST_FILE ".tmp", "w");
+					if (f) {
+						fwrite(snap, 1, (size_t)n, f);
+						fclose(f);
+						chmod(DROP_PERSIST_FILE ".tmp", 0644);
+						rename(DROP_PERSIST_FILE ".tmp", DROP_PERSIST_FILE);
+						last_persist_mono = mono ? mono : 1;
+					}
+				}
+			}
+		}
 	}
 	syslog(LOG_WARNING,
 	       "O5 drop #%u -> %s (alarms=0x%x, rx=%ld uW, tx=%ld uW)",

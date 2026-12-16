@@ -33,6 +33,9 @@ pon 2>/dev/null || true
 section "LAST O5 DROP"
 if [ -r /run/pon-last-drop ]; then
 	cat /run/pon-last-drop
+elif [ -r /config/pon-last-drop ]; then
+	echo "(persisted from previous boot)"
+	cat /config/pon-last-drop
 else
 	echo "None since boot"
 fi
