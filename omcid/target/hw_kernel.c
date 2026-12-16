@@ -2076,6 +2076,7 @@ static unsigned int mgmt_vlan(void)
  * frames onu-pvid has the switch trap to the CPU.
  */
 #define PVID_PATH "/run/onu-pvid"
+#define PVID_HGU_PATH "/run/onu-pvid-hgu"
 
 static uint16_t kernel_host_pvid(bool *stick)
 {
@@ -2090,7 +2091,7 @@ static uint16_t kernel_host_pvid(bool *stick)
 		fclose(f);
 	if (pvid < 1 || pvid > 4094)
 		pvid = 1;
-	*stick = pvid == mgmt_vlan();
+	*stick = pvid == mgmt_vlan() || (pvid == 1 && access(PVID_HGU_PATH, F_OK) == 0);
 	f = fopen("/proc/net/vlan/config", "re");
 	while (!*stick && f != NULL && fgets(line, sizeof(line), f) != NULL) {
 		char name[32], dev[32];

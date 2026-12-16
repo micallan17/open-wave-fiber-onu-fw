@@ -111,11 +111,19 @@ rules_on() {
 }
 
 # The PVID $1 in force: recorded for omcid, and the rules of the stick's own
-# VLAN when it is one.
+# VLAN when it is one. When PVID is 1 and /run/onu-pvid-hgu is present (an
+# untagged HGU LAN on eth0), trap untagged frames directly to the CPU without
+# pushing a VLAN tag so omcid/switch never drops them when O5 comes up.
 use() {
 	printf 'PVID=%s\n' "$1" >"$STATE.new" && mv "$STATE.new" "$STATE" || return 1
 	rules_off
-	if [ "$1" != 1 ] && stick_vlan "$1"; then
+	if [ "$1" = 1 ] && [ -e "$RUN/onu-pvid-hgu" ]; then
+		onu-nl clsact add eth0 &&
+			onu-nl filter add eth0 pref "$PVID_TRAP" untagged hw trap || {
+			log "the untagged frames do not reach the HGU LAN on eth0"
+			return 1
+		}
+	elif [ "$1" != 1 ] && stick_vlan "$1"; then
 		rules_on "$1" || {
 			log "the untagged frames do not reach VLAN $1 of the stick's"
 			return 1

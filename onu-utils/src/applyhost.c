@@ -286,9 +286,10 @@ void lan_pvid_sync(bool active)
 	if (has_untagged) {
 		if (state_field(pvid_path, "PVID", cur_pvid) &&
 		    state_field(mgmt_path, "VLAN", mgmt_vlan) &&
-		    *mgmt_vlan && !strcmp(cur_pvid, mgmt_vlan)) {
-			if (!run(0, "onu-pvid", "runtime", "1", NULL))
-				write_text(marker, "1\n", 2);
+		    *mgmt_vlan && (!strcmp(cur_pvid, mgmt_vlan) || !strcmp(cur_pvid, "1"))) {
+			write_text(marker, "1\n", 2);
+			if (run(0, "onu-pvid", "runtime", "1", NULL))
+				rm_f(marker);
 		}
 	} else if (exists(marker)) {
 		rm_f(marker);
