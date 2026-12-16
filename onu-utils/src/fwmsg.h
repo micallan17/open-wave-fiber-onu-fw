@@ -425,7 +425,9 @@ size_t fw_batch_clear(char *buf, size_t cap, uint32_t seq, uint32_t *last);
  *                           a link a session hands its address down by, with
  *                           the DHCP server, and its prefix, with the DHCPv6
  *                           server
- *   lan IFNAME [dhcp]       a local network's interface, with its DHCP server
+ *   lan IFNAME [dhcp] [mgmt]
+ *                           a local network's interface, with its DHCP server
+ *                           and optional local panel/SSH management access
  *   ping in|lans            a ping answered from the operator's side, or from
  *                           the host side's networks
  *
@@ -462,6 +464,7 @@ struct fw_gif {
 	uint8_t kind;
 	bool dhcp;
 	bool dhcp6;
+	bool mgmt;
 };
 
 /**

@@ -191,6 +191,112 @@ void lan_dhcp(int n)
 }
 
 /*
+ * Keep /run/onu-lan-addrs in sync with the active HGU LAN gateway IPs so
+ * onu-run binds pond (Web UI) and dropbear (SSH) on each LAN gateway IP too.
+ * When the address list changes on a live device, respawn pond and dropbear
+ * after a 2-second delay so pond finishes replying to the caller and netifd
+ * finishes adding the new LAN IP first.
+ */
+static void lan_addrs_sync(bool active)
+{
+	char path[PATH_MAX], host[VAL];
+	struct buf want = { 0 }, have = { 0 };
+	int l[MAX_LANS], c = active ? lans(l) : 0;
+	bool changed;
+
+	PATHF(path, "%s/run/onu-lan-addrs", g_root);
+	cat(path, &have);
+	for (int i = 0; i < c; i++) {
+		const char *addr = lan_setting(l[i], "ADDRESS");
+
+		if (addr && *addr) {
+			addr_only(addr, host);
+			buf_printf(&want, "%s\n", host);
+		}
+	}
+	changed = strcmp(buf_str(&want), buf_str(&have)) != 0;
+	if (changed) {
+		if (want.len)
+			write_text(path, want.p, want.len);
+		else
+			rm_f(path);
+		if (!getenv("ONU_ROOT")) {
+			pid_t pid = fork();
+
+			if (pid == 0) {
+				setsid();
+				sleep(2);
+				execl("/bin/sh", "sh", "-c",
+				      "killall pond dropbear 2>/dev/null || true", NULL);
+				_exit(0);
+			}
+		}
+	}
+	buf_free(&want);
+	buf_free(&have);
+}
+
+/* Read KEY=... from a simple KEY=VALUE file into @out; false if absent. */
+static bool state_field(const char *path, const char *key, char *out)
+{
+	struct buf text = { 0 };
+	struct words lines = { 0 };
+	size_t klen = strlen(key);
+	bool found = false;
+
+	*out = '\0';
+	cat(path, &text);
+	words_lines(&lines, buf_str(&text));
+	for (size_t i = 0; i < lines.n; i++) {
+		if (!strncmp(lines.v[i], key, klen) && lines.v[i][klen] == '=') {
+			copy_val(out, lines.v[i] + klen + 1);
+			found = true;
+			break;
+		}
+	}
+	words_free(&lines);
+	buf_free(&text);
+	return found;
+}
+
+/*
+ * When an untagged HGU LAN (eth0) is active and the 2.5GbE port's PVID is
+ * still the default management VLAN (e.g. 4094), switch runtime PVID to 1 so
+ * untagged frames reach the HGU LAN (DHCP + Web UI on the LAN gateway IP).
+ * When the untagged LAN is removed, restore the stored management PVID.
+ */
+static void lan_pvid_sync(bool active)
+{
+	char marker[PATH_MAX], pvid_path[PATH_MAX], mgmt_path[PATH_MAX];
+	char cur_pvid[VAL], mgmt_vlan[VAL], ifn[VAL];
+	int l[MAX_LANS], c = active ? lans(l) : 0;
+	bool has_untagged = false;
+
+	if (getenv("ONU_ROOT"))
+		return;
+	for (int i = 0; i < c; i++) {
+		if (!strcmp(lan_if(l[i], ifn), "eth0")) {
+			has_untagged = true;
+			break;
+		}
+	}
+	PATHF(marker, "%s/run/onu-pvid-hgu", g_root);
+	PATHF(pvid_path, "%s/run/onu-pvid", g_root);
+	PATHF(mgmt_path, "%s/run/onu-mgmt", g_root);
+	if (has_untagged) {
+		if (state_field(pvid_path, "PVID", cur_pvid) &&
+		    state_field(mgmt_path, "VLAN", mgmt_vlan) &&
+		    *mgmt_vlan && !strcmp(cur_pvid, mgmt_vlan)) {
+			if (!run(0, "onu-pvid", "runtime", "1", NULL))
+				write_text(marker, "1\n", 2);
+		}
+	} else if (exists(marker)) {
+		rm_f(marker);
+		run(0, "onu-pvid", "apply", NULL);
+	}
+}
+
+/*
  * The local networks up: netifd's part, each network's DHCP server, and the
  * NAT they go out through; a network that went takes its server with it.
  */
@@ -200,6 +306,8 @@ void lans_up(void)
 	for (int n = 1; n <= MAX_LANS; n++)
 		lan_dhcp(n);
 	lans_fw();
+	lan_addrs_sync(true);
+	lan_pvid_sync(true);
 }
 
 static void lans_down(void)
@@ -213,6 +321,8 @@ static void lans_down(void)
 	}
 	run(0, "onu-net", "del", "nets", NULL);
 	fw_clear();
+	lan_addrs_sync(false);
+	lan_pvid_sync(false);
 }
 
 /* Whether the switch's L3 engine decrements the TTL or hop limit of what it routes. */

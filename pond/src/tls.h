@@ -19,7 +19,7 @@
 #include <stdbool.h>
 
 /* The address of each -l, up to POND_LISTEN_MAX; its host is a template. */
-#define TLS_LISTEN_MAX 4
+#define TLS_LISTEN_MAX 20
 
 /*
  * Take the key of @keyfile, or none with NULL, the own certificate of

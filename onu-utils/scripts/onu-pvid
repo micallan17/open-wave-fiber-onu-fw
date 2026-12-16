@@ -194,6 +194,15 @@ set_now() {
 	use "$1" && store "$1"
 }
 
+runtime() {
+	valid "$1" || {
+		log "not a PVID: $1"
+		return 2
+	}
+	rm -f "$TRIAL"
+	use "$1"
+}
+
 apply() {
 	def=$(default_pvid)
 	pvid=$(field SFP_PVID "$SYSTEM")
@@ -212,9 +221,10 @@ keep) keep ;;
 revert) revert ;;
 expire) expire "${2:-}" ;;
 set) set_now "${2:-}" ;;
+runtime) runtime "${2:-}" ;;
 apply) apply ;;
 *)
-	echo "usage: onu-pvid status|try PVID|keep|revert|set PVID|apply" >&2
+	echo "usage: onu-pvid status|try PVID|keep|revert|set PVID|runtime PVID|apply" >&2
 	exit 2
 	;;
 esac

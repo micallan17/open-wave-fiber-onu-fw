@@ -1248,6 +1248,8 @@ static bool takes_of(struct fw_gif *f, const char *a, const char *b)
 			f->dhcp = true;
 		else if (!strcmp(w[i], "dhcp6") && !f->dhcp6 && f->kind == FW_G_LINK)
 			f->dhcp6 = true;
+		else if (!strcmp(w[i], "mgmt") && !f->mgmt && f->kind == FW_G_LAN)
+			f->mgmt = true;
 		else
 			return false;
 	}
@@ -1371,6 +1373,22 @@ static void take_udp(struct batch *bt, const struct fw_out *in, uint16_t port)
 	rule_end(bt, nlh, exprs);
 }
 
+/* A TCP connection to @port that comes in by @in accepted, of either family. */
+static void take_tcp(struct batch *bt, const struct fw_out *in, uint16_t port)
+{
+	static const uint8_t tcp = IPPROTO_TCP;
+	uint16_t p = htons(port);
+	struct nlattr *exprs;
+	struct nlmsghdr *nlh = guard_rule(bt, INPUT, in, &exprs);
+
+	meta(nlh, NFT_META_L4PROTO);
+	cmp(nlh, NFT_CMP_EQ, &tcp, sizeof(tcp));
+	payload(nlh, NFT_PAYLOAD_TRANSPORT_HEADER, 2, 2);
+	cmp(nlh, NFT_CMP_EQ, &p, sizeof(p));
+	verdict(nlh, NF_ACCEPT);
+	rule_end(bt, nlh, exprs);
+}
+
 /* What comes in by the host link to the address on it, a bench's, accepted. */
 static void take_data(struct batch *bt, const struct fw_guard *g)
 {
@@ -1418,6 +1436,11 @@ static void take_gif(struct batch *bt, const struct fw_guard *g, const struct fw
 	if (f->dhcp6) {
 		take_udp(bt, &f->dev, DHCP6_SERVER_PORT);
 		take_icmp(bt, &f->dev, IPPROTO_ICMPV6, ND_ROUTER_SOLICIT);
+	}
+	if (f->kind == FW_G_LAN && f->mgmt) {
+		take_tcp(bt, &f->dev, 80);
+		take_tcp(bt, &f->dev, 443);
+		take_tcp(bt, &f->dev, 22);
 	}
 	/* A local network carries no IPv6 of the stick's (onu-apply). */
 	if (f->kind != FW_G_LAN) {
