@@ -265,14 +265,14 @@ static bool state_field(const char *path, const char *key, char *out)
  * untagged frames reach the HGU LAN (DHCP + Web UI on the LAN gateway IP).
  * When the untagged LAN is removed, restore the stored management PVID.
  */
-static void lan_pvid_sync(bool active)
+void lan_pvid_sync(bool active)
 {
 	char marker[PATH_MAX], pvid_path[PATH_MAX], mgmt_path[PATH_MAX];
 	char cur_pvid[VAL], mgmt_vlan[VAL], ifn[VAL];
 	int l[MAX_LANS], c = active ? lans(l) : 0;
 	bool has_untagged = false;
 
-	if (getenv("ONU_ROOT"))
+	if (getenv("ONU_ROOT") || exists(TRIAL))
 		return;
 	for (int i = 0; i < c; i++) {
 		if (!strcmp(lan_if(l[i], ifn), "eth0")) {

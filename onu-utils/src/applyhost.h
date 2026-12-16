@@ -9,6 +9,7 @@
 #include "applyutil.h"
 
 void lan_dhcp(int n);
+void lan_pvid_sync(bool active);
 void lans_up(void);
 void pass_up(void);
 void pass_down(void);

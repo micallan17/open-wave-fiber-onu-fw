@@ -571,6 +571,8 @@ static void confirm(void)
 		log_msg("the change is kept until the next start only");
 	rm_f(TRIAL);
 	rm_rf(KEPT);
+	load_mode();
+	lan_pvid_sync(!strcmp(g_mode, "passthrough"));
 	log_msg("the change is confirmed");
 }
 
