@@ -72,8 +72,11 @@ EOF
 		/usr/sbin/onu-config import <"$tmp/out/config.env"
 		if [ -f "$tmp/out/hwopt.conf" ] && [ -d /config ]; then
 			grep -E '^(GPON_MCAST_DROP|SFP_PAUSE)=[01]$' "$tmp/out/hwopt.conf" >"$tmp/hwopt.clean" || true
-			mv "$tmp/hwopt.clean" /config/hwopt.conf
-			chmod 644 /config/hwopt.conf
+			# /config is mounted read-only at runtime (ADR 0016); remount rw briefly.
+			if mount -o remount,rw /config 2>/dev/null; then
+				mv "$tmp/hwopt.clean" /config/hwopt.conf && chmod 644 /config/hwopt.conf && sync
+				mount -o remount,ro /config 2>/dev/null || true
+			fi
 		fi
 	else
 		# Backward compatibility with legacy plain KEY=VALUE .txt backups.

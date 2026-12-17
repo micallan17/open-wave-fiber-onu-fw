@@ -31,6 +31,7 @@
 #include <time.h>
 #include <unistd.h>
 #include <net/if.h>
+#include <sys/mount.h>
 #include <sys/stat.h>
 #include <sys/wait.h>
 
@@ -327,14 +328,22 @@ static void record_o5_drop(const struct pon_dev *d)
 
 				if (!last_persist_mono ||
 				    mono - last_persist_mono >= DROP_PERSIST_COOLDOWN_S) {
+					/* /config is mounted read-only at runtime (ADR 0016). */
+					bool remounted = mount(NULL, "/config", NULL,
+							       MS_REMOUNT, NULL) == 0;
+
 					f = fopen(DROP_PERSIST_FILE ".tmp", "w");
 					if (f) {
 						fwrite(snap, 1, (size_t)n, f);
 						fclose(f);
 						chmod(DROP_PERSIST_FILE ".tmp", 0644);
 						rename(DROP_PERSIST_FILE ".tmp", DROP_PERSIST_FILE);
+						sync();
 						last_persist_mono = mono ? mono : 1;
 					}
+					if (remounted)
+						mount(NULL, "/config", NULL,
+						      MS_REMOUNT | MS_RDONLY, NULL);
 				}
 			}
 		}

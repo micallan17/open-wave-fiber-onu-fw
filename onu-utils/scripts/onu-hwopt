@@ -37,10 +37,13 @@ write_state() {
 
 save_conf() {
 	if [ -d /config ]; then
+		# /config is mounted read-only at runtime (ADR 0016); remount rw briefly.
+		mount -o remount,rw /config 2>/dev/null || return 0
 		{
 			printf 'GPON_MCAST_DROP=%s\n' "$GPON_MCAST_DROP"
 			printf 'SFP_PAUSE=%s\n' "$SFP_PAUSE"
-		} >"$CONF.tmp" && mv "$CONF.tmp" "$CONF" && sync
+		} >"$CONF.tmp" && chmod 644 "$CONF.tmp" && mv "$CONF.tmp" "$CONF" && sync
+		mount -o remount,ro /config 2>/dev/null || true
 	fi
 }
 
