@@ -977,9 +977,9 @@ int prov_optics_history(struct prov_buf *out)
 }
 
 #define LOGS_BUF_CAP 32768
-#define LOGS_MAX_LINES 120
+#define LOGS_MAX_LINES 45
 #define LOGS_TAIL_CAP 16384
-#define LOGS_TAIL_LINES 80
+#define LOGS_TAIL_LINES 45
 
 static const char *log_channel(const char *s)
 {
@@ -994,13 +994,16 @@ static const char *log_channel(const char *s)
 }
 
 #ifdef __linux__
-static void emit_log_entry(struct prov_buf *out, int level, const char *channel,
-			   const char *raw, size_t len, bool *need_comma)
+static void emit_log_entry(struct prov_buf *out, size_t limit, int level,
+			   const char *channel, const char *raw, size_t len,
+			   bool *need_comma)
 {
 	char clean[512];
 	size_t clen;
 
-	if (out->len + sizeof(clean) + 128 >= out->cap)
+	if (limit > out->cap)
+		limit = out->cap;
+	if (out->len + sizeof(clean) + 128 >= limit)
 		return;
 	while (len > 0 && (raw[len - 1] == '\r' || raw[len - 1] == '\n'))
 		len--;
@@ -1042,8 +1045,18 @@ static int infer_log_level(const char *s, size_t len)
 	return 6;
 }
 
-static void emit_tail_file(struct prov_buf *out, const char *path,
-			   const char *channel, bool *need_comma)
+static bool is_kern_syslog(const char *s, size_t len)
+{
+	char tmp[128];
+	size_t n = len < sizeof(tmp) - 1 ? len : sizeof(tmp) - 1;
+
+	memcpy(tmp, s, n);
+	tmp[n] = '\0';
+	return strstr(tmp, " kern.") != NULL;
+}
+
+static void emit_tail_file(struct prov_buf *out, size_t limit, const char *path,
+			   const char *channel, bool skip_kern, bool *need_comma)
 {
 	FILE *f = fopen(path, "re");
 	char *buf;
@@ -1085,7 +1098,7 @@ static void emit_tail_file(struct prov_buf *out, const char *path,
 		char *nl = strchr(p, '\n');
 		size_t len = nl ? (size_t)(nl - p) : strlen(p);
 
-		if (len > 0) {
+		if (len > 0 && (!skip_kern || !is_kern_syslog(p, len))) {
 			lines[head] = p;
 			lens[head] = len;
 			head = (head + 1) % LOGS_TAIL_LINES;
@@ -1100,7 +1113,7 @@ static void emit_tail_file(struct prov_buf *out, const char *path,
 	for (i = 0; i < count; i++) {
 		unsigned int idx = (start + i) % LOGS_TAIL_LINES;
 
-		emit_log_entry(out, infer_log_level(lines[idx], lens[idx]),
+		emit_log_entry(out, limit, infer_log_level(lines[idx], lens[idx]),
 			       channel, lines[idx], lens[idx], need_comma);
 	}
 	free(buf);
@@ -1141,6 +1154,9 @@ int prov_logs(struct prov_buf *out)
 				break;
 			p = nl + 1;
 		}
+		size_t klimit = out->cap / 3;
+		if (klimit < 4096)
+			klimit = 4096;
 		start = count == LOGS_MAX_LINES ? head : 0;
 		for (i = 0; i < count; i++) {
 			unsigned int idx = (start + i) % LOGS_MAX_LINES;
@@ -1159,12 +1175,12 @@ int prov_logs(struct prov_buf *out)
 			plen = len < sizeof(probe) - 1 ? len : sizeof(probe) - 1;
 			memcpy(probe, line, plen);
 			probe[plen] = '\0';
-			emit_log_entry(out, level, log_channel(probe), line, len, &need_comma);
+			emit_log_entry(out, klimit, level, log_channel(probe), line, len, &need_comma);
 		}
 	}
 	free(buf);
-	emit_tail_file(out, "/run/messages", "service", &need_comma);
-	emit_tail_file(out, "/run/omcid.log", "omci", &need_comma);
+	emit_tail_file(out, (out->cap * 2) / 3, "/run/messages", "service", true, &need_comma);
+	emit_tail_file(out, out->cap, "/run/omcid.log", "omci", false, &need_comma);
 	pv_close(out, ']');
 	pv_close(out, '}');
 	return 0;
