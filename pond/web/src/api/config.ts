@@ -7,6 +7,7 @@
  * it, and the live figures show the result at the next poll.
  */
 
+import { decryptBackup, encryptBackup, isEncryptedBackup } from "../lib/backupCrypto";
 import {
   mutationOptions,
   type QueryClient,
@@ -794,8 +795,11 @@ export async function downloadFlash(secret: string): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-/* Download all stored KEY=VALUE settings (requires root's password). */
-export async function downloadConfig(secret: string): Promise<void> {
+/*
+ * Download all stored settings as a .tar.gz bundle, or client-side AES-256-GCM
+ * encrypted .reefos when @passphrase is provided (requires root's password).
+ */
+export async function downloadConfig(secret: string, passphrase?: string): Promise<boolean> {
   let response: Response;
   try {
     response = await fetch("/api/config/backup", {
@@ -819,21 +823,44 @@ export async function downloadConfig(secret: string): Promise<void> {
       reply?.retry_after,
     );
   }
-  const blob = await response.blob();
-  const name =
+  const raw = await response.arrayBuffer();
+  let name =
     /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ??
     "reefos-config.tar.gz";
+  let payload: BlobPart = raw;
+  const encrypted = Boolean(passphrase && passphrase.length > 0);
+  if (encrypted && passphrase) {
+    const enc = await encryptBackup(raw, passphrase);
+    payload = new Uint8Array(enc);
+    name = name.replace(/\.tar\.gz$|\.txt$/i, "") + ".reefos";
+  }
+  const blob = new Blob([payload], { type: "application/octet-stream" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = name;
   a.click();
   URL.revokeObjectURL(url);
+  return encrypted;
 }
 
-/* Atomically import a .tar.gz config bundle (or legacy .txt; requires root's password). */
-export async function restoreConfig(file: File, secret: string): Promise<void> {
-  const bytes = await file.arrayBuffer();
+/*
+ * Atomically import a .reefos (encrypted), .tar.gz, or legacy .txt config
+ * backup (requires root's password; @passphrase required for .reefos).
+ */
+export async function restoreConfig(
+  file: File,
+  secret: string,
+  passphrase?: string,
+): Promise<void> {
+  let body: BodyInit = await file.arrayBuffer();
+  if (isEncryptedBackup(body as ArrayBuffer)) {
+    if (!passphrase) {
+      throw new Error("Enter the backup passphrase before restoring an encrypted .reefos file.");
+    }
+    const plain = await decryptBackup(body as ArrayBuffer, passphrase);
+    body = new Uint8Array(plain);
+  }
   let response: Response;
   try {
     response = await fetch("/api/config/restore", {
@@ -845,7 +872,7 @@ export async function restoreConfig(file: File, secret: string): Promise<void> {
       },
       credentials: "same-origin",
       cache: "no-store",
-      body: bytes,
+      body,
     });
   } catch {
     throw new OfflineError();

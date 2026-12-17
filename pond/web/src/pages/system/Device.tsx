@@ -56,6 +56,7 @@ import {
   kernelRecord,
   lastLines,
 } from "../../lib/crash";
+import { hasWebCrypto, isEncryptedBackup } from "../../lib/backupCrypto";
 import { duration, localDateTime, utcTooltip } from "../../lib/format";
 import { DEFAULT_PRODUCT, PRODUCT_MAX, productField, productSlug } from "../../lib/product";
 import { reason } from "../../lib/read";
@@ -652,7 +653,9 @@ function Maintenance() {
   const [failed, setFailed] = useState<unknown>(null);
   const [cfgState, setCfgState] = useState<"idle" | "ok" | "err">("idle");
   const [cfgMsg, setCfgMsg] = useState("");
+  const [cfgPass, setCfgPass] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
+  const cryptoOk = hasWebCrypto();
   return (
     <Card title={t("system.maintenance")}>
       <div className="grid gap-2">
@@ -711,15 +714,27 @@ function Maintenance() {
             onClick={() =>
               confirm.open({
                 title: "Backup configuration",
-                body: "Download all stored settings (GPON identity, management IP/VLAN, WAN/LAN, NTP). Keep this file private.",
-                action: "Download backup",
+                body: cfgPass
+                  ? "Download an AES-256-GCM encrypted .reefos backup using your passphrase. Decrypt in this panel or offline with tools/decrypt-backup.py."
+                  : "Download an unencrypted .tar.gz backup (all stored settings and hardware options). Enter a passphrase below to encrypt it, or keep this file private.",
+                action: cfgPass ? "Download .reefos" : "Download .tar.gz",
                 danger: false,
                 rootPassword: true,
                 run: async (secret) => {
                   setCfgState("idle");
-                  await downloadConfig(secret);
-                  setCfgState("ok");
-                  setCfgMsg("Configuration backup downloaded.");
+                  try {
+                    const enc = await downloadConfig(secret, cfgPass || undefined);
+                    setCfgState("ok");
+                    setCfgMsg(
+                      enc
+                        ? "Encrypted .reefos backup downloaded."
+                        : "Unencrypted .tar.gz backup downloaded.",
+                    );
+                  } catch (err) {
+                    setCfgState("err");
+                    setCfgMsg(err instanceof Error ? err.message : reason(t, err));
+                    throw err;
+                  }
                 },
               })
             }
@@ -738,27 +753,37 @@ function Maintenance() {
           <input
             ref={fileRef}
             type="file"
-            accept=".tar.gz,.tgz,.txt,application/gzip,text/plain"
+            accept=".reefos,.tar.gz,.tgz,.txt,application/gzip,text/plain"
             className="hidden"
-            onChange={(e) => {
+            onChange={async (e) => {
               const file = e.currentTarget.files?.[0];
               e.currentTarget.value = "";
               if (!file) return;
+              const head = await file.slice(0, 64).arrayBuffer();
+              const needsPass = isEncryptedBackup(head);
+              if (needsPass && !cfgPass) {
+                setCfgState("err");
+                setCfgMsg("Enter the backup passphrase first, then select the .reefos file again.");
+                return;
+              }
+              setCfgState("idle");
               confirm.open({
                 title: "Restore configuration",
-                body: `Import settings from "${file.name}"? All lines are validated before writing. Restart the ONU after restoring.`,
+                body: needsPass
+                  ? `Decrypt and import "${file.name}" using your passphrase? All lines are validated before writing. Restart the ONU after restoring.`
+                  : `Import settings from "${file.name}"? All lines are validated before writing. Restart the ONU after restoring.`,
                 action: "Restore",
                 danger: true,
                 rootPassword: true,
                 run: async (secret) => {
                   setCfgState("idle");
                   try {
-                    await restoreConfig(file, secret);
+                    await restoreConfig(file, secret, cfgPass || undefined);
                     setCfgState("ok");
                     setCfgMsg("Configuration restored. Restart the ONU to apply.");
                   } catch (err) {
                     setCfgState("err");
-                    setCfgMsg(reason(t, err));
+                    setCfgMsg(err instanceof Error ? err.message : reason(t, err));
                     throw err;
                   }
                 },
@@ -766,9 +791,20 @@ function Maintenance() {
             }}
           />
         </div>
+        {cryptoOk && (
+          <input
+            type="password"
+            value={cfgPass}
+            onInput={(e) => setCfgPass(e.currentTarget.value)}
+            placeholder="Optional backup passphrase (AES-256-GCM .reefos)"
+            autoComplete="new-password"
+            className="input input-xs input-bordered w-full max-w-xs"
+          />
+        )}
         <Hint>
-          Exports or restores a .tar.gz bundle (all settings, hardware options, and metadata; also
-          accepts legacy .txt backups). Requires root password.
+          {cryptoOk
+            ? "Leave passphrase blank for plain .tar.gz, or set one to encrypt as .reefos (PBKDF2-SHA256 + AES-256-GCM; decryptable offline via tools/decrypt-backup.py). Also restores .tar.gz and legacy .txt."
+            : "Exports or restores a .tar.gz bundle (also accepts legacy .txt). Open over HTTPS to enable AES-256-GCM .reefos encryption."}
         </Hint>
         {cfgState === "ok" && <SaveState state="ok" message={cfgMsg} />}
         {cfgState === "err" && (
