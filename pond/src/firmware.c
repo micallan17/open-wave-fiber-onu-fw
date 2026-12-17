@@ -37,6 +37,7 @@
 #include "auth.h"
 #include "bus.h"
 #include "firmware.h"
+#include "later.h"
 #include "prov.h"
 #include "providers.h"
 
@@ -463,44 +464,80 @@ void firmware_config_backup(struct mg_connection *c, struct mg_http_message *hm)
 		return;
 	product_slug(slug, sizeof(slug));
 	running_version(version, sizeof(version));
-	snprintf(name, sizeof(name), "%s-config-%s.txt", slug, version);
+	snprintf(name, sizeof(name), "%s-config-%s.tar.gz", slug, version);
 	stream_out(c, "config_backup", pw, name);
 	explicit_bzero(pw, sizeof(pw));
 }
 
-void firmware_config_restore(struct mg_connection *c, struct mg_http_message *hm)
-{
-	static const char *const names[] = { "password" };
-	char pw[AUTH_SECRET_MAX + 1], out[512] = "";
-	const char *values[1] = { pw };
-	char *body;
-	int rc;
+static struct {
+	bool running;
+	struct mg_mgr *mgr;
+	unsigned long id;
+} cfg_op;
 
-	if (!confirmed(c, hm, pw, sizeof(pw)))
+static void cfg_restore_done(void *ctx, int code, const char *output)
+{
+	struct mg_connection *c = later_conn(cfg_op.mgr, cfg_op.id);
+
+	(void)ctx;
+	cfg_op.running = false;
+	if (!c)
 		return;
-	if (hm->body.len == 0 || hm->body.len > 65536) {
-		explicit_bzero(pw, sizeof(pw));
-		reply(c, 400, "invalid", "config backup must be between 1 and 65536 bytes");
-		return;
-	}
-	body = malloc(hm->body.len + 1);
-	if (!body) {
-		explicit_bzero(pw, sizeof(pw));
-		reply(c, 500, "memory", "out of memory");
-		return;
-	}
-	memcpy(body, hm->body.buf, hm->body.len);
-	body[hm->body.len] = '\0';
-	rc = bus_act("config_restore", names, values, 1, body, out, sizeof(out));
-	explicit_bzero(pw, sizeof(pw));
-	explicit_bzero(body, hm->body.len);
-	free(body);
-	if (rc == 0)
+	if (code == 0)
 		mg_http_reply(c, 200, "Content-Type: application/json\r\n", "{\"ok\":true}");
-	else if (rc == -EACCES)
+	else if (code == -EACCES)
 		reply(c, 403, "forbidden", "wrong password");
 	else
-		reply(c, 400, "config_restore", *out ? out : "config import failed");
+		reply(c, 400, "config_restore", (output && *output) ? output : "config import failed");
+}
+
+void firmware_config_restore(struct mg_connection *c, struct mg_http_message *hm)
+{
+	char pw[AUTH_SECRET_MAX + 1];
+	int fds[2], rc;
+	size_t off = 0;
+
+	if (cfg_op.running) {
+		reply(c, 409, "busy", "a configuration restore is already under way");
+		return;
+	}
+	if (!confirmed(c, hm, pw, sizeof(pw)))
+		return;
+	/* Keep below the 64 KiB pipe buffer so writing the bundle never blocks. */
+	if (hm->body.len == 0 || hm->body.len > 60000) {
+		explicit_bzero(pw, sizeof(pw));
+		reply(c, 400, "invalid", "config backup must be between 1 and 60000 bytes");
+		return;
+	}
+	if (pipe2(fds, O_CLOEXEC)) {
+		explicit_bzero(pw, sizeof(pw));
+		reply(c, 500, "pipe", strerror(errno));
+		return;
+	}
+	while (off < hm->body.len) {
+		ssize_t w = write(fds[1], hm->body.buf + off, hm->body.len - off);
+
+		if (w <= 0) {
+			if (w < 0 && errno == EINTR)
+				continue;
+			close(fds[0]);
+			close(fds[1]);
+			explicit_bzero(pw, sizeof(pw));
+			reply(c, 500, "write", "could not buffer config backup");
+			return;
+		}
+		off += (size_t)w;
+	}
+	close(fds[1]);
+	cfg_op.running = true;
+	cfg_op.mgr = c->mgr;
+	cfg_op.id = c->id;
+	rc = bus_act_start("config_restore", fds[0], pw, cfg_restore_done, NULL);
+	explicit_bzero(pw, sizeof(pw));
+	if (rc) {
+		cfg_op.running = false;
+		reply(c, 500, "not started", strerror(-rc));
+	}
 }
 
 void firmware_diagnostics(struct mg_connection *c)

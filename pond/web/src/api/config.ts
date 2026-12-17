@@ -822,7 +822,7 @@ export async function downloadConfig(secret: string): Promise<void> {
   const blob = await response.blob();
   const name =
     /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ??
-    "reefos-config.txt";
+    "reefos-config.tar.gz";
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -831,21 +831,21 @@ export async function downloadConfig(secret: string): Promise<void> {
   URL.revokeObjectURL(url);
 }
 
-/* Atomically import a KEY=VALUE config backup (requires root's password). */
+/* Atomically import a .tar.gz config bundle (or legacy .txt; requires root's password). */
 export async function restoreConfig(file: File, secret: string): Promise<void> {
-  const text = await file.text();
+  const bytes = await file.arrayBuffer();
   let response: Response;
   try {
     response = await fetch("/api/config/restore", {
       method: "POST",
       headers: {
         "X-Pond": "1",
-        "Content-Type": "text/plain; charset=utf-8",
+        "Content-Type": "application/octet-stream",
         ...passwordHeader(secret),
       },
       credentials: "same-origin",
       cache: "no-store",
-      body: text,
+      body: bytes,
     });
   } catch {
     throw new OfflineError();

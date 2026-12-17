@@ -1,0 +1,88 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 Allan & Contributors
+#
+# onu-cfgbackup: export or restore a ReefOS configuration bundle (.tar.gz).
+#
+#   onu-cfgbackup backup    write a .tar.gz bundle to stdout containing
+#                           manifest.txt, config.env (onu-config list), and
+#                           hwopt.conf (when /config/hwopt.conf exists).
+#   onu-cfgbackup restore   read a .tar.gz bundle (or legacy plain KEY=VALUE
+#                           text) from stdin, validate strictly, and apply via
+#                           onu-config import (atomic) + /config/hwopt.conf.
+
+set -eu
+
+tmp=$(mktemp -d /tmp/cfgbackup.XXXXXX)
+trap 'rm -rf "$tmp"' EXIT
+
+backup() {
+	ver=$(sed -n 's/^VERSION_ID=//p' /etc/os-release 2>/dev/null | tr -d '"' | head -n 1)
+	[ -n "$ver" ] || ver=unknown
+	{
+		echo "FORMAT=1"
+		echo "BOARD=ubnt_wave_fiber_onu"
+		echo "VERSION=$ver"
+		echo "DATE=$(TZ=UTC date '+%Y-%m-%dT%H:%M:%SZ' 2>/dev/null || echo unknown)"
+	} >"$tmp/manifest.txt"
+
+	/usr/sbin/onu-config list >"$tmp/config.env"
+
+	files="manifest.txt config.env"
+	if [ -r /config/hwopt.conf ]; then
+		cp /config/hwopt.conf "$tmp/hwopt.conf"
+		files="$files hwopt.conf"
+	fi
+
+	# Explicit pipe avoids relying on BusyBox FEATURE_SEAMLESS_GZ.
+	# shellcheck disable=SC2086
+	tar -C "$tmp" -cf - $files | gzip -c
+}
+
+restore() {
+	# Cap input at 64 KiB (a real bundle is ~1 KiB).
+	dd bs=1024 count=65 of="$tmp/in" 2>/dev/null
+	if [ ! -s "$tmp/in" ]; then
+		echo "empty configuration backup" >&2
+		return 1
+	fi
+
+	if gunzip -t "$tmp/in" 2>/dev/null; then
+		# Strict whitelist against path traversal / unexpected members.
+		while IFS= read -r member; do
+			case "$member" in
+			manifest.txt | config.env | hwopt.conf | ./manifest.txt | ./config.env | ./hwopt.conf) ;;
+			*)
+				echo "unexpected archive entry: $member" >&2
+				return 1
+				;;
+			esac
+		done <<EOF
+$(gunzip -c "$tmp/in" | tar -tf -)
+EOF
+		mkdir -p "$tmp/out"
+		gunzip -c "$tmp/in" | tar -C "$tmp/out" -xf -
+		if [ ! -f "$tmp/out/config.env" ]; then
+			echo "backup archive is missing config.env" >&2
+			return 1
+		fi
+		/usr/sbin/onu-config import <"$tmp/out/config.env"
+		if [ -f "$tmp/out/hwopt.conf" ] && [ -d /config ]; then
+			grep -E '^(GPON_MCAST_DROP|SFP_PAUSE)=[01]$' "$tmp/out/hwopt.conf" >"$tmp/hwopt.clean" || true
+			mv "$tmp/hwopt.clean" /config/hwopt.conf
+			chmod 644 /config/hwopt.conf
+		fi
+	else
+		# Backward compatibility with legacy plain KEY=VALUE .txt backups.
+		/usr/sbin/onu-config import <"$tmp/in"
+	fi
+}
+
+case "${1:-}" in
+backup) backup ;;
+restore) restore ;;
+*)
+	echo "usage: onu-cfgbackup backup|restore" >&2
+	exit 2
+	;;
+esac

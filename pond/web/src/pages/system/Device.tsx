@@ -738,7 +738,7 @@ function Maintenance() {
           <input
             ref={fileRef}
             type="file"
-            accept=".txt,text/plain"
+            accept=".tar.gz,.tgz,.txt,application/gzip,text/plain"
             className="hidden"
             onChange={(e) => {
               const file = e.currentTarget.files?.[0];
@@ -766,7 +766,10 @@ function Maintenance() {
             }}
           />
         </div>
-        <Hint>Exports or restores all stored KEY=VALUE settings (requires root password).</Hint>
+        <Hint>
+          Exports or restores a .tar.gz bundle (all settings, hardware options, and metadata; also
+          accepts legacy .txt backups). Requires root password.
+        </Hint>
         {cfgState === "ok" && <SaveState state="ok" message={cfgMsg} />}
         {cfgState === "err" && (
           <p role="alert" className="text-sm text-error">
