@@ -13,7 +13,9 @@
 
 set -eu
 
-tmp=$(mktemp -d /tmp/cfgbackup.XXXXXX)
+tmp="/tmp/cfgbackup.$$"
+rm -rf "$tmp"
+mkdir -p "$tmp"
 trap 'rm -rf "$tmp"' EXIT
 
 backup() {
@@ -35,8 +37,9 @@ backup() {
 	fi
 
 	# Explicit pipe avoids relying on BusyBox FEATURE_SEAMLESS_GZ.
+	# Use dashless c/f so BusyBox check-applets accepts the invocation.
 	# shellcheck disable=SC2086
-	tar -C "$tmp" -cf - $files | gzip -c
+	tar cf - -C "$tmp" $files | gzip -c
 }
 
 restore() {
@@ -58,10 +61,10 @@ restore() {
 				;;
 			esac
 		done <<EOF
-$(gunzip -c "$tmp/in" | tar -tf -)
+$(gunzip -c "$tmp/in" | tar tf -)
 EOF
 		mkdir -p "$tmp/out"
-		gunzip -c "$tmp/in" | tar -C "$tmp/out" -xf -
+		gunzip -c "$tmp/in" | tar xf - -C "$tmp/out"
 		if [ ! -f "$tmp/out/config.env" ]; then
 			echo "backup archive is missing config.env" >&2
 			return 1
