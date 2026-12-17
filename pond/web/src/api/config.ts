@@ -581,7 +581,7 @@ export const useOpticsHistory = () =>
 
 export interface LogEntry {
   level: number;
-  channel: "gpon" | "network" | "system";
+  channel: "gpon" | "network" | "service" | "omci" | "system";
   text: string;
 }
 
@@ -792,6 +792,77 @@ export async function downloadFlash(secret: string): Promise<void> {
   a.download = name;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/* Download all stored KEY=VALUE settings (requires root's password). */
+export async function downloadConfig(secret: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch("/api/config/backup", {
+      headers: { "X-Pond": "1", ...passwordHeader(secret) },
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    throw new OfflineError();
+  }
+  if (!response.ok) {
+    const reply = (await response.json().catch(() => null)) as {
+      error?: string;
+      detail?: string;
+      retry_after?: number;
+    } | null;
+    throw new ApiError(
+      response.status,
+      reply?.error ?? response.statusText,
+      reply?.detail,
+      reply?.retry_after,
+    );
+  }
+  const blob = await response.blob();
+  const name =
+    /filename="([^"]+)"/.exec(response.headers.get("Content-Disposition") ?? "")?.[1] ??
+    "reefos-config.txt";
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* Atomically import a KEY=VALUE config backup (requires root's password). */
+export async function restoreConfig(file: File, secret: string): Promise<void> {
+  const text = await file.text();
+  let response: Response;
+  try {
+    response = await fetch("/api/config/restore", {
+      method: "POST",
+      headers: {
+        "X-Pond": "1",
+        "Content-Type": "text/plain; charset=utf-8",
+        ...passwordHeader(secret),
+      },
+      credentials: "same-origin",
+      cache: "no-store",
+      body: text,
+    });
+  } catch {
+    throw new OfflineError();
+  }
+  if (!response.ok) {
+    const reply = (await response.json().catch(() => null)) as {
+      error?: string;
+      detail?: string;
+      retry_after?: number;
+    } | null;
+    throw new ApiError(
+      response.status,
+      reply?.error ?? response.statusText,
+      reply?.detail,
+      reply?.retry_after,
+    );
+  }
 }
 
 /*

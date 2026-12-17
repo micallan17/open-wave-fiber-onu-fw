@@ -38,6 +38,8 @@
                 "update_commit",
                 "update_copy",
                 "update_backup",
+                "config_backup",
+                "config_restore",
                 "diagnostics",
                 "hwopt",
                 "ssh_state",

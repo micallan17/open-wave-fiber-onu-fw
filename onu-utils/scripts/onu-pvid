@@ -68,9 +68,14 @@ uptime_s() {
 	cut -d. -f1 "$ROOT/proc/uptime"
 }
 
+default_pvid() {
+	m=$(field VLAN "$MGMT")
+	valid "$m" && echo "$m" || echo 4094
+}
+
 current() {
 	p=$(field PVID "$STATE")
-	valid "$p" && echo "$p" || echo 4094
+	valid "$p" && echo "$p" || default_pvid
 }
 
 # Whether VLAN $1 is the stick's own on the host link: management's, or a
@@ -190,11 +195,12 @@ set_now() {
 }
 
 apply() {
+	def=$(default_pvid)
 	pvid=$(field SFP_PVID "$SYSTEM")
-	[ -n "$pvid" ] || pvid=4094
+	[ -n "$pvid" ] || pvid=$def
 	valid "$pvid" || {
-		log "the store's PVID is not one: $pvid; 4094 instead"
-		pvid=4094
+		log "the store's PVID is not one: $pvid; $def instead"
+		pvid=$def
 	}
 	use "$pvid"
 }

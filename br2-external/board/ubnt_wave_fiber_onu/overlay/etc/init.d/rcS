@@ -61,6 +61,8 @@ warn() {
 # (its default), of 64 KiB each, and klogd copies the kernel's messages into
 # it. Like every service of the stick, procd starts each again 2 s after it
 # ends, and never gives up (onu-svc's default).
+: >/run/messages && chmod 644 /run/messages 2>/dev/null || true
+: >/run/omcid.log && chmod 644 /run/omcid.log 2>/dev/null || true
 onu-svc start syslogd -- /sbin/syslogd -n -O /run/messages -s 64 || warn "no system log"
 onu-svc start klogd -- /sbin/klogd -n || warn "the kernel's messages do not reach the system log"
 

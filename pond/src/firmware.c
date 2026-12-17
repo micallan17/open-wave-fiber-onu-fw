@@ -451,6 +451,58 @@ void firmware_backup(struct mg_connection *c, struct mg_http_message *hm)
 	explicit_bzero(pw, sizeof(pw));
 }
 
+void firmware_config_backup(struct mg_connection *c, struct mg_http_message *hm)
+{
+	char name[128], version[64], slug[PRODUCT_NAME_MAX + 1], pw[AUTH_SECRET_MAX + 1];
+
+	if (up.running || down.running) {
+		reply(c, 409, "busy", "an update or a download is under way");
+		return;
+	}
+	if (!confirmed(c, hm, pw, sizeof(pw)))
+		return;
+	product_slug(slug, sizeof(slug));
+	running_version(version, sizeof(version));
+	snprintf(name, sizeof(name), "%s-config-%s.txt", slug, version);
+	stream_out(c, "config_backup", pw, name);
+	explicit_bzero(pw, sizeof(pw));
+}
+
+void firmware_config_restore(struct mg_connection *c, struct mg_http_message *hm)
+{
+	static const char *const names[] = { "password" };
+	char pw[AUTH_SECRET_MAX + 1], out[512] = "";
+	const char *values[1] = { pw };
+	char *body;
+	int rc;
+
+	if (!confirmed(c, hm, pw, sizeof(pw)))
+		return;
+	if (hm->body.len == 0 || hm->body.len > 65536) {
+		explicit_bzero(pw, sizeof(pw));
+		reply(c, 400, "invalid", "config backup must be between 1 and 65536 bytes");
+		return;
+	}
+	body = malloc(hm->body.len + 1);
+	if (!body) {
+		explicit_bzero(pw, sizeof(pw));
+		reply(c, 500, "memory", "out of memory");
+		return;
+	}
+	memcpy(body, hm->body.buf, hm->body.len);
+	body[hm->body.len] = '\0';
+	rc = bus_act("config_restore", names, values, 1, body, out, sizeof(out));
+	explicit_bzero(pw, sizeof(pw));
+	explicit_bzero(body, hm->body.len);
+	free(body);
+	if (rc == 0)
+		mg_http_reply(c, 200, "Content-Type: application/json\r\n", "{\"ok\":true}");
+	else if (rc == -EACCES)
+		reply(c, 403, "forbidden", "wrong password");
+	else
+		reply(c, 400, "config_restore", *out ? out : "config import failed");
+}
+
 void firmware_diagnostics(struct mg_connection *c)
 {
 	char name[128], version[64], slug[PRODUCT_NAME_MAX + 1];

@@ -22,11 +22,14 @@ import {
   RotateCcw,
   RotateCw,
   Trash2,
+  Upload,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { request } from "../../api/client";
 import {
+  downloadConfig,
+  restoreConfig,
   useClock,
   useCrash,
   useCrashClear,
@@ -647,6 +650,9 @@ function Maintenance() {
   const [includeSensitive, setIncludeSensitive] = useState(false);
   /* Why the last report could not be made, or null. */
   const [failed, setFailed] = useState<unknown>(null);
+  const [cfgState, setCfgState] = useState<"idle" | "ok" | "err">("idle");
+  const [cfgMsg, setCfgMsg] = useState("");
+  const fileRef = useRef<HTMLInputElement>(null);
   return (
     <Card title={t("system.maintenance")}>
       <div className="grid gap-2">
@@ -694,6 +700,77 @@ function Maintenance() {
         {failed != null && (
           <p role="alert" className="text-sm text-error">
             {t("system.notReported", { reason: reason(t, failed) })}
+          </p>
+        )}
+      </div>
+      <div className="grid gap-1.5">
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            className="btn btn-sm btn-outline w-fit"
+            onClick={() =>
+              confirm.open({
+                title: "Backup configuration",
+                body: "Download all stored settings (GPON identity, management IP/VLAN, WAN/LAN, NTP). Keep this file private.",
+                action: "Download backup",
+                danger: false,
+                rootPassword: true,
+                run: async (secret) => {
+                  setCfgState("idle");
+                  await downloadConfig(secret);
+                  setCfgState("ok");
+                  setCfgMsg("Configuration backup downloaded.");
+                },
+              })
+            }
+          >
+            <Download className="size-4" />
+            Backup config
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm btn-outline w-fit"
+            onClick={() => fileRef.current?.click()}
+          >
+            <Upload className="size-4" />
+            Restore config
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".txt,text/plain"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.currentTarget.files?.[0];
+              e.currentTarget.value = "";
+              if (!file) return;
+              confirm.open({
+                title: "Restore configuration",
+                body: `Import settings from "${file.name}"? All lines are validated before writing. Restart the ONU after restoring.`,
+                action: "Restore",
+                danger: true,
+                rootPassword: true,
+                run: async (secret) => {
+                  setCfgState("idle");
+                  try {
+                    await restoreConfig(file, secret);
+                    setCfgState("ok");
+                    setCfgMsg("Configuration restored. Restart the ONU to apply.");
+                  } catch (err) {
+                    setCfgState("err");
+                    setCfgMsg(reason(t, err));
+                    throw err;
+                  }
+                },
+              });
+            }}
+          />
+        </div>
+        <Hint>Exports or restores all stored KEY=VALUE settings (requires root password).</Hint>
+        {cfgState === "ok" && <SaveState state="ok" message={cfgMsg} />}
+        {cfgState === "err" && (
+          <p role="alert" className="text-sm text-error">
+            {cfgMsg}
           </p>
         )}
       </div>
@@ -747,7 +824,7 @@ function Maintenance() {
 
 function LiveLogsCard() {
   const [live, setLive] = useState(true);
-  const [channel, setChannel] = useState<"all" | "gpon" | "network" | "system">("all");
+  const [channel, setChannel] = useState<"all" | "gpon" | "network" | "service" | "omci" | "system">("all");
   const [query, setQuery] = useState("");
   const logs = useLogs(live);
   const all = logs.data?.entries ?? [];
@@ -774,7 +851,11 @@ function LiveLogsCard() {
       ? "bg-info/15 text-info"
       : ch === "network"
         ? "bg-success/15 text-success"
-        : "bg-base-300 text-base-content/75";
+        : ch === "service"
+          ? "bg-secondary/15 text-secondary"
+          : ch === "omci"
+            ? "bg-warning/15 text-warning"
+            : "bg-base-300 text-base-content/75";
 
   return (
     <Card
@@ -809,6 +890,8 @@ function LiveLogsCard() {
               ["all", "All"],
               ["gpon", "GPON / Optics"],
               ["network", "Network / LAN"],
+              ["service", "Services"],
+              ["omci", "OMCI"],
               ["system", "System"],
             ] as const
           ).map(([id, label]) => (

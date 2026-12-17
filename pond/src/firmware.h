@@ -66,6 +66,8 @@ struct mg_http_message;
 void firmware_upload(struct mg_connection *c, struct mg_http_message *hm);
 void firmware_download(struct mg_connection *c);
 void firmware_backup(struct mg_connection *c, struct mg_http_message *hm);
+void firmware_config_backup(struct mg_connection *c, struct mg_http_message *hm);
+void firmware_config_restore(struct mg_connection *c, struct mg_http_message *hm);
 void firmware_diagnostics(struct mg_connection *c);
 bool firmware_try(struct mg_connection *c, struct mg_http_message *hm);
 bool firmware_return(struct mg_connection *c, struct mg_http_message *hm);

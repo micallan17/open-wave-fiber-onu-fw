@@ -977,7 +977,9 @@ int prov_optics_history(struct prov_buf *out)
 }
 
 #define LOGS_BUF_CAP 32768
-#define LOGS_MAX_LINES 200
+#define LOGS_MAX_LINES 120
+#define LOGS_TAIL_CAP 16384
+#define LOGS_TAIL_LINES 80
 
 static const char *log_channel(const char *s)
 {
@@ -991,6 +993,120 @@ static const char *log_channel(const char *s)
 	return "system";
 }
 
+#ifdef __linux__
+static void emit_log_entry(struct prov_buf *out, int level, const char *channel,
+			   const char *raw, size_t len, bool *need_comma)
+{
+	char clean[512];
+	size_t clen;
+
+	if (out->len + sizeof(clean) + 128 >= out->cap)
+		return;
+	while (len > 0 && (raw[len - 1] == '\r' || raw[len - 1] == '\n'))
+		len--;
+	if (len == 0)
+		return;
+	clen = len < sizeof(clean) - 1 ? len : sizeof(clean) - 1;
+	memcpy(clean, raw, clen);
+	clean[clen] = '\0';
+	if (strstr(clean, "password=") || strstr(clean, "token=") ||
+	    strstr(clean, "secret=") || strstr(clean, "ploam_password"))
+		snprintf(clean, sizeof(clean), "<redacted sensitive line>");
+	if (*need_comma)
+		pv_comma(out);
+	*need_comma = true;
+	pv_open(out, '{');
+	pv_key(out, "level");
+	pv_num(out, level);
+	pv_comma(out);
+	pv_key(out, "channel");
+	pv_str(out, channel);
+	pv_comma(out);
+	pv_key(out, "text");
+	pv_str(out, clean);
+	pv_close(out, '}');
+}
+
+static int infer_log_level(const char *s, size_t len)
+{
+	char tmp[256];
+	size_t n = len < sizeof(tmp) - 1 ? len : sizeof(tmp) - 1;
+
+	memcpy(tmp, s, n);
+	tmp[n] = '\0';
+	if (strstr(tmp, "ERROR") || strstr(tmp, "error") || strstr(tmp, "FAIL") ||
+	    strstr(tmp, "failed") || strstr(tmp, "refused") || strstr(tmp, "err:"))
+		return 3;
+	if (strstr(tmp, "WARN") || strstr(tmp, "warn") || strstr(tmp, "did not"))
+		return 4;
+	return 6;
+}
+
+static void emit_tail_file(struct prov_buf *out, const char *path,
+			   const char *channel, bool *need_comma)
+{
+	FILE *f = fopen(path, "re");
+	char *buf;
+	const char *lines[LOGS_TAIL_LINES];
+	size_t lens[LOGS_TAIL_LINES];
+	unsigned int head = 0, count = 0, start, i;
+	long sz;
+	size_t n;
+	char *p;
+
+	if (!f)
+		return;
+	if (fseek(f, 0, SEEK_END) != 0 || (sz = ftell(f)) <= 0) {
+		fclose(f);
+		return;
+	}
+	if (sz > LOGS_TAIL_CAP) {
+		fseek(f, sz - LOGS_TAIL_CAP, SEEK_SET);
+		sz = LOGS_TAIL_CAP;
+	} else {
+		fseek(f, 0, SEEK_SET);
+	}
+	buf = malloc((size_t)sz + 1);
+	if (!buf) {
+		fclose(f);
+		return;
+	}
+	n = fread(buf, 1, (size_t)sz, f);
+	fclose(f);
+	buf[n] = '\0';
+	p = buf;
+	if (n == LOGS_TAIL_CAP) {
+		char *nl = strchr(p, '\n');
+
+		if (nl)
+			p = nl + 1;
+	}
+	while (*p) {
+		char *nl = strchr(p, '\n');
+		size_t len = nl ? (size_t)(nl - p) : strlen(p);
+
+		if (len > 0) {
+			lines[head] = p;
+			lens[head] = len;
+			head = (head + 1) % LOGS_TAIL_LINES;
+			if (count < LOGS_TAIL_LINES)
+				count++;
+		}
+		if (!nl)
+			break;
+		p = nl + 1;
+	}
+	start = count == LOGS_TAIL_LINES ? head : 0;
+	for (i = 0; i < count; i++) {
+		unsigned int idx = (start + i) % LOGS_TAIL_LINES;
+
+		emit_log_entry(out, infer_log_level(lines[idx], lens[idx]),
+			       channel, lines[idx], lens[idx], need_comma);
+	}
+	free(buf);
+}
+#endif
+
 int prov_logs(struct prov_buf *out)
 {
 #ifdef __linux__
@@ -998,75 +1114,59 @@ int prov_logs(struct prov_buf *out)
 	const char *lines[LOGS_MAX_LINES];
 	size_t lens[LOGS_MAX_LINES];
 	unsigned int head = 0, count = 0, start, i;
+	bool need_comma = false;
 	int n;
 	char *p;
 
 	if (!buf)
 		return -ENOMEM;
 	n = klogctl(3, buf, LOGS_BUF_CAP);
-	if (n < 0) {
-		free(buf);
-		pv_raw(out, "{\"entries\":[]}");
-		return 0;
-	}
-	buf[n] = '\0';
-	for (p = buf; *p; ) {
-		char *nl = strchr(p, '\n');
-		size_t len = nl ? (size_t)(nl - p) : strlen(p);
-
-		if (len > 0) {
-			lines[head] = p;
-			lens[head] = len;
-			head = (head + 1) % LOGS_MAX_LINES;
-			if (count < LOGS_MAX_LINES)
-				count++;
-		}
-		if (!nl)
-			break;
-		p = nl + 1;
-	}
-
 	pv_open(out, '{');
 	pv_key(out, "entries");
 	pv_open(out, '[');
-	start = count == LOGS_MAX_LINES ? head : 0;
-	for (i = 0; i < count; i++) {
-		unsigned int idx = (start + i) % LOGS_MAX_LINES;
-		const char *line = lines[idx];
-		size_t len = lens[idx];
-		int level = 6;
-		char clean[512];
-		size_t clen;
+	if (n > 0) {
+		buf[n] = '\0';
+		for (p = buf; *p; ) {
+			char *nl = strchr(p, '\n');
+			size_t len = nl ? (size_t)(nl - p) : strlen(p);
 
-		if (len >= 3 && line[0] == '<' && line[1] >= '0' && line[1] <= '7' &&
-		    line[2] == '>') {
-			level = line[1] - '0';
-			line += 3;
-			len -= 3;
+			if (len > 0) {
+				lines[head] = p;
+				lens[head] = len;
+				head = (head + 1) % LOGS_MAX_LINES;
+				if (count < LOGS_MAX_LINES)
+					count++;
+			}
+			if (!nl)
+				break;
+			p = nl + 1;
 		}
-		clen = len < sizeof(clean) - 1 ? len : sizeof(clean) - 1;
-		memcpy(clean, line, clen);
-		clean[clen] = '\0';
-		if (strstr(clean, "password=") || strstr(clean, "token=") ||
-		    strstr(clean, "secret="))
-			snprintf(clean, sizeof(clean), "<redacted sensitive line>");
+		start = count == LOGS_MAX_LINES ? head : 0;
+		for (i = 0; i < count; i++) {
+			unsigned int idx = (start + i) % LOGS_MAX_LINES;
+			const char *line = lines[idx];
+			size_t len = lens[idx];
+			int level = 6;
+			char probe[512];
+			size_t plen;
 
-		if (i)
-			pv_comma(out);
-		pv_open(out, '{');
-		pv_key(out, "level");
-		pv_num(out, level);
-		pv_comma(out);
-		pv_key(out, "channel");
-		pv_str(out, log_channel(clean));
-		pv_comma(out);
-		pv_key(out, "text");
-		pv_str(out, clean);
-		pv_close(out, '}');
+			if (len >= 3 && line[0] == '<' && line[1] >= '0' &&
+			    line[1] <= '7' && line[2] == '>') {
+				level = line[1] - '0';
+				line += 3;
+				len -= 3;
+			}
+			plen = len < sizeof(probe) - 1 ? len : sizeof(probe) - 1;
+			memcpy(probe, line, plen);
+			probe[plen] = '\0';
+			emit_log_entry(out, level, log_channel(probe), line, len, &need_comma);
+		}
 	}
+	free(buf);
+	emit_tail_file(out, "/run/messages", "service", &need_comma);
+	emit_tail_file(out, "/run/omcid.log", "omci", &need_comma);
 	pv_close(out, ']');
 	pv_close(out, '}');
-	free(buf);
 	return 0;
 #else
 	pv_raw(out, "{\"entries\":[]}");
