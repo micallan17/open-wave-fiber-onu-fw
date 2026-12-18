@@ -55,6 +55,17 @@ function poolFor(cidr: string): { from: string; to: string } {
   return { from: fmtIp(from), to: fmtIp(to) };
 }
 
+async function retry<T>(fn: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 800));
+    }
+  }
+}
+
 export function ModeCard() {
   const { t } = useI18n();
   const { data: live } = useLive();
@@ -130,7 +141,7 @@ export function ModeCard() {
         });
       }
       const pool = poolFor(lanAddr);
-      await lan.mutateAsync({
+      await retry(() => lan.mutateAsync({
         ID: "1",
         CONN: connKey,
         NAME: "HOME",
@@ -142,7 +153,7 @@ export function ModeCard() {
         LEASE: "86400",
         IPV6: "on",
         IPV6_SUBNET: "0",
-      });
+      }));
       setSetupOpen(false);
       setHandoff({ phase: "trial", ip: gwIp });
     } catch (e) {
@@ -174,8 +185,9 @@ export function ModeCard() {
     try {
       for (const l of allLans) await lan.mutateAsync({ ID: String(l.id), CONN: "" });
       for (const c of list) {
-        if (c.kind === "pppoe") await session.mutateAsync({ ID: String(c.x.id), USER: "" });
-        else await ipoe.mutateAsync({ ID: String(c.x.id), KIND: "" });
+        if (c.kind === "pppoe")
+          await retry(() => session.mutateAsync({ ID: String(c.x.id), USER: "" }));
+        else await retry(() => ipoe.mutateAsync({ ID: String(c.x.id), KIND: "" }));
       }
       setHandoff({ phase: "bridge-trial", ip: "" });
       setSetupOpen(false);
