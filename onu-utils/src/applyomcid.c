@@ -226,8 +226,23 @@ bool held_vlans(struct words *out)
 void held_want(struct buf *out)
 {
 	struct words held = { 0 };
+	int l[MAX_LANS], c = lans(l);
+	char ifn[VAL];
 
 	buf_reset(out);
+	/*
+	 * An untagged HGU LAN assigns its IP directly on eth0. If omcid runs
+	 * in bridge ("held") mode and enslaves eth0 into omcibr0 when O5
+	 * comes up, Linux stops delivering untagged IPv4/ARP packets to
+	 * eth0's own IP. Check here (not only in omcid_want) because
+	 * sync_all() and sessions_sync() call held_want() directly.
+	 */
+	for (int i = 0; i < c; i++) {
+		if (!strcmp(lan_if(l[i], ifn), "eth0")) {
+			buf_puts(out, "router");
+			return;
+		}
+	}
 	if (held_vlans(&held)) {
 		buf_puts(out, "held");
 		for (size_t n = 0; n < held.n; n++)
@@ -245,23 +260,6 @@ void omcid_want(struct buf *out)
 		buf_reset(out);
 		buf_puts(out, "bridge");
 	} else {
-		/*
-		 * An untagged HGU LAN assigns its IP directly on eth0. If
-		 * omcid stays in bridge ("held") mode and enslaves eth0 into
-		 * omcibr0 when O5 comes up, Linux stops delivering untagged
-		 * IPv4/ARP packets to eth0's own IP. Run omcid in router mode
-		 * (-r, no omcibr0) whenever an untagged LAN is configured.
-		 */
-		int l[MAX_LANS], c = lans(l);
-		char ifn[VAL];
-
-		for (int i = 0; i < c; i++) {
-			if (!strcmp(lan_if(l[i], ifn), "eth0")) {
-				buf_reset(out);
-				buf_puts(out, "router");
-				return;
-			}
-		}
 		held_want(out);
 	}
 }

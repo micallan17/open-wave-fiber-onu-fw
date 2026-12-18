@@ -549,7 +549,9 @@ static int try_change(void)
 			log_msg("the settings in force are not kept: an unconfirmed change stays");
 	}
 	pending_take();
+	g_in_trial = true;
 	apply();
+	g_in_trial = false;
 	snprintf(dir, sizeof(dir), "%s", TRIAL);
 	*strrchr(dir, '/') = '\0';
 	buf_printf(&b, "UNTIL=%ld\nTOKEN=%d\n", uptime_s() + g_trial_limit, (int)getpid());
