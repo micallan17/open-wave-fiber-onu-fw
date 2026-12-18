@@ -76,6 +76,7 @@ export function ModeCard() {
   const [pppPass, setPppPass] = useState("");
   const [lanAddr, setLanAddr] = useState("192.168.100.1/24");
   const [dhcp, setDhcp] = useState(true);
+  const [wanMac, setWanMac] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [handoff, setHandoff] = useState<{ phase: "trial" | "done" | "bridge-trial"; ip: string } | null>(null);
@@ -97,7 +98,9 @@ export function ModeCard() {
     parsedLan.last >= mgmtNet.first;
   const vlanValid = vlan === "" || (/^\d+$/.test(vlan) && +vlan >= 1 && +vlan <= 4094);
   const pppValid = wanKind !== "pppoe" || (pppUser.trim() !== "" && pppPass !== "");
-  const canSubmit = vlanValid && vlan !== "" && lanValid && !mgmtOverlap && pppValid && !busy;
+  const cleanMac = wanMac.trim().replace(/-/g, ":").toUpperCase();
+  const macValid = cleanMac === "" || /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(cleanMac);
+  const canSubmit = vlanValid && vlan !== "" && lanValid && !mgmtOverlap && pppValid && macValid && !busy;
 
   const enableRouter = async () => {
     setErr(null);
@@ -111,7 +114,7 @@ export function ModeCard() {
           SECRET: pppPass,
           VLAN: vlan,
           GEM: "auto",
-          MAC: "",
+          MAC: cleanMac,
           FAMILY: "both",
           PASS: "",
           HOST_VLAN: "",
@@ -122,7 +125,7 @@ export function ModeCard() {
           KIND: "dhcp",
           VLAN: vlan,
           GEM: "auto",
-          MAC: "",
+          MAC: cleanMac,
           FAMILY: "both",
         });
       }
@@ -324,6 +327,18 @@ export function ModeCard() {
               </div>
               <p className="text-xs text-base-content/70">{t("internet.modeDhcpHint")}</p>
             </div>
+          </div>
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field
+              label={t("internet.modeMac")}
+              hint={t("internet.modeMacHint")}
+              placeholder="00:00:5E:00:53:01"
+              mono
+              value={wanMac}
+              onInput={(e) => setWanMac(e.currentTarget.value)}
+              error={!macValid ? t("internet.modeMacBad") : undefined}
+            />
           </div>
 
           {wanKind === "pppoe" && (
