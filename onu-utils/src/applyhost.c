@@ -197,13 +197,15 @@ void lan_dhcp(int n)
  * after a 2-second delay so pond finishes replying to the caller and netifd
  * finishes adding the new LAN IP first.
  */
-static void lan_addrs_sync(bool active)
+void lan_addrs_sync(bool active)
 {
 	char path[PATH_MAX], host[VAL];
 	struct buf want = { 0 }, have = { 0 };
 	int l[MAX_LANS], c = active ? lans(l) : 0;
 	bool changed;
 
+	if (g_in_trial || exists(TRIAL))
+		return;
 	PATHF(path, "%s/run/onu-lan-addrs", g_root);
 	cat(path, &have);
 	for (int i = 0; i < c; i++) {

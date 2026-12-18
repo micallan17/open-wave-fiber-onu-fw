@@ -10,6 +10,7 @@
 
 void lan_dhcp(int n);
 extern bool g_in_trial;
+void lan_addrs_sync(bool active);
 void lan_pvid_sync(bool active);
 void lans_up(void);
 void pass_up(void);

@@ -574,6 +574,7 @@ static void confirm(void)
 	rm_f(TRIAL);
 	rm_rf(KEPT);
 	load_mode();
+	lan_addrs_sync(!strcmp(g_mode, "passthrough"));
 	lan_pvid_sync(!strcmp(g_mode, "passthrough"));
 	log_msg("the change is confirmed");
 }

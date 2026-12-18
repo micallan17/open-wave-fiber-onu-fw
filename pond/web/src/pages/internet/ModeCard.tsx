@@ -78,7 +78,7 @@ export function ModeCard() {
   const [dhcp, setDhcp] = useState(true);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [handoff, setHandoff] = useState<{ phase: "trial" | "done"; ip: string } | null>(null);
+  const [handoff, setHandoff] = useState<{ phase: "trial" | "done" | "bridge-trial"; ip: string } | null>(null);
 
   const ipoe = useIpoeChange();
   const session = useSessionChange();
@@ -143,7 +143,7 @@ export function ModeCard() {
       setSetupOpen(false);
       setHandoff({ phase: "trial", ip: gwIp });
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(e instanceof Error ? (e.message || String(e)) : String(e));
     } finally {
       setBusy(false);
     }
@@ -154,11 +154,11 @@ export function ModeCard() {
     setBusy(true);
     try {
       await changes.mutateAsync({ CONFIRM: "1" });
-      setHandoff((h) => (h ? { ...h, phase: "done" } : null));
+      setHandoff((h) => (h && h.phase === "trial" ? { ...h, phase: "done" } : null));
     } catch {
       /* On an untagged direct PC cable, PVID switches immediately on confirm,
        * which can drop the HTTP response right after the ONU commits. */
-      setHandoff((h) => (h ? { ...h, phase: "done" } : null));
+      setHandoff((h) => (h && h.phase === "trial" ? { ...h, phase: "done" } : null));
     } finally {
       setBusy(false);
     }
@@ -174,10 +174,10 @@ export function ModeCard() {
         if (c.kind === "pppoe") await session.mutateAsync({ ID: String(c.x.id), USER: "" });
         else await ipoe.mutateAsync({ ID: String(c.x.id), KIND: "" });
       }
-      setHandoff(null);
+      setHandoff({ phase: "bridge-trial", ip: "" });
       setSetupOpen(false);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(e instanceof Error ? (e.message || String(e)) : String(e));
     } finally {
       setBusy(false);
     }
@@ -358,10 +358,14 @@ export function ModeCard() {
         </div>
       )}
 
-      {handoff?.phase === "trial" && (
+      {(handoff?.phase === "trial" || handoff?.phase === "bridge-trial") && (
         <div role="status" className="alert alert-warning alert-soft mt-4 text-base-content">
           <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden />
-          <span className="text-sm">{t("internet.modeHandoffTrial", { ip: handoff.ip })}</span>
+          <span className="text-sm">
+            {handoff.phase === "trial"
+              ? t("internet.modeHandoffTrial", { ip: handoff.ip })
+              : t("internet.modeBridgeTrial")}
+          </span>
           <button
             type="button"
             className="btn btn-primary btn-sm"

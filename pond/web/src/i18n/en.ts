@@ -952,6 +952,7 @@ export const en = {
     modeApplyRouter: "Enable Router mode",
     modeTrialNote: "Applies on a 90-second trial first. After confirming, renew DHCP and open https://{ip}.",
     modeHandoffTrial: "Router mode is staged on trial (90 s). Click Confirm now while still connected — then renew DHCP (or replug Ethernet) and open https://{ip}.",
+    modeBridgeTrial: "Bridge mode is staged on trial (90 s). Click Confirm now to keep it.",
     modeConfirm: "Confirm now",
     modeHandoffDone: "Router mode confirmed! Renew DHCP (or unplug/replug Ethernet) and open https://{ip}. Tagged VLAN {vlan} management also stays active; hold reset 4+ s for factory defaults.",
     staysOnStick: "on the ONU",

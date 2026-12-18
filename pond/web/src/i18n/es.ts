@@ -954,6 +954,7 @@ export const es: Dictionary = {
     modeApplyRouter: "Activar modo Router",
     modeTrialNote: "Se aplica primero en prueba de 90 s. Tras confirmar, renueva DHCP y abre https://{ip}.",
     modeHandoffTrial: "El modo Router está en prueba (90 s). Haz clic en Confirmar ahora — luego renueva DHCP (o reconecta el cable Ethernet) y abre https://{ip}.",
+    modeBridgeTrial: "El modo Puente está en prueba (90 s). Haz clic en Confirmar ahora para guardarlo.",
     modeConfirm: "Confirmar ahora",
     modeHandoffDone: "¡Modo Router confirmado! Renueva DHCP (o desconecta/reconecta Ethernet) y abre https://{ip}. La gestión etiquetada en VLAN {vlan} sigue activa; mantén reset 4+ s para restaurar fábrica.",
     staysOnStick: "en la ONU",

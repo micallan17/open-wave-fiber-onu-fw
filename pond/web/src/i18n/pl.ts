@@ -944,6 +944,7 @@ export const pl: Dictionary = {
     modeApplyRouter: "Włącz tryb Router",
     modeTrialNote: "Najpierw uruchamia się 90-sekundowy test. Po potwierdzeniu odnów DHCP i otwórz https://{ip}.",
     modeHandoffTrial: "Tryb Router jest w teście (90 s). Kliknij Potwierdź teraz — potem odnów DHCP (lub przepnij kabel Ethernet) i otwórz https://{ip}.",
+    modeBridgeTrial: "Tryb Mostek jest w teście (90 s). Kliknij Potwierdź teraz, aby zapisać.",
     modeConfirm: "Potwierdź teraz",
     modeHandoffDone: "Tryb Router potwierdzony! Odnów DHCP (lub przepnij kabel Ethernet) i otwórz https://{ip}. Zarządzanie tagowane na VLAN {vlan} pozostaje aktywne; przytrzymaj reset 4+ s, aby przywrócić ustawienia fabryczne.",
     staysOnStick: "na wkładce",
