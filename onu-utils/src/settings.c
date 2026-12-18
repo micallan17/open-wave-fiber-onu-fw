@@ -1200,6 +1200,10 @@ static bool lans_coherent(const struct settings *s, char *err, size_t errcap)
 			unsigned long mlen;
 			uint32_t mip, mm;
 
+			/* An untagged HGU LAN (eth0) may share the active management
+			 * subnet; applyhost suppresses the duplicate mgmt VLAN IP. */
+			if (k == 0 && !la[SET_L_VLAN][0])
+				continue;
 			if (!cidr(s->mgmt_address[k], &mip, &mlen))
 				continue;
 			mm = mask_of(len < mlen ? len : mlen);

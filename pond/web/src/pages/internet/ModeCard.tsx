@@ -3,17 +3,26 @@
 
 /*
  * Operating Mode switcher (Bridge / SFU vs. Router / HGU) shown at the top of
- * Internet -> WAN. Reuses the existing ipoe, session, lan, and changes API
- * mutations so every switch stays inside onu-apply's 90-second trial-rollback.
+ * Internet -> WAN.
+ *
+ * Designed like a standard ISP ONT:
+ * - Bridge (SFU): shows the management IP only.
+ * - Router (HGU): single form for WAN (DHCP, Static IP, or PPPoE + VLAN +
+ *   optional MAC clone) and LAN (gateway IP/subnet — may match the Bridge
+ *   management IP, e.g. 192.168.1.1/24 — + DHCP On/Off).
+ * - Apply & Reboot saves the configuration, commits it to /config, and cleanly
+ *   reboots the ONU (~25 s) so there are no mid-trial disconnects or netifd
+ *   bounce races.
  */
 
-import { Check, ExternalLink, Network, Router, TriangleAlert } from "lucide-react";
+import { Check, ExternalLink, Network, RotateCcw, Router } from "lucide-react";
 import { useMemo, useState } from "react";
 import {
   useChanges,
   useIpoeChange,
   useLanChange,
   useMgmt,
+  useRestart,
   useSessionChange,
 } from "../../api/config";
 import { useLive } from "../../api/live";
@@ -26,22 +35,11 @@ import { conns } from "./conns";
 import { useServices } from "./shared";
 import { VlanField, vlanOptions } from "./VlanField";
 
-type WanKind = "dhcp" | "pppoe";
+type WanKind = "dhcp" | "static" | "pppoe";
+type Selected = "bridge" | "router";
 
 function fmtIp(n: number): string {
   return `${(n >>> 24) & 255}.${(n >>> 16) & 255}.${(n >>> 8) & 255}.${n & 255}`;
-}
-
-function suggestLanCidr(mgmtAddr: string | undefined): string {
-  const m = mgmtAddr ? net4(mgmtAddr) : null;
-  /* Prefer 192.168.100.1/24 (avoids common 192.168.1/2/3 subnets), then scan. */
-  const candidates = [100, 250, 50, 10, ...Array.from({ length: 250 }, (_, i) => i + 4)];
-  for (const n of candidates) {
-    const first = ip4(`192.168.${n}.0`) ?? 0;
-    const last = first + 255;
-    if (!m || first > m.last || last < m.first) return `192.168.${n}.1/24`;
-  }
-  return "192.168.100.1/24";
 }
 
 function poolFor(cidr: string): { from: string; to: string } {
@@ -53,6 +51,11 @@ function poolFor(cidr: string): { from: string; to: string } {
   const end = n.last - 1;
   const to = end === gw ? Math.max(end - 1, from) : end;
   return { from: fmtIp(from), to: fmtIp(to) };
+}
+
+function validIpList(s: string): boolean {
+  const parts = s.trim().split(/\s+/).filter(Boolean);
+  return parts.length === 0 || parts.every((p) => ip4(p) != null);
 }
 
 async function retry<T>(fn: () => Promise<T>): Promise<T> {
@@ -69,51 +72,72 @@ async function retry<T>(fn: () => Promise<T>): Promise<T> {
 export function ModeCard() {
   const { t } = useI18n();
   const { data: live } = useLive();
+  const mgmt = useMgmt().data;
   const { list: services, ready } = useServices();
   const options = useMemo(() => vlanOptions(services), [services]);
   const list = conns(live);
   const allLans = lans(live);
-  const mgmt = useMgmt().data;
-  const mgmtNet = mgmt?.address ? net4(mgmt.address) : null;
 
   const isBridge = list.length === 0 && allLans.length === 0;
   const isRouter = list.length > 0 && allLans.length > 0;
   const untaggedLan = allLans.find((l) => l.vlan === "");
+  const mgmtAddr = mgmt?.address ?? "192.168.1.1/24";
+  const mgmtIp = mgmtAddr.split("/")[0] ?? "192.168.1.1";
+  const mgmtNet = net4(mgmtAddr);
 
-  const [setupOpen, setSetupOpen] = useState(false);
+  const [selected, setSelected] = useState<Selected | null>(null);
+  const mode: Selected = selected ?? (isRouter ? "router" : "bridge");
+
   const [wanKind, setWanKind] = useState<WanKind>("dhcp");
   const [vlan, setVlan] = useState("");
+  const [wanMac, setWanMac] = useState("");
   const [pppUser, setPppUser] = useState("");
   const [pppPass, setPppPass] = useState("");
-  const [lanAddr, setLanAddr] = useState("192.168.100.1/24");
+  const [staticAddr, setStaticAddr] = useState("");
+  const [staticGw, setStaticGw] = useState("");
+  const [staticDns, setStaticDns] = useState("");
+  const [lanAddr, setLanAddr] = useState("");
   const [dhcp, setDhcp] = useState(true);
-  const [wanMac, setWanMac] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [handoff, setHandoff] = useState<{ phase: "trial" | "done" | "bridge-trial"; ip: string } | null>(null);
+  const [rebooting, setRebooting] = useState<{ target: Selected; ip: string } | null>(null);
 
   const ipoe = useIpoeChange();
   const session = useSessionChange();
   const lan = useLanChange();
   const changes = useChanges();
+  const restart = useRestart();
 
-  const parsedLan = net4(lanAddr);
-  const gwIp = lanAddr.split("/")[0]?.trim() ?? "";
+  const effectiveLanAddr = lanAddr || untaggedLan?.address || mgmtAddr;
+  const parsedLan = net4(effectiveLanAddr);
+  const gwIp = effectiveLanAddr.split("/")[0]?.trim() ?? "";
   const gwNum = ip4(gwIp);
   const lanValid =
     parsedLan != null && gwNum != null && gwNum > parsedLan.first && gwNum < parsedLan.last;
-  const mgmtOverlap =
+  const sameAsMgmt =
     parsedLan != null &&
     mgmtNet != null &&
     parsedLan.first <= mgmtNet.last &&
     parsedLan.last >= mgmtNet.first;
+
   const vlanValid = vlan === "" || (/^\d+$/.test(vlan) && +vlan >= 1 && +vlan <= 4094);
-  const pppValid = wanKind !== "pppoe" || (pppUser.trim() !== "" && pppPass !== "");
   const cleanMac = wanMac.trim().replace(/-/g, ":").toUpperCase();
   const macValid = cleanMac === "" || /^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(cleanMac);
-  const canSubmit = vlanValid && vlan !== "" && lanValid && !mgmtOverlap && pppValid && macValid && !busy;
+  const pppValid = wanKind !== "pppoe" || (pppUser.trim() !== "" && pppPass !== "");
+  const staticNet = net4(staticAddr);
+  const staticGwNum = ip4(staticGw.trim());
+  const staticValid =
+    wanKind !== "static" ||
+    (staticNet != null &&
+      staticGwNum != null &&
+      staticGwNum > staticNet.first &&
+      staticGwNum < staticNet.last &&
+      validIpList(staticDns));
 
-  const enableRouter = async () => {
+  const canApplyRouter =
+    vlanValid && vlan !== "" && lanValid && macValid && pppValid && staticValid && !busy;
+
+  const applyRouterAndReboot = async () => {
     setErr(null);
     setBusy(true);
     try {
@@ -130,6 +154,18 @@ export function ModeCard() {
           PASS: "",
           HOST_VLAN: "",
         });
+      } else if (wanKind === "static") {
+        await ipoe.mutateAsync({
+          ID: "1",
+          KIND: "static",
+          VLAN: vlan,
+          GEM: "auto",
+          MAC: cleanMac,
+          FAMILY: "ipv4",
+          ADDRESS: staticAddr.trim(),
+          GATEWAY: staticGw.trim(),
+          DNS: staticDns.trim(),
+        });
       } else {
         await ipoe.mutateAsync({
           ID: "1",
@@ -140,157 +176,157 @@ export function ModeCard() {
           FAMILY: "both",
         });
       }
-      const pool = poolFor(lanAddr);
-      await retry(() => lan.mutateAsync({
-        ID: "1",
-        CONN: connKey,
-        NAME: "HOME",
-        VLAN: "",
-        ADDRESS: lanAddr.trim(),
-        DHCP: dhcp ? "on" : "off",
-        POOL_FROM: dhcp ? pool.from : "",
-        POOL_TO: dhcp ? pool.to : "",
-        LEASE: "86400",
-        IPV6: "on",
-        IPV6_SUBNET: "0",
-      }));
-      setSetupOpen(false);
-      setHandoff({ phase: "trial", ip: gwIp });
+
+      const pool = poolFor(effectiveLanAddr);
+      await retry(() =>
+        lan.mutateAsync({
+          ID: "1",
+          CONN: connKey,
+          NAME: "HOME",
+          VLAN: "",
+          ADDRESS: effectiveLanAddr.trim(),
+          DHCP: dhcp ? "on" : "off",
+          POOL_FROM: dhcp ? pool.from : "",
+          POOL_TO: dhcp ? pool.to : "",
+          LEASE: "86400",
+          IPV6: wanKind === "static" ? "off" : "on",
+          IPV6_SUBNET: "0",
+        }),
+      );
+
+      await retry(() => changes.mutateAsync({ CONFIRM: "1" }));
+      setRebooting({ target: "router", ip: gwIp });
+      try {
+        await restart.mutateAsync();
+      } catch {
+        /* Expected if the connection drops as the ONU restarts or flips PVID. */
+      }
     } catch (e) {
-      setErr(e instanceof Error ? (e.message || String(e)) : String(e));
+      setErr(e instanceof Error ? e.message || String(e) : String(e));
     } finally {
       setBusy(false);
     }
   };
 
-  const confirmTrial = async () => {
-    setErr(null);
-    setBusy(true);
-    try {
-      await changes.mutateAsync({ CONFIRM: "1" });
-      setHandoff((h) => (h && h.phase === "trial" ? { ...h, phase: "done" } : null));
-    } catch {
-      /* On an untagged direct PC cable, PVID switches immediately on confirm,
-       * which can drop the HTTP response right after the ONU commits. */
-      setHandoff((h) => (h && h.phase === "trial" ? { ...h, phase: "done" } : null));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const switchToBridge = async () => {
+  const applyBridgeAndReboot = async () => {
     if (!window.confirm(t("internet.modeBridgeConfirm"))) return;
     setErr(null);
     setBusy(true);
     try {
-      for (const l of allLans) await lan.mutateAsync({ ID: String(l.id), CONN: "" });
+      for (const l of allLans) await retry(() => lan.mutateAsync({ ID: String(l.id), CONN: "" }));
       for (const c of list) {
         if (c.kind === "pppoe")
           await retry(() => session.mutateAsync({ ID: String(c.x.id), USER: "" }));
         else await retry(() => ipoe.mutateAsync({ ID: String(c.x.id), KIND: "" }));
       }
-      setHandoff({ phase: "bridge-trial", ip: "" });
-      setSetupOpen(false);
+      await retry(() => changes.mutateAsync({ CONFIRM: "1" }));
+      setRebooting({ target: "bridge", ip: mgmtIp });
+      try {
+        await restart.mutateAsync();
+      } catch {
+        /* Expected as the ONU restarts. */
+      }
     } catch (e) {
-      setErr(e instanceof Error ? (e.message || String(e)) : String(e));
+      setErr(e instanceof Error ? e.message || String(e) : String(e));
     } finally {
       setBusy(false);
     }
   };
 
+  const showRouterForm = mode === "router" && (!isRouter || selected === "router") && !rebooting;
+  const showBridgeConfirm = mode === "bridge" && !isBridge && !rebooting;
+
   return (
     <Card title={t("internet.modeTitle")}>
       <p className="mb-3 text-xs text-base-content/70">{t("internet.modeHint")}</p>
-      <div className="grid gap-3 md:grid-cols-2">
-        <div
-          className={`flex flex-col justify-between gap-3 rounded-box border p-3 ${
-            isBridge ? "border-primary bg-primary/5" : "border-base-300"
-          }`}
-        >
-          <div className="grid gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 font-semibold">
-                <Network className="size-4" />
-                {t("internet.modeBridge")}
-              </span>
-              {isBridge && <Badge tone="info">{t("internet.modeActive")}</Badge>}
-            </div>
-            <p className="text-xs text-base-content/70">{t("internet.modeBridgeHint")}</p>
-          </div>
-          {!isBridge && (
-            <div>
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={busy}
-                onClick={switchToBridge}
-              >
-                {t("internet.modeUseBridge")}
-              </button>
-            </div>
-          )}
-        </div>
 
-        <div
-          className={`flex flex-col justify-between gap-3 rounded-box border p-3 ${
-            isRouter ? "border-primary bg-primary/5" : "border-base-300"
+      <div className="grid gap-3 md:grid-cols-2">
+        <button
+          type="button"
+          disabled={busy || !!rebooting}
+          onClick={() => {
+            setSelected("bridge");
+            setErr(null);
+          }}
+          className={`flex flex-col gap-1 rounded-box border p-3 text-left transition-colors ${
+            mode === "bridge" ? "border-primary bg-primary/5" : "border-base-300 hover:bg-base-200/50"
           }`}
         >
-          <div className="grid gap-1">
-            <div className="flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2 font-semibold">
-                <Router className="size-4" />
-                {t("internet.modeRouter")}
-              </span>
-              {isRouter && <Badge tone="good">{t("internet.modeActive")}</Badge>}
-            </div>
-            <p className="text-xs text-base-content/70">
-              {isRouter && untaggedLan
-                ? t("internet.modeRouterRunning", {
-                    ip: untaggedLan.address.split("/")[0] ?? "",
-                  })
-                : t("internet.modeRouterHint")}
-            </p>
+          <div className="flex w-full items-center justify-between gap-2">
+            <span className="flex items-center gap-2 font-semibold">
+              <Network className="size-4" />
+              {t("internet.modeBridge")}
+            </span>
+            {isBridge && <Badge tone="info">{t("internet.modeActive")}</Badge>}
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {isBridge && (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                disabled={busy}
-                onClick={() => {
-                  setLanAddr(suggestLanCidr(mgmt?.address ?? undefined));
-                  setSetupOpen((v) => !v);
-                  setErr(null);
-                }}
-              >
-                {setupOpen ? t("internet.cancel") : t("internet.modeSetupRouter")}
-              </button>
-            )}
+          <p className="text-xs text-base-content/70">{t("internet.modeBridgeHint")}</p>
+        </button>
+
+        <button
+          type="button"
+          disabled={busy || !!rebooting}
+          onClick={() => {
+            setSelected("router");
+            if (!lanAddr) setLanAddr(untaggedLan?.address || mgmtAddr);
+            setErr(null);
+          }}
+          className={`flex flex-col gap-1 rounded-box border p-3 text-left transition-colors ${
+            mode === "router" ? "border-primary bg-primary/5" : "border-base-300 hover:bg-base-200/50"
+          }`}
+        >
+          <div className="flex w-full items-center justify-between gap-2">
+            <span className="flex items-center gap-2 font-semibold">
+              <Router className="size-4" />
+              {t("internet.modeRouter")}
+            </span>
+            {isRouter && <Badge tone="good">{t("internet.modeActive")}</Badge>}
           </div>
-        </div>
+          <p className="text-xs text-base-content/70">
+            {isRouter && untaggedLan
+              ? t("internet.modeRouterRunning", {
+                  ip: untaggedLan.address.split("/")[0] ?? "",
+                })
+              : t("internet.modeRouterHint")}
+          </p>
+        </button>
       </div>
 
-      {setupOpen && isBridge && (
+      {showBridgeConfirm && (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-box border border-base-300 bg-base-200/40 p-4">
+          <div className="grid gap-1">
+            <span className="text-sm font-semibold">{t("internet.modeMgmtOnly")}</span>
+            <p className="text-xs text-base-content/70">
+              {t("internet.modeMgmtOnlyHint", { ip: mgmtAddr })}
+            </p>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-sm"
+            disabled={busy}
+            onClick={applyBridgeAndReboot}
+          >
+            <RotateCcw className="size-4" />
+            {busy ? t("internet.saving") : t("internet.modeApplyReboot")}
+          </button>
+        </div>
+      )}
+
+      {showRouterForm && (
         <div className="mt-4 grid gap-4 rounded-box border border-base-300 bg-base-200/40 p-4">
           <div className="grid gap-4 md:grid-cols-3">
             <div className="grid content-start gap-2">
               <span className="text-sm font-semibold">{t("internet.modeWanType")}</span>
               <div className="join">
-                <button
-                  type="button"
-                  className={`btn btn-sm join-item ${wanKind === "dhcp" ? "btn-primary" : ""}`}
-                  onClick={() => setWanKind("dhcp")}
-                >
-                  DHCP (IPoE)
-                </button>
-                <button
-                  type="button"
-                  className={`btn btn-sm join-item ${wanKind === "pppoe" ? "btn-primary" : ""}`}
-                  onClick={() => setWanKind("pppoe")}
-                >
-                  PPPoE
-                </button>
+                {(["dhcp", "static", "pppoe"] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={`btn btn-sm join-item ${wanKind === k ? "btn-primary" : ""}`}
+                    onClick={() => setWanKind(k)}
+                  >
+                    {k === "dhcp" ? "DHCP" : k === "static" ? t("internet.modeStatic") : "PPPoE"}
+                  </button>
+                ))}
               </div>
               <VlanField
                 value={vlan}
@@ -306,16 +342,10 @@ export function ModeCard() {
             <div className="grid content-start gap-2">
               <Field
                 label={t("internet.modeLanIp")}
-                hint={t("internet.modeLanIpHint")}
-                value={lanAddr}
+                hint={sameAsMgmt ? t("internet.modeLanSameMgmt") : t("internet.modeLanIpHint")}
+                value={effectiveLanAddr}
                 onInput={(e) => setLanAddr(e.currentTarget.value)}
-                error={
-                  !lanValid
-                    ? t("internet.modeLanIpBad")
-                    : mgmtOverlap && parsedLan && mgmtNet
-                      ? t("lan.netMgmt", { net: parsedLan.text, mgmt: mgmtNet.text })
-                      : undefined
-                }
+                error={!lanValid ? t("internet.modeLanIpBad") : undefined}
               />
             </div>
 
@@ -341,18 +371,6 @@ export function ModeCard() {
             </div>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
-            <Field
-              label={t("internet.modeMac")}
-              hint={t("internet.modeMacHint")}
-              placeholder="00:00:5E:00:53:01"
-              mono
-              value={wanMac}
-              onInput={(e) => setWanMac(e.currentTarget.value)}
-              error={!macValid ? t("internet.modeMacBad") : undefined}
-            />
-          </div>
-
           {wanKind === "pppoe" && (
             <div className="grid gap-4 md:grid-cols-2">
               <Field
@@ -369,57 +387,77 @@ export function ModeCard() {
             </div>
           )}
 
+          {wanKind === "static" && (
+            <div className="grid gap-4 md:grid-cols-3">
+              <Field
+                label={t("internet.modeStaticIp")}
+                placeholder="198.51.100.10/24"
+                mono
+                value={staticAddr}
+                onInput={(e) => setStaticAddr(e.currentTarget.value)}
+                error={staticAddr !== "" && !staticNet ? t("internet.modeLanIpBad") : undefined}
+              />
+              <Field
+                label={t("internet.modeStaticGw")}
+                placeholder="198.51.100.1"
+                mono
+                value={staticGw}
+                onInput={(e) => setStaticGw(e.currentTarget.value)}
+              />
+              <Field
+                label={t("internet.modeStaticDns")}
+                placeholder="1.1.1.1 8.8.8.8"
+                mono
+                value={staticDns}
+                onInput={(e) => setStaticDns(e.currentTarget.value)}
+                error={!validIpList(staticDns) ? t("internet.modeDnsBad") : undefined}
+              />
+            </div>
+          )}
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field
+              label={t("internet.modeMac")}
+              hint={t("internet.modeMacHint")}
+              placeholder="00:00:5E:00:53:01"
+              mono
+              value={wanMac}
+              onInput={(e) => setWanMac(e.currentTarget.value)}
+              error={!macValid ? t("internet.modeMacBad") : undefined}
+            />
+          </div>
+
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               className="btn btn-primary btn-sm"
-              disabled={!canSubmit}
-              onClick={enableRouter}
+              disabled={!canApplyRouter}
+              onClick={applyRouterAndReboot}
             >
-              {busy ? t("internet.saving") : t("internet.modeApplyRouter")}
+              <RotateCcw className="size-4" />
+              {busy ? t("internet.saving") : t("internet.modeApplyReboot")}
             </button>
             <span className="text-xs text-base-content/70">
-              {t("internet.modeTrialNote", { ip: gwIp || "192.168.100.1" })}
+              {t("internet.modeRebootNote", { ip: gwIp || mgmtIp })}
             </span>
           </div>
         </div>
       )}
 
-      {(handoff?.phase === "trial" || handoff?.phase === "bridge-trial") && (
-        <div role="status" className="alert alert-warning alert-soft mt-4 text-base-content">
-          <TriangleAlert className="size-4 shrink-0 text-warning" aria-hidden />
-          <span className="text-sm">
-            {handoff.phase === "trial"
-              ? t("internet.modeHandoffTrial", { ip: handoff.ip })
-              : t("internet.modeBridgeTrial")}
-          </span>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={busy}
-            onClick={confirmTrial}
-          >
-            <Check className="size-4" />
-            {t("internet.modeConfirm")}
-          </button>
-        </div>
-      )}
-
-      {handoff?.phase === "done" && (
+      {rebooting && (
         <div role="status" className="alert alert-success alert-soft mt-4 text-base-content">
           <Check className="size-4 shrink-0 text-success" aria-hidden />
           <span className="text-sm">
-            {t("internet.modeHandoffDone", {
-              ip: handoff.ip,
-              vlan: mgmt?.vlan ?? 4094,
-            })}
+            {rebooting.target === "router"
+              ? t("internet.modeRebootRouter", { ip: rebooting.ip })
+              : t("internet.modeRebootBridge", { ip: rebooting.ip })}
           </span>
           <a
-            href={`https://${handoff.ip}/`}
+            href={`https://${rebooting.ip}/`}
             className="btn btn-sm btn-primary"
             rel="noreferrer"
           >
-            {`https://${handoff.ip}`}
+            {`https://${rebooting.ip}`}
             <ExternalLink className="size-3.5" />
           </a>
         </div>

@@ -269,6 +269,77 @@ static bool state_field(const char *path, const char *key, char *out)
  */
 bool g_in_trial;
 
+static bool parse_cidr4(const char *s, uint32_t *ip, unsigned int *plen)
+{
+	unsigned int a, b, c, d, p;
+
+	if (!s || sscanf(s, "%u.%u.%u.%u/%u", &a, &b, &c, &d, &p) != 5)
+		return false;
+	if (a > 255 || b > 255 || c > 255 || d > 255 || p > 32)
+		return false;
+	*ip = (a << 24) | (b << 16) | (c << 8) | d;
+	*plen = p;
+	return true;
+}
+
+static bool cidr4_overlap(const char *a, const char *b)
+{
+	uint32_t ia, ib, mask;
+	unsigned int pa, pb, p;
+
+	if (!parse_cidr4(a, &ia, &pa) || !parse_cidr4(b, &ib, &pb))
+		return false;
+	p = pa < pb ? pa : pb;
+	mask = p == 0 ? 0u : (~0u << (32 - p));
+	return (ia & mask) == (ib & mask);
+}
+
+/*
+ * When an untagged HGU LAN (eth0) shares a subnet with /run/onu-mgmt's
+ * ADDRESS (e.g. both 192.168.1.1/24), suppress the duplicate mgmt VLAN
+ * interface from netifd so eth0 is the sole owner of that subnet. When a
+ * separate out-of-band management subnet is configured (e.g. 192.168.10.1/24),
+ * both remain active simultaneously.
+ */
+void lan_mgmt_sync(bool active)
+{
+	char marker[PATH_MAX], mgmt_path[PATH_MAX], mgmt_addr[VAL], ifn[VAL];
+	int l[MAX_LANS], c = active ? lans(l) : 0;
+	bool overlap = false;
+
+	if (getenv("ONU_ROOT") || g_in_trial || exists(TRIAL))
+		return;
+	PATHF(marker, "%s/run/onu-mgmt-suppressed", g_root);
+	PATHF(mgmt_path, "%s/run/onu-mgmt", g_root);
+	if (state_field(mgmt_path, "ADDRESS", mgmt_addr) && *mgmt_addr) {
+		for (int i = 0; i < c; i++) {
+			if (!strcmp(lan_if(l[i], ifn), "eth0")) {
+				const char *addr = lan_setting(l[i], "ADDRESS");
+
+				if (addr && cidr4_overlap(addr, mgmt_addr)) {
+					overlap = true;
+					break;
+				}
+			}
+		}
+	}
+	if (overlap) {
+		if (!exists(marker)) {
+			write_text(marker, "1\n", 2);
+			run(RUN_QUIET_ERR, "onu-net", "del", "mgmt", NULL);
+		}
+	} else if (exists(marker)) {
+		char vlan[VAL] = "", data[VAL] = "", gw[VAL] = "";
+
+		rm_f(marker);
+		if (state_field(mgmt_path, "VLAN", vlan) && *vlan && *mgmt_addr) {
+			state_field(mgmt_path, "DATA_ADDRESS", data);
+			state_field(mgmt_path, "GATEWAY", gw);
+			run(RUN_QUIET_ERR, "onu-mgmt", "start", vlan, mgmt_addr, data, gw, NULL);
+		}
+	}
+}
+
 void lan_pvid_sync(bool active)
 {
 	char marker[PATH_MAX], pvid_path[PATH_MAX], mgmt_path[PATH_MAX];
@@ -311,6 +382,7 @@ void lans_up(void)
 	for (int n = 1; n <= MAX_LANS; n++)
 		lan_dhcp(n);
 	lans_fw();
+	lan_mgmt_sync(true);
 	lan_addrs_sync(true);
 	lan_pvid_sync(true);
 }
@@ -326,6 +398,7 @@ static void lans_down(void)
 	}
 	run(0, "onu-net", "del", "nets", NULL);
 	fw_clear();
+	lan_mgmt_sync(false);
 	lan_addrs_sync(false);
 	lan_pvid_sync(false);
 }

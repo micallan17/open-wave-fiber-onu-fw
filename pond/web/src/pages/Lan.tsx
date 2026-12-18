@@ -264,7 +264,7 @@ function LanFields({
         const onMgmt = net
           ? mgmtSpans.find((m) => net.first <= m.last && net.last >= m.first)
           : undefined;
-        if (net && onMgmt) fail("address", t("lan.netMgmt", { net: net.text, mgmt: onMgmt.text }));
+        if (net && onMgmt && v.vlan !== "") fail("address", t("lan.netMgmt", { net: net.text, mgmt: onMgmt.text }));
         /* The network's fixed addresses stay in it, none of them the stick's. */
         const stick = ip4(v.address.split("/")[0] ?? "");
         const out = net
