@@ -177,7 +177,7 @@ export function Overview() {
                   {s.prefix ?? "–"}
                 </dd>
                 <dd className="col-span-2 text-xs text-base-content/70">
-                  {t("overview.handedTo")}
+                  {t(s.routed ? "internet.staysRouter" : "overview.handedTo")}
                 </dd>
               </dl>
             ) : (
