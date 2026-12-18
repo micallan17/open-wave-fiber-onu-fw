@@ -48,6 +48,7 @@ import { bitrate, integer } from "../lib/format";
 import { ip4, net4 } from "../lib/ipv4";
 import { vlan, z } from "../lib/schemas";
 import { hostLink, laneMode, linkSpeed, port } from "../lib/state";
+import { lans as getLans } from "../lib/state";
 import { hostSide, useStickServices } from "./internet/shared";
 
 /*
@@ -664,11 +665,21 @@ function PvidCard() {
               error={other !== "" && !valid ? t("sfp.mgmtVlanRequired") : undefined}
             />
           )}
-          {mgmtOff && (
-            <span className="text-xs text-warning">
-              {t("sfp.pvidTaggedOnly", { vlan: m?.vlan ?? "" })}
-            </span>
-          )}
+          {mgmtOff && (() => {
+            const hguLan = getLans(live).find((l) => l.vlan === "");
+            return hguLan ? (
+              <span className="text-xs text-info">
+                {t("sfp.pvidHguManaged", {
+                  ip: hguLan.address.split("/")[0] ?? "",
+                  vlan: m?.vlan ?? "",
+                })}
+              </span>
+            ) : (
+              <span className="text-xs text-warning">
+                {t("sfp.pvidTaggedOnly", { vlan: m?.vlan ?? "" })}
+              </span>
+            );
+          })()}
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"

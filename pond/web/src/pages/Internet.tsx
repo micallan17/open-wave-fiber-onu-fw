@@ -31,6 +31,7 @@ import { type FibreView, fibre, served } from "../lib/state";
 import { FirewallSection, useFwCount } from "./Firewall";
 import { ConnForm } from "./internet/ConnForm";
 import { ConnList } from "./internet/ConnList";
+import { ModeCard } from "./internet/ModeCard";
 import { type Conn, conns, type Kind, room } from "./internet/conns";
 import { useServices } from "./internet/shared";
 import { LanDevices, LanNets, useLanCounts } from "./Lan";
@@ -96,6 +97,7 @@ function Conns() {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <QueryNote reads={[omci, net]} aside />
       {!l2 && <NoServices fib={fib} />}
+      <ModeCard />
       <div className={withPanel(shown)}>
         <div className="min-h-0">
           <ConnList

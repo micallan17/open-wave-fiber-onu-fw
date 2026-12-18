@@ -55,7 +55,7 @@ describe("the VLANs on the ports", () => {
       lower: "gem278",
       vlan: 307,
       master: null,
-      operstate: "up",
+      operstate: "up" as const,
       admin_up: true,
       mtu: 1500,
       mac: "00:00:5e:00:53:01",
