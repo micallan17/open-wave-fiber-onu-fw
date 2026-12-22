@@ -78,6 +78,7 @@ const struct act_method act_methods[] = {
 	{ .name = "update_try", .program = "/usr/sbin/onu-update", .fixed = { "try" },
 	  .params = { { "bank", "01", 1, true } }, .needs_password = true },
 	{ .name = "restart", .program = "/sbin/reboot", .background = true },
+	{ .name = "mode_bridge", .program = LIB "onu-bridge" },
 	{ .name = "factory_reset", .program = "/usr/sbin/onu-factory-reset", .background = true, .needs_password = true },
 	{ .name = "settings_current", .program = "/usr/sbin/onu-config", .fixed = { "current" } },
 	{ .name = "settings_change", .program = "/usr/sbin/onu-config", .fixed = { "change" },

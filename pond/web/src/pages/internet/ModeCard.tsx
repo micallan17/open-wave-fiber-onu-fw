@@ -25,6 +25,7 @@ import {
   useRestart,
   useSessionChange,
 } from "../../api/config";
+import { request } from "../../api/client";
 import { useLive } from "../../api/live";
 import { Field } from "../../components/Field";
 import { Badge, Card } from "../../components/ui";
@@ -108,7 +109,8 @@ export function ModeCard() {
   const changes = useChanges();
   const restart = useRestart();
 
-  const effectiveLanAddr = lanAddr || untaggedLan?.address || mgmtAddr;
+  const defaultLanAddr = mgmt?.gateway ? "192.168.100.1/24" : mgmtAddr;
+  const effectiveLanAddr = lanAddr || untaggedLan?.address || defaultLanAddr;
   const parsedLan = net4(effectiveLanAddr);
   const gwIp = effectiveLanAddr.split("/")[0]?.trim() ?? "";
   const gwNum = ip4(gwIp);
@@ -213,19 +215,8 @@ export function ModeCard() {
     setErr(null);
     setBusy(true);
     try {
-      for (const l of allLans) await retry(() => lan.mutateAsync({ ID: String(l.id), CONN: "" }));
-      for (const c of list) {
-        if (c.kind === "pppoe")
-          await retry(() => session.mutateAsync({ ID: String(c.x.id), USER: "" }));
-        else await retry(() => ipoe.mutateAsync({ ID: String(c.x.id), KIND: "" }));
-      }
-      await retry(() => changes.mutateAsync({ CONFIRM: "1" }));
+      await request<{ ok: boolean }>("/api/system/bridge-mode", "");
       setRebooting({ target: "bridge", ip: mgmtIp });
-      try {
-        await restart.mutateAsync();
-      } catch {
-        /* Expected as the ONU restarts. */
-      }
     } catch (e) {
       setErr(e instanceof Error ? e.message || String(e) : String(e));
     } finally {
@@ -267,7 +258,7 @@ export function ModeCard() {
           disabled={busy || !!rebooting}
           onClick={() => {
             setSelected("router");
-            if (!lanAddr) setLanAddr(untaggedLan?.address || mgmtAddr);
+            if (!lanAddr) setLanAddr(untaggedLan?.address || defaultLanAddr);
             setErr(null);
           }}
           className={`flex flex-col gap-1 rounded-box border p-3 text-left transition-colors ${

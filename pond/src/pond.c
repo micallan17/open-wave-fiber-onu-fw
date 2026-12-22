@@ -884,6 +884,18 @@ static void api_restart(struct mg_connection *c)
 	reply_json(c, 200, "{\"ok\":true}");
 }
 
+static void api_bridge_mode(struct mg_connection *c)
+{
+	char out[128];
+
+	if (bus_act("mode_bridge", NULL, NULL, 0, NULL, out, sizeof(out)) != 0) {
+		reply_err(c, 500, "failed", *out ? out : "could not switch to bridge mode");
+		return;
+	}
+	g_restart_at = time(NULL) + 1;
+	reply_json(c, 200, "{\"ok\":true}");
+}
+
 static void restart_when_due(void)
 {
 	char out[64];
@@ -1285,6 +1297,11 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 			api_restart(c);
 		else
 			reply_err(c, 405, "use POST", "restart with a POST");
+	} else if (mg_match(hm->uri, mg_str("/api/system/bridge-mode"), NULL)) {
+		if (post)
+			api_bridge_mode(c);
+		else
+			reply_err(c, 405, "use POST", "switch to bridge mode with a POST");
 	} else if (mg_match(hm->uri, mg_str("/api/system/factory-reset"), NULL)) {
 		if (post)
 			api_factory_reset(c, hm);
