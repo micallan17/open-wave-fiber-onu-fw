@@ -64,7 +64,7 @@ struct mg_http_message;
  * at every turn of the loop.
  */
 void firmware_upload(struct mg_connection *c, struct mg_http_message *hm);
-void firmware_download(struct mg_connection *c);
+void firmware_download(struct mg_connection *c, struct mg_http_message *hm);
 void firmware_backup(struct mg_connection *c, struct mg_http_message *hm);
 void firmware_config_backup(struct mg_connection *c, struct mg_http_message *hm);
 void firmware_config_restore(struct mg_connection *c, struct mg_http_message *hm);

@@ -1396,6 +1396,7 @@ export const en = {
     writtenThen: "Start it on trial with “Start system {letter}” under Systems.",
     copies: "Copies",
     download: "Download the current software",
+    downloadBank: "Download System {letter} image (.bin)",
     downloadHint: "The running system as an update file, for another ONU or for later.",
     switchTo: "Start system {letter}",
     switchConfirm:

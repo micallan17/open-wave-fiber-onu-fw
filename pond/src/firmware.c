@@ -359,20 +359,29 @@ static void download_ended(void *ctx, int status, const char *said)
 }
 
 /* The version of the running bank, fit for a file's name, or "system". */
-static void running_version(char *version, size_t cap)
+static void bank_version(int bank, char *version, size_t cap)
 {
 	static const char *const status_args[] = { "status", NULL };
 	char text[2048], running[8], key[32];
 
 	version[0] = '\0';
-	if (fw_run(status_args, NULL, text, sizeof(text)) == 0 &&
-	    fw_field(text, "RUNNING", running, sizeof(running))) {
-		snprintf(key, sizeof(key), "BANK%s_VERSION", running);
-		fw_field(text, key, version, cap);
+	if (fw_run(status_args, NULL, text, sizeof(text)) == 0) {
+		if (bank == 0 || bank == 1) {
+			snprintf(key, sizeof(key), "BANK%d_VERSION", bank);
+			fw_field(text, key, version, cap);
+		} else if (fw_field(text, "RUNNING", running, sizeof(running))) {
+			snprintf(key, sizeof(key), "BANK%s_VERSION", running);
+			fw_field(text, key, version, cap);
+		}
 	}
-	if (!version[0] || strspn(version, "0123456789abcdefghijklmnopqrstuvwxyz-._") !=
+	if (!version[0] || strspn(version, "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-._") !=
 				   strlen(version))
 		snprintf(version, cap, "%s", "system");
+}
+
+static void running_version(char *version, size_t cap)
+{
+	bank_version(-1, version, cap);
 }
 
 /*
@@ -425,12 +434,30 @@ static void file_name(char *name, size_t cap, const char *what)
 	snprintf(name, cap, "%s-gpon-%s%s.bin", slug, what, version);
 }
 
-void firmware_download(struct mg_connection *c)
+void firmware_download(struct mg_connection *c, struct mg_http_message *hm)
 {
-	char name[128];
+	char name[128], bank_s[8];
 
 	if (up.running || down.running) {
 		reply(c, 409, "busy", "an update or a download is under way");
+		return;
+	}
+	if (mg_http_get_var(&hm->query, "bank", bank_s, sizeof(bank_s)) > 0) {
+		char version[64], slug[PRODUCT_NAME_MAX + 1];
+		int bank;
+		if (strcmp(bank_s, "0") == 0)
+			bank = 0;
+		else if (strcmp(bank_s, "1") == 0)
+			bank = 1;
+		else {
+			reply(c, 400, "bad bank", "bank must be 0 or 1");
+			return;
+		}
+		product_slug(slug, sizeof(slug));
+		bank_version(bank, version, sizeof(version));
+		snprintf(name, sizeof(name), "%s-gpon-bank%c-%s.bin",
+			 slug, bank ? 'B' : 'A', version);
+		stream_out(c, bank ? "update_read_1" : "update_read_0", NULL, name);
 		return;
 	}
 	file_name(name, sizeof(name), "");

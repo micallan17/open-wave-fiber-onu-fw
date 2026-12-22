@@ -1385,6 +1385,7 @@ export const pl: Dictionary = {
     writtenThen: "Uruchom go na próbę przyciskiem „Uruchom system {letter}” w karcie Systemy.",
     copies: "Kopie",
     download: "Pobierz obecne oprogramowanie",
+    downloadBank: "Pobierz obraz Systemu {letter} (.bin)",
     downloadHint: "Działający system jako plik aktualizacji, dla innej wkładki albo na później.",
     switchTo: "Uruchom system {letter}",
     switchConfirm:

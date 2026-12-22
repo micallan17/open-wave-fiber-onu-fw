@@ -1330,7 +1330,7 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 	} else if (mg_match(hm->uri, mg_str("/api/firmware/upload"), NULL)) {
 		reply_err(c, 405, "use POST", "upload an update file with a POST");
 	} else if (mg_match(hm->uri, mg_str("/api/firmware/download"), NULL)) {
-		firmware_download(c);
+		firmware_download(c, hm);
 	} else if (mg_match(hm->uri, mg_str("/api/firmware/backup"), NULL)) {
 		firmware_backup(c, hm);
 	} else if (mg_match(hm->uri, mg_str("/api/config/backup"), NULL)) {

@@ -180,24 +180,33 @@ function Systems() {
                     {b.reading ? "–" : <SignatureBadge sig={b.signature} signer={b.signer} />}
                   </Cell>
                   <Cell head={head[5]}>
-                    {b.tags.length ? (
-                      <span className="flex flex-wrap gap-1">
-                        {b.tags.map((tag) => (
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      {b.tags.length ? (
+                        b.tags.map((tag) => (
                           <Badge key={tag} tone={TAG[tag][1]}>
                             {t(TAG[tag][0])}
                           </Badge>
-                        ))}
-                      </span>
-                    ) : b.usable ? (
-                      <span className="flex flex-wrap gap-1">
+                        ))
+                      ) : b.usable ? (
                         <span className="badge badge-soft badge-sm gap-1.5 font-medium text-base-content badge-ghost">
                           <Dot tone="neutral" />
                           {t("system.tagStandby")}
                         </span>
-                      </span>
-                    ) : (
-                      "–"
-                    )}
+                      ) : (
+                        "–"
+                      )}
+                      {b.usable && (
+                        <a
+                          className="btn btn-ghost btn-xs btn-square"
+                          href={`/api/firmware/download?bank=${b.bank}`}
+                          download
+                          title={t("system.downloadBank", { letter: b.letter })}
+                          aria-label={t("system.downloadBank", { letter: b.letter })}
+                        >
+                          <Download className="size-3.5" />
+                        </a>
+                      )}
+                    </span>
                   </Cell>
                 </Row>
               ))}

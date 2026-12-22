@@ -33,6 +33,8 @@
                 "update_status",
                 "update_write",
                 "update_read",
+                "update_read_0",
+                "update_read_1",
                 "update_try",
                 "update_return",
                 "update_commit",

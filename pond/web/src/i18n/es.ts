@@ -1398,6 +1398,7 @@ export const es: Dictionary = {
     writtenThen: "Inícielo a prueba con “Iniciar sistema {letter}” en Sistemas.",
     copies: "Copias",
     download: "Descargar el software actual",
+    downloadBank: "Descargar imagen de Sistema {letter} (.bin)",
     downloadHint: "El sistema en ejecución como archivo de actualización, para otra ONU o para más adelante.",
     switchTo: "Iniciar sistema {letter}",
     switchConfirm:
