@@ -52,6 +52,15 @@ describe("traceVlan", () => {
     expect(res?.gems).toEqual([397]);
   });
 
+  it("traces untagged frame via explicit SFP PVID on O1 when bridge matrix has no pvid tag", () => {
+    const o1Paths: VlanPath[] = [
+      { vid: 4009, fibre: null, role: "management", host: null, ends: true, gems: [] },
+    ];
+    const res = traceVlan("untagged", o1Paths, undefined, 4009);
+    expect(res?.outcome).toBe("management");
+    expect(res?.hostVid).toBe(4009);
+  });
+
   it("marks unknown VLAN as dropped", () => {
     const res = traceVlan("999", SAMPLE_PATHS, undefined);
     expect(res?.outcome).toBe("dropped");

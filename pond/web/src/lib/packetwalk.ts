@@ -29,6 +29,7 @@ export function traceVlan(
   rawQuery: string,
   paths: VlanPath[],
   live: Live | undefined,
+  pvidOverride?: number | null,
 ): TraceResult | null {
   const q = rawQuery.trim().toLowerCase();
   if (!q) return null;
@@ -39,8 +40,9 @@ export function traceVlan(
     return null;
   }
 
-  const pvidPath = paths.find((p) => p.host === "pvid");
-  const pvid = pvidPath?.vid ?? null;
+  const bridgePvidPath = paths.find((p) => p.host === "pvid");
+  const pvid = pvidOverride ?? bridgePvidPath?.vid ?? null;
+  const pvidPath = bridgePvidPath ?? (pvid != null ? paths.find((p) => p.vid === pvid) : undefined);
   const lans = live?.settings?.lans ?? [];
   const untaggedLan = lans.find((l) => !l.vlan);
   const wanList = [...ipoes(live), ...sessions(live)];

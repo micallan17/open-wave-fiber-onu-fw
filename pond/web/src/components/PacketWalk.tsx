@@ -3,6 +3,7 @@
 
 import { ArrowRight, Cable, Cpu, Globe, Network, Search } from "lucide-react";
 import { useState } from "react";
+import { useSfpPvid } from "../api/config";
 import type { Live } from "../api/types";
 import { useI18n } from "../i18n";
 import { traceVlan, type TraceOutcome } from "../lib/packetwalk";
@@ -21,13 +22,14 @@ const OUTCOME_TONE: Record<TraceOutcome, Tone> = {
 export function PacketWalk({ paths, live }: { paths: VlanPath[]; live: Live | undefined }) {
   const { t } = useI18n();
   const [query, setQuery] = useState("untagged");
+  const sfpPvid = useSfpPvid();
   const f = fibre(live);
   const gemCount = gems(live).length;
-  const pvid = paths.find((p) => p.host === "pvid")?.vid ?? null;
+  const pvid = sfpPvid.data?.pvid ?? paths.find((p) => p.host === "pvid")?.vid ?? null;
   const isRouter =
     (live?.settings?.lans?.length ?? 0) > 0 || ipoes(live).length > 0 || sessions(live).length > 0;
   const hostPort = live?.ports?.find((p) => p.name === "eth0" || p.name === "sfp");
-  const result = traceVlan(query, paths, live);
+  const result = traceVlan(query, paths, live, pvid);
 
   const quickVids = paths.slice(0, 6).map((p) => String(p.vid));
 
