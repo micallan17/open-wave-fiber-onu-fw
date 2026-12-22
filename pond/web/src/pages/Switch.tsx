@@ -14,6 +14,7 @@ import { Fragment, type ReactNode, useMemo, useState } from "react";
 import { useBridge, useLeases, useNetwork, useOmci } from "../api/config";
 import { useLive } from "../api/live";
 import type { Neighbour, Route } from "../api/types";
+import { PacketWalk } from "../components/PacketWalk";
 import { Page } from "../components/Page";
 import { QueryNote, QueryState } from "../components/Read";
 import { Card, Detail, Dot, GroupRow, TABLE } from "../components/ui";
@@ -101,7 +102,9 @@ function Vlans() {
   };
 
   return (
-    <Card scroll className="min-h-0">
+    <div className="grid min-h-0 flex-1 gap-4">
+      <PacketWalk paths={paths} live={live} />
+      <Card scroll className="min-h-0">
       <QueryState reads={[net, bridge]}>
         <QueryNote reads={omci} aside />
         <table className={`${TABLE} table-pin-rows`}>
@@ -172,7 +175,8 @@ function Vlans() {
           </tbody>
         </table>
       </QueryState>
-    </Card>
+      </Card>
+    </div>
   );
 }
 
