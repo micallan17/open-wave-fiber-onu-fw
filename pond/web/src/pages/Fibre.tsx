@@ -46,6 +46,7 @@ import { type Key, useI18n } from "../i18n";
 import { bitrate, dbmText, decimal, duration, integer, localDateTime, utcTooltip } from "../lib/format";
 import { handOltLogin } from "../lib/handoff";
 import { OLT_PRESETS, type OltPreset } from "../lib/oltPresets";
+import { detectRxDip, eqdEstimate, GPON_DOWN_FEC_BPS } from "../lib/optics";
 import {
   type Channel,
   type Clash,
@@ -330,11 +331,31 @@ function LineState() {
               onu?.state_ms != null && [t("fibre.inState"), duration(onu.state_ms / 1000, lang)],
               [
                 t("fibre.lineRate"),
-                t("fibre.lineRateValue", {
-                  down: decimal(GPON_DOWN_BPS / 1e9, 2, lang),
-                  up: decimal(GPON_UP_BPS / 1e9, 2, lang),
-                }),
+                c && c.fec_codewords > 0
+                  ? t("fibre.lineRateFec", {
+                      down: decimal(GPON_DOWN_BPS / 1e9, 2, lang),
+                      up: decimal(GPON_UP_BPS / 1e9, 2, lang),
+                      fec: decimal(GPON_DOWN_FEC_BPS / 1e9, 2, lang),
+                    })
+                  : t("fibre.lineRateValue", {
+                      down: decimal(GPON_DOWN_BPS / 1e9, 2, lang),
+                      up: decimal(GPON_UP_BPS / 1e9, 2, lang),
+                    }),
               ],
+              onu?.eqd != null && (() => {
+                const est = eqdEstimate(onu.eqd);
+                return [
+                  t("fibre.eqd"),
+                  <span key="eqd" title={t("fibre.eqdHint")}>
+                    {est.km != null
+                      ? t("fibre.eqdWithDist", {
+                          us: decimal(est.us, 1, lang),
+                          km: decimal(est.km, 1, lang),
+                        })
+                      : t("fibre.regEqd", { us: decimal(est.us, 1, lang) })}
+                  </span>,
+                ] as const;
+              })(),
               !mib.empty && [
                 t("fibre.encryption"),
                 encrypted ? t("fibre.encryptedN", { n: encrypted }) : t("fibre.encryptedNone"),
@@ -2268,10 +2289,12 @@ function MiniSparkline({
 
 function OpticsHistoryCard() {
   const { t, lang } = useI18n();
+  const { data: live } = useLive();
   const q = useOpticsHistory();
   const samples = q.data?.samples ?? [];
   const uwToDbmNum = (uw: number | null) => (uw == null || uw <= 0 ? null : 10 * Math.log10(uw / 1000));
   const rx = samples.map((s) => uwToDbmNum(s.rx_uw));
+  const rxDip = detectRxDip(rx, fibre(live).rxDbm);
   const tx = samples.map((s) => uwToDbmNum(s.tx_uw));
   const bosa = samples.map((s) => s.bosa_c);
   const soc = samples.map((s) => s.soc_c);
@@ -2301,6 +2324,17 @@ function OpticsHistoryCard() {
       }
     >
       <p className="mb-3 text-xs text-base-content/70">{t("fibre.histHint")}</p>
+      {rxDip && (
+        <div className="mb-3 flex items-start gap-2 rounded-box border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-warning-content">
+          <CircleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+          <span>
+            {t("fibre.rxDipAlert", {
+              drop: decimal(rxDip.dropDb, 1, lang),
+              base: dbmText(rxDip.baselineDbm, lang),
+            })}
+          </span>
+        </div>
+      )}
       {samples.length === 0 ? (
         <p className="text-sm text-base-content/70">{t("fibre.histEmpty")}</p>
       ) : (
