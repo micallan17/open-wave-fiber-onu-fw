@@ -92,22 +92,24 @@ int prov_omci(struct prov_buf *out)
  * a reader that comes back with it gets only what is new. A frame is at
  * most this long as JSON text, and omcid gives at most 200 at a time.
  */
-#define FRAME_TEXT 200u
+#define FRAME_TEXT 224u
 #define FRAMES_MAX 200u
 
 int prov_omci_frames_from(struct prov_buf *out, unsigned long since)
 {
 	uint32_t from = (uint32_t)since, max;
+	/* When since == 0 and history wrapped, omcid also appends up to FRAMES_MAX boot_frames. */
+	size_t pages = since == 0 ? 2u : 1u;
 	struct bus_arg args[] = {
 		{ .name = "since", .values = &from, .n = 1 },
 		{ .name = "max", .values = &max, .n = 1 },
 	};
 	int n;
 
-	pv_reserve(out, ROOM + FRAMES_MAX * FRAME_TEXT);
-	if (pv_room(out) < ROOM + FRAME_TEXT)
+	pv_reserve(out, ROOM + pages * FRAMES_MAX * FRAME_TEXT);
+	if (pv_room(out) < ROOM + pages * FRAME_TEXT)
 		return -ENOSPC;
-	max = (uint32_t)((pv_room(out) - ROOM) / FRAME_TEXT);
+	max = (uint32_t)((pv_room(out) - ROOM) / (pages * FRAME_TEXT));
 	if (max > FRAMES_MAX)
 		max = FRAMES_MAX;
 	n = bus_call("omcid", "frames", args, ARRAY_SIZE(args),
