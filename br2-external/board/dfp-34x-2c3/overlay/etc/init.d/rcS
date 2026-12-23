@@ -369,17 +369,14 @@ onu-update digest >/dev/null 2>&1 &
 	echo "ODI DFP-34X-2C3 SFP: ready"
 } >/dev/console
 
-# Start Ubiquiti Hardware Monitors (LEDs & Reset Button)
-if grep -q "ubnt,wave-fiber-onu" /proc/device-tree/compatible 2>/dev/null; then
-	/usr/sbin/ubnt-ledmon &
-	/usr/sbin/ubnt-btnmon &
-fi
+# Apply persisted opt-in hardware options (gpon_mcast_drop, sfp_pause)
+[ -x /usr/lib/onu/onu-hwopt ] && /usr/lib/onu/onu-hwopt apply
 
 # Run custom persistent user scripts if present
 if [ -d /config/init.d ]; then
 	for s in /config/init.d/S*; do
-		[ -x "$s" ] && "$s" start
+		[ -x "$s" ] && sh "$s" start
 	done
 elif [ -x /config/custom.sh ]; then
-	/config/custom.sh &
+	sh /config/custom.sh &
 fi
