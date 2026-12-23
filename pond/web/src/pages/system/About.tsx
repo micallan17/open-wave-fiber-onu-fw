@@ -7,6 +7,7 @@
  */
 
 import { Cpu, ExternalLink, GitBranch, Heart, Info, ShieldAlert } from "lucide-react";
+import { useLive } from "../../api/live";
 import { Page } from "../../components/Page";
 import { Badge, Card, Facts } from "../../components/ui";
 import { useI18n } from "../../i18n";
@@ -14,6 +15,7 @@ import { Columns, Stack } from "./shared";
 
 export function AboutPage() {
   const { t } = useI18n();
+  const { data: live } = useLive();
 
   return (
     <Page title={t("nav.about")} hint={t("system.aboutHint")}>
@@ -38,8 +40,8 @@ export function AboutPage() {
             <div className="mt-2 border-t border-base-300 pt-3">
               <Facts
                 rows={[
-                  [t("about.firmware"), "ReefOS (Open-Wave-Fiber)"],
-                  [t("about.platform"), "Ubiquiti Wave Fiber ONU (UF-Wave-ONU)"],
+                  [t("about.firmware"), live?.image?.name ?? "ReefOS"],
+                  [t("about.platform"), live?.model ?? "RTL9601D GPON ONU"],
                   [t("about.processor"), "Realtek RTL9601D (Lexra LX5281 MIPS32)"],
                   [t("about.kernel"), "Linux 6.18 LTS (upstream hardened)"],
                   [t("about.baseSystem"), "Paweł Phan's BuchOS (open-dfp-34x-2c)"],

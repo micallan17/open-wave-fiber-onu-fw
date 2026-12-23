@@ -1115,7 +1115,7 @@ function MonitoringExamples({ origin, keyValue }: { origin: string; keyValue: st
     ``,
     `# prometheus.yml`,
     `scrape_configs:`,
-    `  - job_name: wavefiber_onu`,
+    `  - job_name: reefos_onu`,
     `    scrape_interval: 60s`,
     `    scheme: https`,
     `    metrics_path: /api/metrics`,

@@ -2048,8 +2048,8 @@ export const es: Dictionary = {
   },
   hardware: {
     title: "Por dentro del hardware",
-    subtitle: "Vista arquitectónica en vivo de la ONU Ubiquiti Wave Fiber",
-    aria: "Diagrama de bloques interactivo del hardware de la ONU Ubiquiti Wave Fiber",
+    subtitle: "Vista arquitectónica en vivo de la ONU GPON",
+    aria: "Diagrama de bloques interactivo del hardware de la ONU GPON",
     online: "En línea",
     fibre: "Fibra",
     bosaSub: "Transceptor óptico",
@@ -2096,9 +2096,9 @@ export const es: Dictionary = {
   about: {
     community: "Edición Comunitaria",
     intro1:
-      "ReefOS (Open-Wave-Fiber) es una adaptación de código abierto de BuchOS diseñada específicamente para la ONU Ubiquiti Wave Fiber (UF-Wave-ONU, arquitectura MIPS Lexra LX5281).",
+      "ReefOS es un firmware GPON 100 % de código abierto basado en BuchOS diseñado para hardware Realtek RTL9601D (MIPS32 Lexra LX5281), incluyendo la ONU Ubiquiti Wave Fiber y los módulos SFP ODI / Luleey DFP-34X-2C2/2C3.",
     intro2:
-      "Ofrece una alternativa de firmware independiente y 100 % de código abierto con Linux 6.18 LTS moderno, pila GPON acelerada por hardware con gestión OMCI, controlador óptico GPL-2.0 Realtek RTL8290C BOSA desde cero con carga dinámica de calibración de fábrica, conmutación 1GbE/2.5GbE a velocidad de línea y gestión de firmware de doble banco (A/B) a prueba de fallos.",
+      "Ofrece una alternativa de firmware independiente y sin binarios propietarios con Linux 6.18 LTS moderno, pila GPON acelerada por hardware con gestión OMCI, controladores ópticos GPL-2.0 (RTL8290C BOSA y GN25L95 SFP) con carga de calibración de fábrica, conmutación 1GbE/2.5GbE a velocidad de línea y gestión de firmware de doble banco (A/B) a prueba de fallos.",
     whyTitle: "¿Por qué ReefOS?",
     whyBody:
       "Nombrado en honor a la Barrera de Coral de Belice —hogar del mantenedor del proyecto—, ReefOS combina la herencia costera beliceña con la ingeniería de fibra óptica de código abierto.",
