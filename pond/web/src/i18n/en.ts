@@ -993,6 +993,8 @@ export const en = {
     modeAutoHint:
       "The ONU tries 2.5G without negotiation, 1G with it and 1G without it in turn, and keeps the first one the host takes. 2.5G with negotiation has to be chosen by hand.",
     mode2500: "2.5G",
+    modeHsgmiiHint: "2.5 Gb/s HiSGMII PHY mode for 2.5G media converters and switches.",
+    modeSgmiiHint: "1 Gb/s SGMII PHY mode for copper SFP adapters and switches.",
     mode2500Hint:
       "2.5\u00a0Gb/s without negotiation, as most 2.5G ports, e.g. a 10G LAN (2.5GbE)+ port in 2.5G mode. Tested with a host.",
     mode2500anHint:

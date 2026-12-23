@@ -40,7 +40,7 @@ log() {
 
 valid() {
 	case $1 in
-	auto | 2500basex | 1000basex-an | 1000basex | 2500basex-an) return 0 ;;
+	auto | 2500basex | hsgmii | 1000basex-an | 1000basex | sgmii | 2500basex-an) return 0 ;;
 	esac
 	return 1
 }

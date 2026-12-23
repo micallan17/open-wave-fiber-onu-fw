@@ -986,6 +986,8 @@ export const pl: Dictionary = {
     modeAutoHint:
       "Wkładka sama próbuje po kolei 2,5G bez negocjacji, 1G z negocjacją i 1G bez niej, i zostaje przy pierwszym, który przyjmie host. 2,5G z negocjacją trzeba wybrać ręcznie.",
     mode2500: "2,5G",
+    modeHsgmiiHint: "Tryb PHY HiSGMII 2,5 Gb/s dla konwerterów mediów i przełączników 2.5G.",
+    modeSgmiiHint: "Tryb PHY SGMII 1 Gb/s dla adapterów SFP i przełączników.",
     mode2500Hint:
       "2,5\u00a0Gb/s bez negocjacji, jak większość portów 2,5G, np. 10G SFP+ w trybie 2,5G. Sprawdzony z hostem.",
     mode2500anHint:

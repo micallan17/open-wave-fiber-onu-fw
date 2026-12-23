@@ -995,6 +995,8 @@ export const es: Dictionary = {
     modeAutoHint:
       "La ONU prueba 2.5G sin negociación, 1G con negociación y 1G sin negociación en ese orden, y conserva el primero que acepte el host. 2.5G con negociación debe elegirse manualmente.",
     mode2500: "2.5G",
+    modeHsgmiiHint: "Modo PHY HiSGMII de 2.5 Gb/s para conversores de medios y switches 2.5G.",
+    modeSgmiiHint: "Modo PHY SGMII de 1 Gb/s para adaptadores SFP de cobre y switches.",
     mode2500Hint:
       "2.5\u00a0Gb/s sin negociación, como la mayoría de los puertos 2.5G, p. ej., un puerto 10G LAN (2.5GbE)+ en modo 2.5G. Probado con un host.",
     mode2500anHint:
