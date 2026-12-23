@@ -446,6 +446,19 @@ python3 br2-external/board/dfp-34x-2c3/signupdate.py check \
 
 ---
 
+## Reporting Issues & Diagnostics
+
+If you run into an OLT interoperability quirk, link negotiation issue, or UI bug, ReefOS includes a built-in **privacy-safe diagnostics exporter** (no SSH required):
+
+1. **Web UI (Recommended):** Go to **System → Device → Diagnostics**:
+   - **Quick summary (`.txt`)** — Compact plain-text snapshot (board model, ReefOS version & kernel, uptime, CPU/RAM/flash, GPON state/alarms/counters, optics & thermals, host link mode/PVID, `hwopt`, Last O5 Drop, and recent kernel/service/OMCI logs). Ideal for pasting directly into a GitHub Issue.
+   - **Full report (`.json`)** — Complete structured diagnostic bundle (live telemetry, OMCI MIB database, GEM/T-CONT/VLAN/bridge tables, 24h optics history, crash records, and full logs). Ideal for attaching when debugging OLT/OMCI or host-link issues.
+   - **Privacy by default:** Both exports automatically redact GPON serial numbers, PLOAM/LOID passwords, MAC addresses, IPs, and API tokens unless you explicitly opt in.
+2. **CLI (SSH):** Run `/usr/lib/onu/onu-diag` to print the same sanitized report directly to your terminal.
+3. **Submit Feedback:** Open an issue at [GitHub Issues](https://github.com/micallan17/open-wave-fiber-onu-fw/issues) with your **hardware target** (Wave Fiber ONU or ODI/Luleey SFP), **OLT vendor/model** (if known), and the attached `.txt` or `.json` diagnostics report.
+
+---
+
 ## License
 
 Released under the **GNU General Public License v2.0 only** (`GPL-2.0-only`), preserving all upstream copyrights and licenses:
