@@ -1,4 +1,4 @@
-# ReefOS — Open-Wave-Fiber (BuchOS for Ubiquiti Wave Fiber ONU)
+# ReefOS — Open-Source GPON Firmware (Wave Fiber ONU & ODI/Luleey DFP-34X SFP)
 
 [![kernel](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/kernel.yml/badge.svg)](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/kernel.yml)
 [![WaveFiber CI & Build](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/wavefiber-ci.yml/badge.svg)](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/wavefiber-ci.yml)
@@ -7,7 +7,7 @@
 [![Zero Proprietary Blobs](https://img.shields.io/badge/Blobs-0%20Proprietary-success.svg)](#100-open-source--security)
 [![Hack GPON: open source, verified build](https://hack-gpon.org/badges/foss-verified.svg)](https://hack-gpon.org/firmware-reefos/)
 
-**ReefOS** is a **100% open-source, FOSS-verified, fully rebuildable Linux 6.18 LTS firmware** and modern web management panel for the **Ubiquiti Wave Fiber ONU** (`UF-Wave-ONU`) — listed on **[Hack GPON](https://hack-gpon.org/firmware-reefos/)** — with a ground-up GPL-2.0 **Realtek RTL8290C BOSA** optical driver, full **2.5GbE LAN**, **ITU-T G.984.3 / G.988** GPON/OMCI compliance, and **failsafe dual-bank Ed25519-signed updates**.
+**ReefOS** is a **100% open-source, FOSS-verified, fully rebuildable Linux 6.18 LTS firmware** and modern web management panel for **Realtek RTL9601D GPON hardware** — supporting both the **Ubiquiti Wave Fiber ONU** (`UF-Wave-ONU`, `BOARD=ubnt_wave_fiber_onu`) and **ODI / Luleey DFP-34X-2C2/2C3 GPON SFP sticks** (`BOARD=odi_dfp_34x_2c3`) — listed on **[Hack GPON](https://hack-gpon.org/firmware-reefos/)** — with ground-up GPL-2.0 optical drivers (**RTL8290C BOSA** & **GN25L95 SFP**), full **2.5GbE** (`RTL8221B` / `2500BaseX` / `HiSGMII`), **ITU-T G.984.3 / G.988** GPON/OMCI compliance, and **failsafe dual-bank Ed25519-signed updates**.
 
 ---
 
