@@ -214,10 +214,15 @@ Because your stock bank is never overwritten during initial install, you can swi
 
 ## Quick Start & First Sign-In
 
-1. Connect your PC to the Wave Fiber ONU's 2.5GbE port and assign a static IP on `192.168.1.0/24` (e.g., `192.168.1.100/24`).
-2. Open the Web Management Panel at **`https://192.168.1.1/`** (or SSH to `ssh root@192.168.1.1`):
+> [!NOTE]
+> **First-Boot Credentials & Settings Migrated from Stock Firmware:**
+> - **ODI / Luleey `DFP-34X-2C2/2C3` SFP:** On first boot after flashing from stock Realtek SDK firmware, ReefOS automatically reads the stick's existing `config` XML and **imports your stock GPON identity** (serial number, vendor ID, PLOAM password, OMCI IDs), **MAC address**, **management IP/subnet** (e.g., `192.168.18.1/24` on Luleey or `192.168.1.1/24` on ODI), and **stock admin password** (`SUSER_PASSWORD`) as your initial ReefOS `root` password. Sign in with your existing stock password at your stick's existing management IP (you can change it anytime in **System → Panel**).
+> - **Ubiquiti Wave Fiber ONU:** Stock Ubiquiti firmware does not use the Realtek SDK XML format, so ReefOS preserves your read-only `hw` optical calibration and `sec` MAC/board identity untouched, starts at **`https://192.168.1.1/`** with the default `root` / `admin` credentials below, and prompts you to set a new password on first sign-in.
+
+1. Connect your PC to the ONU/SFP (on Wave Fiber ONU, assign a static IP on `192.168.1.0/24`, e.g., `192.168.1.100/24`; on an ODI/Luleey SFP stick, use your stick's existing subnet such as `192.168.18.0/24`).
+2. Open the Web Management Panel at **`https://192.168.1.1/`** (Wave Fiber ONU) or your stick's existing management IP (e.g., **`https://192.168.18.1/`** on Luleey SFP):
    - **Username:** `root` (or `admin`)
-   - **Default Password:** `admin` *(you will be prompted to set a personal password on first sign-in)*
+   - **Password:** `admin` on Wave Fiber ONU *(prompted to change on first sign-in)*, or your **existing stock admin password** on ODI / Luleey SFP
 3. **Configuring for your ISP OLT:**
    - Navigate to **Operator → Identity** and set your ONU **Serial Number**, **Vendor ID**, **Equipment ID**, **Hardware Version**, and **Software Image Version** (for example, to match a Huawei `HG8145V5`: `HWTC`, `HG8145V5`, `26AD.A`, `V5R020C10S202`, `OMCC 0x80`).
    - Connect your GPON fiber and check **Overview** / **Operator → OMCI database** for `O5 (In service)` and live TX/RX optical power.
