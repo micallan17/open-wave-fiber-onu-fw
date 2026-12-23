@@ -1696,6 +1696,11 @@ export const es: Dictionary = {
       "Un cliente SSH muestra esta huella digital en el primer inicio de sesión: compárela antes de aceptar la clave.",
     login: "Inicio de sesión de root",
     keysOnly: "Solo claves",
+    sshService: "Servicio SSH (puerto 22)",
+    sshRunning: "Activo",
+    sshDisabled: "Desactivado",
+    sshEnableLabel: "Habilitar servidor SSH",
+    sshEnableHint: "Desactívalo para detener Dropbear y cerrar el puerto TCP 22. Persiste tras reinicios; reactívalo aquí cuando quieras.",
     passwordOrKey: "Contraseña o clave",
     keysOnlyToggle: "Aceptar solo claves, sin contraseña",
     keysOnlyHint:

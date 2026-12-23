@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-2.0-only
 # SPDX-FileCopyrightText: 2026 Allan & Contributors
 #
-# onu-hwopt: manage persistent opt-in RTL9601D hardware options
-# (gpon_mcast_drop, sfp_pause) backed by /config/hwopt.conf and mirrored
-# to /run/onu-hwopt.json for unprivileged pond reads.
+# onu-hwopt: manage persistent opt-in RTL9601D hardware & access options
+# (gpon_mcast_drop, sfp_pause, ssh_enabled) backed by /config/hwopt.conf
+# and mirrored to /run/onu-hwopt.json for unprivileged pond reads.
 #
 # Inspired by AndreZiviani/odi-oss (GPL-2.0).
 
@@ -15,6 +15,7 @@ STATE=/run/onu-hwopt.json
 
 GPON_MCAST_DROP=0
 SFP_PAUSE=1
+SSH_ENABLED=1
 
 load_conf() {
 	[ -r "$CONF" ] || return 0
@@ -22,6 +23,8 @@ load_conf() {
 	[ -n "$val" ] && GPON_MCAST_DROP=$val
 	val=$(sed -n 's/^SFP_PAUSE=\([01]\)$/\1/p' "$CONF" | tail -n 1)
 	[ -n "$val" ] && SFP_PAUSE=$val
+	val=$(sed -n 's/^SSH_ENABLED=\([01]\)$/\1/p' "$CONF" | tail -n 1)
+	[ -n "$val" ] && SSH_ENABLED=$val
 }
 
 write_state() {
@@ -29,8 +32,10 @@ write_state() {
 	[ "$GPON_MCAST_DROP" = "1" ] && mcast_bool=true
 	pause_bool=false
 	[ "$SFP_PAUSE" = "1" ] && pause_bool=true
-	printf '{"gpon_mcast_drop":%s,"sfp_pause":%s}\n' \
-		"$mcast_bool" "$pause_bool" >"$STATE.tmp" &&
+	ssh_bool=false
+	[ "$SSH_ENABLED" = "1" ] && ssh_bool=true
+	printf '{"gpon_mcast_drop":%s,"sfp_pause":%s,"ssh_enabled":%s}\n' \
+		"$mcast_bool" "$pause_bool" "$ssh_bool" >"$STATE.tmp" &&
 		chmod 644 "$STATE.tmp" &&
 		mv "$STATE.tmp" "$STATE"
 }
@@ -42,6 +47,7 @@ save_conf() {
 		{
 			printf 'GPON_MCAST_DROP=%s\n' "$GPON_MCAST_DROP"
 			printf 'SFP_PAUSE=%s\n' "$SFP_PAUSE"
+			printf 'SSH_ENABLED=%s\n' "$SSH_ENABLED"
 		} >"$CONF.tmp" && chmod 644 "$CONF.tmp" && mv "$CONF.tmp" "$CONF" && sync
 		mount -o remount,ro /config 2>/dev/null || true
 	fi
@@ -55,11 +61,30 @@ apply_param() {
 	onu-nl param "$key" "$b"
 }
 
+apply_ssh() {
+	val=$1
+	mkdir -p /run/dropbear
+	if [ "$val" = "0" ]; then
+		: >/run/dropbear/disabled
+		if [ -r /run/dropbear/dropbear.pid ]; then
+			pid=$(cat /run/dropbear/dropbear.pid 2>/dev/null)
+			[ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+		fi
+	else
+		rm -f /run/dropbear/disabled
+		if [ -r /run/dropbear/disabled.pid ]; then
+			pid=$(cat /run/dropbear/disabled.pid 2>/dev/null)
+			[ -n "$pid" ] && kill "$pid" 2>/dev/null || true
+		fi
+	fi
+}
+
 case ${1:-} in
 apply)
 	load_conf
 	apply_param gpon_mcast_drop "$GPON_MCAST_DROP" 2>/dev/null || true
 	apply_param sfp_pause "$SFP_PAUSE" 2>/dev/null || true
+	apply_ssh "$SSH_ENABLED" 2>/dev/null || true
 	write_state
 	;;
 set)
@@ -79,6 +104,10 @@ set)
 		apply_param sfp_pause "$val" || exit 1
 		SFP_PAUSE=$val
 		;;
+	ssh_enabled)
+		apply_ssh "$val" || exit 1
+		SSH_ENABLED=$val
+		;;
 	*)
 		echo "onu-hwopt: unknown option '$key'" >&2
 		exit 2
@@ -88,7 +117,7 @@ set)
 	write_state
 	;;
 *)
-	echo "usage: onu-hwopt apply | set <gpon_mcast_drop|sfp_pause> <0|1>" >&2
+	echo "usage: onu-hwopt apply | set <gpon_mcast_drop|sfp_pause|ssh_enabled> <0|1>" >&2
 	exit 2
 	;;
 esac

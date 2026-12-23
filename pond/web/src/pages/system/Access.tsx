@@ -41,6 +41,8 @@ import {
   useMonitorNew,
   useMonitorOff,
   useSessions,
+  useHwOpt,
+  useHwOptSet,
   useSsh,
   useSshHostKey,
   useSshKeyAdd,
@@ -400,10 +402,13 @@ const panelKeys = (keys: SshKey[]) => keys.filter((k) => k.source !== "image");
 function SshServer() {
   const { t } = useI18n();
   const ssh = useSsh();
+  const hwopt = useHwOpt();
+  const hwoptSet = useHwOptSet();
   const hostKey = useSshHostKey();
   const only = useSshKeysOnly();
   const confirm = useConfirm();
   const s = ssh.data;
+  const sshOn = hwopt.data?.ssh_enabled ?? true;
   const noKey = !s || panelKeys(s.keys).length === 0;
   return (
     <Card title={t("access.ssh")}>
@@ -413,6 +418,12 @@ function SshServer() {
             <Facts
               rows={[
                 [
+                  t("access.sshService"),
+                  <Badge key="svc" tone={sshOn ? "good" : "warn"}>
+                    {t(sshOn ? "access.sshRunning" : "access.sshDisabled")}
+                  </Badge>,
+                ],
+                [
                   t("access.login"),
                   <Badge key="login" tone="neutral">
                     {t(s?.keys_only ? "access.keysOnly" : "access.passwordOrKey")}
@@ -420,6 +431,19 @@ function SshServer() {
                 ],
               ]}
             />
+            <label className="label cursor-pointer justify-start gap-3 whitespace-normal">
+              <input
+                type="checkbox"
+                className="toggle toggle-sm toggle-primary"
+                checked={sshOn}
+                disabled={hwoptSet.isPending}
+                onChange={(e) => {
+                  hwoptSet.mutate({ key: "SSH_ENABLED", on: e.currentTarget.checked });
+                }}
+              />
+              <span className="label-text text-sm font-medium">{t("access.sshEnableLabel")}</span>
+            </label>
+            <Hint>{t("access.sshEnableHint")}</Hint>
             <Pair label={t("access.hostKey")}>
               {s?.host_key ? (
                 <>

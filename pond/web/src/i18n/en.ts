@@ -1694,6 +1694,11 @@ export const en = {
       "An ssh client shows this fingerprint at the first login: compare it before you accept the key.",
     login: "Root's login",
     keysOnly: "Keys only",
+    sshService: "SSH service (port 22)",
+    sshRunning: "Running",
+    sshDisabled: "Disabled",
+    sshEnableLabel: "Enable SSH server",
+    sshEnableHint: "Turn off to stop Dropbear and close TCP port 22. Persists across reboots; re-enable here anytime.",
     passwordOrKey: "Password or a key",
     keysOnlyToggle: "Take keys only, no password",
     keysOnlyHint:

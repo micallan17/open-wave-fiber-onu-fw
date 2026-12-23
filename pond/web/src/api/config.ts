@@ -538,6 +538,7 @@ export const usePonDrop = () =>
 export interface HwOpt {
   gpon_mcast_drop: boolean;
   sfp_pause: boolean;
+  ssh_enabled?: boolean;
 }
 
 export const useHwOpt = () =>
@@ -550,7 +551,7 @@ export const useHwOpt = () =>
 export const useHwOptSet = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (arg: { key: "GPON_MCAST_DROP" | "SFP_PAUSE"; on: boolean }) => {
+    mutationFn: async (arg: { key: "GPON_MCAST_DROP" | "SFP_PAUSE" | "SSH_ENABLED"; on: boolean }) => {
       await request("/api/set/hwopt", `${arg.key}=${arg.on ? "1" : "0"}\n`);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["hwopt"] }),

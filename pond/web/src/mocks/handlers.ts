@@ -2025,7 +2025,7 @@ const stick = [
     return (
       away() ??
       (signedIn
-        ? HttpResponse.json({ id: "hwopt", value: { gpon_mcast_drop: false, sfp_pause: true } })
+        ? HttpResponse.json({ id: "hwopt", value: { gpon_mcast_drop: false, sfp_pause: true, ssh_enabled: true } })
         : unauthorized())
     );
   }),

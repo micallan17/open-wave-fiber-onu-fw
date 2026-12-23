@@ -1681,6 +1681,11 @@ export const pl: Dictionary = {
       "Klient ssh pokazuje ten odcisk przy pierwszym logowaniu: porównaj go, zanim przyjmiesz klucz.",
     login: "Logowanie roota",
     keysOnly: "Tylko klucze",
+    sshService: "Usługa SSH (port 22)",
+    sshRunning: "Działa",
+    sshDisabled: "Wyłączona",
+    sshEnableLabel: "Włącz serwer SSH",
+    sshEnableHint: "Wyłącz, aby zatrzymać Dropbear i zamknąć port TCP 22. Ustawienie przetrwa restart; możesz włączyć ponownie tutaj.",
     passwordOrKey: "Hasło albo klucz",
     keysOnlyToggle: "Tylko klucze, bez hasła",
     keysOnlyHint:
