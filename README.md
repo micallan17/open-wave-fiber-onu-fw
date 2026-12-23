@@ -212,6 +212,42 @@ Because your stock bank is never overwritten during initial install, you can swi
 
 ---
 
+## Installing Safely on ODI / Luleey DFP-34X-2C2/2C3 SFP Sticks
+
+ReefOS installs onto the **standby bank** of stock ODI / Luleey `DFP-34X-2C2` and `DFP-34X-2C3` GPON SFP sticks (`8 MiB` SPI NOR, `RTL9601D` + `GN25L95`), leaving your original stock firmware untouched in the other bank.
+
+### 1. Optional Full 8 MiB Flash Backup (Recommended)
+If your stock stick has SSH enabled (older vendor builds often require legacy SSH algorithms):
+```bash
+ssh -o KexAlgorithms=+diffie-hellman-group14-sha1,diffie-hellman-group1-sha1 \
+    -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa \
+    -o Ciphers=+3des-cbc admin@192.168.18.1 "cat /dev/mtd0 /dev/mtd1 /dev/mtd2 /dev/mtd3 /dev/mtd4 /dev/mtd5 /dev/mtd6 /dev/mtd7" \
+    > dfp34x_full_8mb_backup.bin
+```
+*(Replace `192.168.18.1` with `192.168.1.1` if your stick uses ODI's default IP.)*
+
+### 2. Download & Verify the Release Installer
+Download **`reefos-vX.Y.Z-dfp34x-web-install.tar`** and **`SHA256SUMS`** from [Releases](https://github.com/micallan17/open-wave-fiber-onu-fw/releases), then verify integrity:
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+gh attestation verify reefos-vX.Y.Z-dfp34x-web-install.tar \
+    --repo micallan17/open-wave-fiber-onu-fw
+```
+
+### 3. Flash via Stock Vendor Web UI (Standby Bank Only)
+1. Open the stick's stock Web UI (e.g., `http://192.168.18.1` on Luleey or `http://192.168.1.1` on ODI) and navigate to the **Firmware Upgrade** page.
+2. Upload **`reefos-vX.Y.Z-dfp34x-web-install.tar`** and start the upgrade.
+   - The installer verifies each partition's MD5 after writing (POSIX `fwu.sh`, compatible with stripped Luleey BusyBox), writes ReefOS to the **inactive bank**, and reboots into ReefOS on a **5-minute trial**.
+   - Your `boot`, `env`, `env2`, `config`, and original stock firmware bank are never overwritten.
+
+### 4. First Boot, 2.5G Auto-Negotiation & Rollback
+- **Host Link:** ReefOS automatically probes `2500BaseX`, `HiSGMII` (2.5G), `1000BaseX`, and `SGMII` (1G) to match both 2.5GbE media converters and SFP+ cages.
+- **Sign-In:** Open `https://<your-stick-ip>/` (e.g., `https://192.168.18.1/` on Luleey) and sign in with `root` + your **existing stock admin password** (imported automatically from `config` XML on first boot). Signing in commits the trial boot.
+- **Rolling Back to Stock:** If the stick does not come up within 5 minutes, U-Boot automatically reverts to your stock bank. Even after committing, you can return to stock at any time via **System → Software → Go back to the shipped firmware**.
+- **Future Upgrades:** Once on ReefOS, upgrade normally via **System → Software** using **`reefos-vX.Y.Z-dfp34x-update-signed.bin`**.
+
+---
+
 ## Quick Start & First Sign-In
 
 > [!NOTE]
