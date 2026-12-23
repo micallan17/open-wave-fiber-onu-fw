@@ -41,6 +41,17 @@ While ReefOS contains **no code** from the projects below, it owes a great deal 
 
 ---
 
+## Supported Hardware
+
+ReefOS builds from a single source tree for both Realtek RTL9601D GPON targets with 100% Web UI & daemon feature parity:
+
+| Target | Build Board | Form Factor | SoC / RAM / Flash | Optics Driver | 2.5GbE Host Link | Initial Install | Upgrade File |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Ubiquiti Wave Fiber ONU** (`UF-Wave-ONU`) | `BOARD=ubnt_wave_fiber_onu` | Desktop ONU (3× LEDs + reset button) | `RTL9601D` · `64 MiB` · `16 MiB` SPI NOR | `rtl8290c` (GPL-2.0, `hw` cal) | `RTL8221B` RJ45 (`2500BaseX` / `1000BaseX`) | `install-wavefiber.sh` (standby bank) | `reefos-vX.Y.Z-update-signed.bin` |
+| **ODI / Luleey DFP-34X-2C2/2C3** | `BOARD=odi_dfp_34x_2c3` | GPON SFP Stick | `RTL9601D` · `32 MiB` · `8 MiB` SPI NOR | `gn25l95` (GPL-2.0, I2C DDM) | `2500BaseX` / `HiSGMII` / `1000BaseX` / `SGMII` | `reefos-vX.Y.Z-dfp34x-web-install.tar` (stock Web UI) | `reefos-vX.Y.Z-dfp34x-update-signed.bin` |
+
+---
+
 ## Hardware Specifications
 
 | Component | Specification | Details |
@@ -273,7 +284,9 @@ onu-factory-reset
 
 ## Upgrading ReefOS
 
-Once running ReefOS, upgrades use Ed25519-signed `reefos-vX.Y.Z-update-signed.bin` packages and automatically write to the standby bank while preserving all settings:
+Once running ReefOS, upgrades use Ed25519-signed **`ReefOS Releases`** packages (`reefos-vX.Y.Z-update-signed.bin` for Wave Fiber ONU, or `reefos-vX.Y.Z-dfp34x-update-signed.bin` for ODI / Luleey SFP) and automatically write to the standby bank while preserving all settings.
+
+*(For first-time installation on a stock ODI / Luleey `DFP-34X-2C2/2C3` SFP stick, upload **`reefos-vX.Y.Z-dfp34x-web-install.tar`** through the stock vendor Web UI — it writes ReefOS to the standby bank and leaves stock firmware untouched in the other bank.)*
 
 ### Verify a Release (`foss-verified`)
 ```bash
@@ -314,6 +327,8 @@ reboot
 
 ## Flash Layout
 
+### Ubiquiti Wave Fiber ONU (16 MiB SPI NOR)
+
 ```text
 0x000000 ┌──────────────────────────────────────┐ 256 KiB   (mtd0:  boot   — READ-ONLY)
          │ U-Boot 2011.12 Bootloader            │
@@ -341,6 +356,14 @@ reboot
 0x1000000└──────────────────────────────────────┘
 ```
 
+### ODI / Luleey DFP-34X-2C2/2C3 SFP (8 MiB SPI NOR)
+
+```text
+0x000000  boot   (256 KiB, read-only)  |  0x040000 env (8 KiB) | 0x042000 env2 (8 KiB)
+0x044000  config (240 KiB, JFFS2)      |  0x080000 k0 (1856 KiB) | 0x250000 r0 (1984 KiB)
+0x440000  k1     (1856 KiB)            |  0x610000 r1 (1984 KiB)
+```
+
 ---
 
 ## Building from Source
@@ -359,8 +382,11 @@ reboot
 git clone https://github.com/micallan17/open-wave-fiber-onu-fw.git
 cd open-wave-fiber-onu-fw
 
-# Build kernel, rootfs, and update.bin (runs flash-layout + image-budget + isa-gate)
+# Build Ubiquiti Wave Fiber ONU (runs flash-layout + image-budget + isa-gate)
 make BOARD=ubnt_wave_fiber_onu
+
+# Build ODI / Luleey DFP-34X-2C2/2C3 SFP (produces update.bin + web-install.tar)
+make BOARD=odi_dfp_34x_2c3 IMAGE_OUT="$PWD/build/image-2c3"
 
 # Generate CycloneDX 1.6 SBOM from Buildroot's package graph
 make sbom BOARD=ubnt_wave_fiber_onu

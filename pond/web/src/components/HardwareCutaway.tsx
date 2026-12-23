@@ -157,6 +157,7 @@ export function HardwareCutaway({
   const gemText = useGemText();
   const go = (to: string) => () => navigate({ to });
 
+  const isSfp = /dfp-34x|sfp/i.test(live?.model ?? "");
   const f = fibreView(live);
   const s = sessionView(live);
   const link = hostLink(live);
@@ -183,7 +184,7 @@ export function HardwareCutaway({
   const memAvailMib =
     live?.memory?.available_kb != null ? (live.memory.available_kb / 1024).toFixed(1) : null;
   const memTotalMib =
-    live?.memory?.total_kb != null ? Math.round(live.memory.total_kb / 1024) : 64;
+    live?.memory?.total_kb != null ? Math.round(live.memory.total_kb / 1024) : isSfp ? 32 : 64;
 
   const runningBankIdx = firmware?.running ?? banks?.selection?.active_bank ?? null;
   const runningBankLabel =
@@ -192,7 +193,9 @@ export function HardwareCutaway({
 
   const totalFlashMib = banks?.partitions?.length
     ? Math.round(banks.partitions.reduce((acc, p) => acc + p.size_b, 0) / (1024 * 1024))
-    : 16;
+    : isSfp
+      ? 8
+      : 16;
 
   const gemCount = channels.length;
   const onuId = f.onuId;
@@ -237,32 +240,34 @@ export function HardwareCutaway({
             y={33}
             className="fill-current text-[11px] font-bold tracking-wider uppercase opacity-80"
           >
-            {live?.model ?? "Ubiquiti Wave Fiber ONU"} · GPON 2.5GbE
+            {live?.model ?? "ReefOS GPON ONU"} · {isSfp ? "GPON SFP 2.5G" : "GPON 2.5GbE"}
           </text>
 
-          {/* Physical Wave Fiber ONU LEDs: LAN · PON · PWR */}
-          <g transform="translate(680, 30)" className="fill-current text-[10px] font-semibold tracking-wider opacity-85">
-            <circle
-              cx={0}
-              cy={-3.5}
-              r={3.5}
-              fill={lanActive ? "var(--color-success)" : "var(--color-base-300)"}
-              filter={lanActive ? "url(#hw-glow)" : undefined}
-              className={lanActive && downBps + upBps > 50_000 ? "hw-led-pulse" : undefined}
-            />
-            <text x={8} y={0}>LAN</text>
-            <circle
-              cx={52}
-              cy={-3.5}
-              r={3.5}
-              fill={TONE_STROKE[f.tone]}
-              filter="url(#hw-glow)"
-              className={!f.connected ? "hw-led-pulse" : undefined}
-            />
-            <text x={60} y={0}>PON</text>
-            <circle cx={106} cy={-3.5} r={3.5} fill="var(--color-success)" filter="url(#hw-glow)" />
-            <text x={114} y={0}>PWR</text>
-          </g>
+          {/* Physical Wave Fiber ONU LEDs (LAN · PON · PWR); SFP sticks have no chassis LEDs */}
+          {!isSfp && (
+            <g transform="translate(680, 30)" className="fill-current text-[10px] font-semibold tracking-wider opacity-85">
+              <circle
+                cx={0}
+                cy={-3.5}
+                r={3.5}
+                fill={lanActive ? "var(--color-success)" : "var(--color-base-300)"}
+                filter={lanActive ? "url(#hw-glow)" : undefined}
+                className={lanActive && downBps + upBps > 50_000 ? "hw-led-pulse" : undefined}
+              />
+              <text x={8} y={0}>LAN</text>
+              <circle
+                cx={52}
+                cy={-3.5}
+                r={3.5}
+                fill={TONE_STROKE[f.tone]}
+                filter="url(#hw-glow)"
+                className={!f.connected ? "hw-led-pulse" : undefined}
+              />
+              <text x={60} y={0}>PON</text>
+              <circle cx={106} cy={-3.5} r={3.5} fill="var(--color-success)" filter="url(#hw-glow)" />
+              <text x={114} y={0}>PWR</text>
+            </g>
+          )}
 
           {/* GPON State Pill */}
           <g transform="translate(862, 20)">
@@ -478,7 +483,7 @@ export function HardwareCutaway({
             onKeyDown={onActivate(go("/switch/fibre"))}
             className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[3] [&:hover>rect]:fill-[var(--color-base-200)]"
           >
-            <title>{t("hardware.tipBosa")}</title>
+            <title>{isSfp ? t("hardware.tipBosaSfp") : t("hardware.tipBosa")}</title>
             <rect
               x={154}
               y={126}
@@ -490,7 +495,7 @@ export function HardwareCutaway({
               strokeWidth={1.8}
             />
             <text x={168} y={148} className="fill-current text-[12.5px] font-semibold">
-              RTL8290C · BOSA
+              {isSfp ? "GN25L95 · BOSA" : "RTL8290C · BOSA"}
             </text>
             <text x={168} y={163} className="fill-current text-[10px] font-medium opacity-80">
               {t("hardware.bosaSub")}
@@ -701,7 +706,7 @@ export function HardwareCutaway({
             onKeyDown={onActivate(go("/switch/sfp"))}
             className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[3] [&:hover>rect]:fill-[var(--color-base-200)]"
           >
-            <title>{t("hardware.tipPhy")}</title>
+            <title>{isSfp ? t("hardware.tipPhySfp") : t("hardware.tipPhy")}</title>
             <rect
               x={826}
               y={126}
@@ -712,12 +717,12 @@ export function HardwareCutaway({
               stroke={TONE_STROKE[lanActive ? "good" : "bad"]}
               strokeWidth={1.8}
             />
-            <rect x={964} y={162} width={4} height={60} rx={2} fill="#3b82f6" />
+            {!isSfp && <rect x={964} y={162} width={4} height={60} rx={2} fill="#3b82f6" />}
             <text x={840} y={148} className="fill-current text-[12.5px] font-semibold">
-              RTL8221B
+              {isSfp ? "SFP SerDes" : "RTL8221B"}
             </text>
             <text x={840} y={163} className="fill-current text-[10px] font-medium opacity-80">
-              2.5GbE PHY
+              {isSfp ? t("hardware.sfpHostLane") : "2.5GbE PHY"}
             </text>
             <text x={840} y={196} className="tabular fill-current text-[14px] font-bold">
               {linkSpeed(link.speedMbit, lang) ?? "–"}
@@ -731,7 +736,45 @@ export function HardwareCutaway({
             </text>
           </g>
 
-          {/* 7. Right External: RJ45 Router / Host */}
+          {/* Golden SFP edge contact fingers on the module right edge (SFP targets only) */}
+          {isSfp && (
+            <g className="select-none" aria-hidden="true">
+              <rect
+                x={976}
+                y={156}
+                width={20}
+                height={72}
+                rx={3}
+                fill="var(--color-base-200)"
+                stroke="var(--color-base-300)"
+                strokeWidth={1}
+              />
+              {[0, 1, 2, 3, 4, 5].map((pin) => (
+                <rect
+                  key={pin}
+                  x={978}
+                  y={160 + pin * 11}
+                  width={16}
+                  height={7}
+                  rx={1.5}
+                  fill="#eab308"
+                  stroke="#a16207"
+                  strokeWidth={0.6}
+                  opacity={lanActive ? 0.95 : 0.6}
+                />
+              ))}
+              <text
+                x={986}
+                y={242}
+                textAnchor="middle"
+                className="fill-current text-[9px] font-medium opacity-75"
+              >
+                SFP edge
+              </text>
+            </g>
+          )}
+
+          {/* 7. Right External: Router / Host */}
           {/* biome-ignore lint/a11y/useSemanticElements: SVG group acts as interactive link */}
           <g
             role="button"
@@ -740,7 +783,7 @@ export function HardwareCutaway({
             onKeyDown={onActivate(go("/switch/sfp"))}
             className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-[3] [&:hover>rect]:fill-[var(--color-base-200)]"
           >
-            <title>{t("hardware.tipRouter")}</title>
+            <title>{isSfp ? t("hardware.tipRouterSfp") : t("hardware.tipRouter")}</title>
             <rect
               x={1012}
               y={134}
@@ -755,7 +798,7 @@ export function HardwareCutaway({
               {t("hardware.router")}
             </text>
             <text x={1024} y={174} className="fill-current text-[10px] font-medium opacity-80">
-              RJ45 LAN
+              {isSfp ? "SFP Host" : "RJ45 LAN"}
             </text>
             <text x={1024} y={204} className="tabular fill-current text-[12px] font-semibold">
               {lanActive ? (linkSpeed(link.speedMbit, lang) ?? t("sfp.up")) : t("sfp.down")}

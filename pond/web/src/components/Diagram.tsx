@@ -453,6 +453,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
 
   const f = fibreView(live);
   const s = sessionView(live);
+  const isSfp = /dfp-34x|sfp/i.test(live?.model ?? "");
   const link = hostLink(live);
   const go = (to: string) => () => navigate({ to });
 
@@ -586,6 +587,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
               {(live?.model ?? "ReefOS GPON ONU").toUpperCase()}
             </text>
             {/* Physical 3-LED status indicators matching the Wave Fiber ONU */}
+            {!isSfp && (
             <g className="select-none">
               <circle
                 cx={614}
@@ -627,6 +629,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
                 ⏻ PWR
               </text>
             </g>
+            )}
           </g>
         )}
 
