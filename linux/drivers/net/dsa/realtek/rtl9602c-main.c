@@ -440,9 +440,13 @@ static const struct {
 	const char *param;
 } rtl9602c_sds_tries[] = {
 	{ RTL9602C_SERDES_CTRL_MODE_2500BASEX, false, 1, "2500BaseX", "2500basex" },
+	{ RTL9602C_SERDES_CTRL_MODE_HSGMII | RTL9602C_SERDES_CTRL_PHY_MODE, false, 2,
+	  "HiSGMII", "hsgmii" },
 	{ RTL9602C_SERDES_CTRL_MODE_1000BASEX, true, 1,
 	  "1000BaseX with in-band negotiation", "1000basex-an" },
 	{ RTL9602C_SERDES_CTRL_MODE_1000BASEX, false, 12, "1000BaseX", "1000basex" },
+	{ RTL9602C_SERDES_CTRL_MODE_SGMII | RTL9602C_SERDES_CTRL_PHY_MODE, true, 2,
+	  "SGMII", "sgmii" },
 	{ RTL9602C_SERDES_CTRL_MODE_2500BASEX, true, 1,
 	  "2500BaseX with in-band negotiation", "2500basex-an" },
 };
@@ -521,7 +525,8 @@ void rtl9602c_serdes_init(struct rtl9602c_priv *p, u32 sds_mode)
 	 * is the full rate when no tbf limits the port; in any other mode only
 	 * the enable is cleared.
 	 */
-	if (sds_mode == RTL9602C_SERDES_CTRL_MODE_2500BASEX) {
+	if ((sds_mode & RTL9602C_SERDES_CTRL_MODE) == RTL9602C_SERDES_CTRL_MODE_2500BASEX ||
+	    (sds_mode & RTL9602C_SERDES_CTRL_MODE) == RTL9602C_SERDES_CTRL_MODE_HSGMII) {
 		u32 rate = FIELD_GET(RTL9602C_SHAPE_PORT_CFG_RATE,
 				     rtl9602c_r(p, RTL9602C_SHAPE_PORT_CFG));
 
@@ -2287,8 +2292,11 @@ static void rtl9602c_phylink_fixed_state(struct dsa_switch *ds, int port,
 		 * to 1000BaseX back up in 2500BaseX (measured on this
 		 * board).
 		 */
-		state->speed = p->sds_mode == RTL9602C_SERDES_CTRL_MODE_1000BASEX ?
-			       SPEED_1000 : SPEED_2500;
+		state->speed = ((p->sds_mode & RTL9602C_SERDES_CTRL_MODE) ==
+				RTL9602C_SERDES_CTRL_MODE_2500BASEX ||
+				(p->sds_mode & RTL9602C_SERDES_CTRL_MODE) ==
+				RTL9602C_SERDES_CTRL_MODE_HSGMII) ?
+			       SPEED_2500 : SPEED_1000;
 		state->link = !!(rtl9602c_r(p, RTL9602C_SERDES_CTRL) &
 				 RTL9602C_SERDES_CTRL_LINK_UP);
 	} else {
