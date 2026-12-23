@@ -251,23 +251,8 @@ onu-mgmt start "$MGMT_VLAN" "$MGMT_ADDRESS" "$DATA_ADDRESS" "$MGMT_GATEWAY" || {
 # management VLAN's the host's untagged frames reach management.
 onu-pvid apply || warn "the SFP port's PVID is not in force: untagged frames go to the OLT"
 PVID=$(sed -n 's/^PVID=//p' /run/onu-pvid 2>/dev/null)
-# Ensure untagged interface eth0 in onu-mgmt
-cat << 'EOF' > /run/onu-mgmt
-VLAN=4094
-ADDRESS=192.168.1.1/24
-GATEWAY=
-IFACE=eth0
-NAME=mgmt
-PREF=1
-DATA_ADDRESS=
-EOF
-
-cat << 'EOF' > /run/onu-guard.conf
-mgmt mgmt*
-mgmt eth0*
-ping in
-EOF
-onu-fw guard /run/onu-guard.conf 2>/dev/null || true
+# onu-mgmt start above already wrote /run/onu-mgmt with the real MGMT_VLAN,
+# MGMT_ADDRESS, and MGMT_GATEWAY; do not clobber it with a hardcoded IP.
 onu-svc start netifd -- /usr/sbin/netifd -c /run/config -r /run/resolv.conf.auto -h /usr/sbin/onu-apply || {
 	warn "netifd is no service of procd: started once"
 	netifd -c /run/config -r /run/resolv.conf.auto -h /usr/sbin/onu-apply &
@@ -385,8 +370,10 @@ onu-update digest >/dev/null 2>&1 &
 } >/dev/console
 
 # Start Ubiquiti Hardware Monitors (LEDs & Reset Button)
-/usr/sbin/ubnt-ledmon &
-/usr/sbin/ubnt-btnmon &
+if grep -q "ubnt,wave-fiber-onu" /proc/device-tree/compatible 2>/dev/null; then
+	/usr/sbin/ubnt-ledmon &
+	/usr/sbin/ubnt-btnmon &
+fi
 
 # Run custom persistent user scripts if present
 if [ -d /config/init.d ]; then
