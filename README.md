@@ -72,7 +72,7 @@ While ReefOS contains **no code** from the projects below, it owes a great deal 
 
 | Feature | Status | Details |
 | :--- | :--- | :--- |
-| **Linux 6.18.64 LTS + Dual-Bank A/B** | Verified Live | Dual-bank `k0/r0` & `k1/r1`, watchdog trial-boot auto-commit/rollback, **zero-reboot Copy Running Bank to Standby Bank** (`onu-update copy`), **1:1 full 16 MiB SPI NOR backup** (including `hw` & `sec`), **`mtdoops` persistent crash dumps** (`mtd8` `oops`, survives preloader DRAM wipe) |
+| **Linux 6.18.70 LTS + Dual-Bank A/B** | Verified Live | Dual-bank `k0/r0` & `k1/r1`, watchdog trial-boot auto-commit/rollback, **zero-reboot Copy Running Bank to Standby Bank** (`onu-update copy`), **1:1 full 16 MiB SPI NOR backup** (including `hw` & `sec`), **`mtdoops` persistent crash dumps** (`mtd8` `oops`, survives preloader DRAM wipe) |
 | **2.5GbE LAN (`eth0` / RTL8221B)** | Verified Live | Auto-negotiation (`2500Base-X` / `1000Base-X`), wire-speed hardware switch offload (`0` missed RX packets), hardware DSA trap, persistent **802.3x PAUSE flow control** toggle (`sfp_pause`) |
 | **Open-Source RTL8290C Optical Driver** | Verified Live | Chip ID `0x8290`, on-die eFuse constants, per-unit `hw` calibration validation & safety guards, live SDADC temp / VCC / TX bias / TX & RX power, Class B+ thresholds |
 | **ITU-T G.984.3 / G.988 GPON & OMCI** | Verified Live | Production **Huawei OLT (`HWTC · 10`)**: `O5 operation`, AES-128 encryption, **8,000+ OMCI messages (`0` rejected)**, G.988 (`select=7`) & Huawei (`select=0`) `ME 263` optical tests, **OLT Identity Presets** (auto-detected), opt-in **GPON MAC multicast drop** (`gpon_mcast_drop`) for non-IPTV lines |
