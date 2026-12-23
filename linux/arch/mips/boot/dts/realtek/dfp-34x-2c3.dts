@@ -183,6 +183,12 @@
 
 	/* The GPON MAC drives the optics' laser driver. */
 	realtek,pon-optics = <&laser>;
+
+	ports {
+		port@0 {
+			label = "eth0";
+		};
+	};
 };
 
 /*

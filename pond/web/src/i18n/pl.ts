@@ -986,6 +986,8 @@ export const pl: Dictionary = {
     modeAutoHint:
       "Wkładka sama próbuje po kolei 2,5G bez negocjacji, 1G z negocjacją i 1G bez niej, i zostaje przy pierwszym, który przyjmie host. 2,5G z negocjacją trzeba wybrać ręcznie.",
     mode2500: "2,5G",
+    modeHsgmiiHint: "Tryb PHY HiSGMII 2,5 Gb/s dla konwerterów mediów i przełączników 2.5G.",
+    modeSgmiiHint: "Tryb PHY SGMII 1 Gb/s dla adapterów SFP i przełączników.",
     mode2500Hint:
       "2,5\u00a0Gb/s bez negocjacji, jak większość portów 2,5G, np. 10G SFP+ w trybie 2,5G. Sprawdzony z hostem.",
     mode2500anHint:
@@ -2030,8 +2032,8 @@ export const pl: Dictionary = {
   },
   hardware: {
     title: "Wewnątrz sprzętu",
-    subtitle: "Podgląd na żywo architektury Ubiquiti Wave Fiber ONU",
-    aria: "Interaktywny schemat sprzętowy Ubiquiti Wave Fiber ONU",
+    subtitle: "Podgląd na żywo architektury ONU GPON",
+    aria: "Interaktywny schemat sprzętowy ONU GPON",
     online: "Połączono",
     fibre: "Światłowód",
     bosaSub: "Transceiver optyczny",
@@ -2078,9 +2080,9 @@ export const pl: Dictionary = {
   about: {
     community: "Edycja Społecznościowa",
     intro1:
-      "ReefOS (Open-Wave-Fiber) to otwartoźródłowy port BuchOS stworzony specjalnie dla Ubiquiti Wave Fiber ONU (UF-Wave-ONU, architektura MIPS Lexra LX5281).",
+      "ReefOS to w 100% otwartoźródłowe oprogramowanie GPON oparte na BuchOS, stworzone dla sprzętu Realtek RTL9601D (MIPS32 Lexra LX5281), w tym Ubiquiti Wave Fiber ONU oraz modułów SFP ODI / Luleey DFP-34X-2C2/2C3.",
     intro2:
-      "Zapewnia niezależną, w 100% otwartoźródłową alternatywę oprogramowania z nowoczesnym jądrem Linux 6.18 LTS, sprzętowo akcelerowanym stosem GPON z obsługą OMCI, sterownikiem optycznym GPL-2.0 Realtek RTL8290C BOSA ładującym fabryczną kalibrację z flasha, przełączaniem 1GbE/2.5GbE z pełną prędkością oraz bezpiecznymi aktualizacjami dwubankowymi (A/B).",
+      "Zapewnia niezależną alternatywę bez zamkniętych binariów z nowoczesnym jądrem Linux 6.18 LTS, sprzętowo akcelerowanym stosem GPON z obsługą OMCI, otwartymi sterownikami optycznymi GPL-2.0 (RTL8290C BOSA i GN25L95 SFP) ładującymi fabryczną kalibrację, przełączaniem 1GbE/2.5GbE z pełną prędkością oraz bezpiecznymi aktualizacjami dwubankowymi (A/B).",
     whyTitle: "Dlaczego ReefOS?",
     whyBody:
       "Nazwany na cześć Rafy Koralowej Belize — domu opiekuna projektu — ReefOS łączy dziedzictwo wybrzeża Belize z otwartoźródłową inżynierią światłowodową.",

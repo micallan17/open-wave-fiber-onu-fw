@@ -14,7 +14,9 @@ export type LaneMode = (typeof LaneMode)[keyof typeof LaneMode];
 export const LaneMode = {
   auto: "auto",
   "2500basex": "2500basex",
+  hsgmii: "hsgmii",
   "2500basex-an": "2500basex-an",
   "1000basex-an": "1000basex-an",
   "1000basex": "1000basex",
+  sgmii: "sgmii",
 } as const;

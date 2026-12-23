@@ -35,6 +35,7 @@ BUDGETS = {
 
 BOARD_BUDGETS = {
     "dfp-34x-2c3": BUDGETS,
+    "odi_dfp_34x_2c3": BUDGETS,
     "ubnt_wave_fiber_onu": {
         "k0": ("k0.uImage", 0x200000),
         "r0": ("r0.squashfs", 0x530000),

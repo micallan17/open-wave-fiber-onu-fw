@@ -56,7 +56,7 @@ jobs:
       - name: Verify Monocypher release keys present
         run: |
           test -f br2-external/board/dfp-34x-2c3/overlay/etc/onu-update.keys
-          grep -q "BuchOS Ports for WaveFiber ONU" br2-external/board/dfp-34x-2c3/overlay/etc/onu-update.keys
+          grep -q "ReefOS Releases" br2-external/board/dfp-34x-2c3/overlay/etc/onu-update.keys
 
       - name: Run unit and policy checks
         run: |

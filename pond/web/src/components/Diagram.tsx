@@ -560,7 +560,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
               y={163}
               className="fill-primary text-[10px] font-bold tracking-widest uppercase opacity-90"
             >
-              Ubiquiti Wave Fiber ONU
+              {live?.model ?? "ReefOS GPON ONU"}
             </text>
           </g>
         ) : (
@@ -583,7 +583,7 @@ export function Diagram({ live, rate }: { live: Live | undefined; rate: Rates | 
               y={26}
               className="fill-primary text-[11px] font-bold tracking-widest uppercase opacity-90"
             >
-              UBIQUITI WAVE FIBER ONU
+              {(live?.model ?? "ReefOS GPON ONU").toUpperCase()}
             </text>
             {/* Physical 3-LED status indicators matching the Wave Fiber ONU */}
             <g className="select-none">

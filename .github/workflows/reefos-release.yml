@@ -2,17 +2,18 @@
 # SPDX-FileCopyrightText: 2026 Allan & Contributors
 # SPDX-FileCopyrightText: 2026 Paweł Phan <szop.hektar_1w@icloud.com>
 #
-# Public, reproducible, FOSS-verified release pipeline for ReefOS
-# (Ubiquiti Wave Fiber ONU / BOARD=ubnt_wave_fiber_onu):
+# Public, reproducible, FOSS-verified multi-board release pipeline for ReefOS:
+#   - Ubiquiti Wave Fiber ONU       (BOARD=ubnt_wave_fiber_onu)
+#   - ODI / Luleey DFP-34X-2C2/2C3  (BOARD=odi_dfp_34x_2c3)
 #
-# 1. Builds the firmware twice from source inside a pinned Debian 13 container
-#    on two independent GitHub Actions runners (matrix a & b) and verifies
+# 1. Builds each board twice from source inside a pinned Debian 13 container
+#    on independent GitHub Actions runners (matrix a & b) and verifies
 #    byte-for-byte reproducibility (cmp on images + rootfs tree digest).
 # 2. Enforces zero proprietary blobs, strict Lexra isa-gate (+ negative
 #    control), qemu-mips applet smoke tests, and zero backdoor/bench files.
-# 3. Generates a CycloneDX 1.6.2 SBOM via Buildroot's native generate-cyclonedx
+# 3. Generates CycloneDX 1.6.2 SBOMs via Buildroot's native generate-cyclonedx
 #    and full GPL/FOSS legal-info archive.
-# 4. Signs update.bin with Ed25519 (secrets.RELEASE_SIGNING_KEY) when present.
+# 4. Signs both update.bin images with Ed25519 (secrets.RELEASE_SIGNING_KEY).
 # 5. Publishes cryptographic SLSA Build Provenance attestations
 #    (actions/attest-build-provenance) so anyone can verify artifacts with
 #    `gh attestation verify`.
@@ -28,7 +29,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag override (e.g. v1.7.1; leave empty to use os-release VERSION_ID)'
+        description: 'Release tag override (e.g. v1.12.0; leave empty to use os-release VERSION_ID)'
         required: false
         type: string
         default: ''
@@ -46,12 +47,11 @@ defaults:
 
 env:
   DEBIAN_FRONTEND: noninteractive
-  BOARD: ubnt_wave_fiber_onu
   TOOLCHAIN_REPOSITORY: saquili/open-dfp-34x-2c
 
 jobs:
   build:
-    name: Reproducible Build (${{ matrix.build }})
+    name: Reproducible Build (${{ matrix.board }} / ${{ matrix.build }})
     runs-on: ubuntu-24.04
     container:
       image: mirror.gcr.io/library/debian:trixie@sha256:f324c7ff54321e8d9c588493a20244965938ce0aa50bbd1022d38010e9ffc4b1
@@ -64,9 +64,11 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
+        board: [ubnt_wave_fiber_onu, odi_dfp_34x_2c3]
         build: [a, b]
     env:
       GH_TOKEN: ${{ github.token }}
+      BOARD: ${{ matrix.board }}
     outputs:
       version: ${{ steps.version.outputs.version }}
       tag: ${{ steps.version.outputs.tag }}
@@ -102,7 +104,7 @@ jobs:
           key: dl-${{ hashFiles('buildroot/VERSION', 'buildroot/patches/**', 'br2-external/package/**', 'br2-external/configs/**', 'br2-external/toolchain/PIN') }}
           restore-keys: dl-
 
-      - name: Build Wave Fiber ONU firmware
+      - name: Build ${{ matrix.board }} firmware
         run: |
           df -h / | tail -n 1
           rm -rf /runner-unused/*/* &
@@ -141,7 +143,6 @@ jobs:
               exit 1
             fi
           done
-          # Verify all daemon accounts are locked (*) with /bin/false
           shadow="$target/etc/shadow"
           [ -f "$shadow" ] || shadow="$target/etc/shadow.image"
           for acct in pond ntp dhcp6d pppoed omcid dhcpc; do
@@ -160,12 +161,15 @@ jobs:
         run: |
           mkdir -p compare
           cp "build/image-${{ matrix.build }}/images/"{k0.uImage,k0.System.map,r0.squashfs,update.bin,SHA256SUMS} compare/
+          if [ -f "build/image-${{ matrix.build }}/images/web-install.tar" ]; then
+            cp "build/image-${{ matrix.build }}/images/web-install.tar" compare/
+          fi
           br2-external/tests/image/tree-digest "build/image-${{ matrix.build }}/target" > compare/tree.txt
 
       - name: Upload build comparison artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: reefos-build-${{ matrix.build }}
+          name: reefos-build-${{ matrix.board }}-${{ matrix.build }}
           path: compare/
           if-no-files-found: error
 
@@ -174,30 +178,40 @@ jobs:
         run: |
           tag="${{ steps.version.outputs.tag }}"
           mkdir -p dist
-          cp build/image-a/images/{k0.uImage,k0.System.map,r0.squashfs,update.bin} dist/
-          cp tools/install-wavefiber.sh dist/
-          chmod 0755 dist/install-wavefiber.sh
+          if [ "${BOARD}" = "ubnt_wave_fiber_onu" ]; then
+            cp build/image-a/images/{k0.uImage,k0.System.map,r0.squashfs,update.bin} dist/
+            cp tools/install-wavefiber.sh dist/
+            chmod 0755 dist/install-wavefiber.sh
 
-          # Native Buildroot CycloneDX 1.6.2 SBOM
-          make sbom BOARD="${BOARD}" IMAGE_OUT="$PWD/build/image-a" \
-            SBOM_NAME="ReefOS" SBOM_VERSION="$tag" \
-            SBOM_OUT="$PWD/dist/reefos-${tag}-sbom.cdx.json"
+            make sbom BOARD="${BOARD}" IMAGE_OUT="$PWD/build/image-a" \
+              SBOM_NAME="ReefOS" SBOM_VERSION="$tag" \
+              SBOM_OUT="$PWD/dist/reefos-${tag}-sbom.cdx.json"
 
-          # Full Buildroot legal-info (licenses + manifest + source archive)
-          make legal-info BOARD="${BOARD}" IMAGE_OUT="$PWD/build/image-a"
-          tar -C build/image-a --sort=name --owner=0 --group=0 --numeric-owner \
-            --mtime="@$(git log -1 --format=%ct)" \
-            -cf "dist/reefos-${tag}-sources.tar" legal-info
+            make legal-info BOARD="${BOARD}" IMAGE_OUT="$PWD/build/image-a"
+            tar -C build/image-a --sort=name --owner=0 --group=0 --numeric-owner \
+              --mtime="@$(git log -1 --format=%ct)" \
+              -cf "dist/reefos-${tag}-sources.tar" legal-info
+          else
+            cp build/image-a/images/k0.uImage dist/dfp34x-k0.uImage
+            cp build/image-a/images/k0.System.map dist/dfp34x-k0.System.map
+            cp build/image-a/images/r0.squashfs dist/dfp34x-r0.squashfs
+            cp build/image-a/images/update.bin dist/dfp34x-update.bin
+            cp build/image-a/images/web-install.tar "dist/reefos-${tag}-dfp34x-web-install.tar"
 
-          (cd dist && sha256sum -- * > SHA256SUMS)
-          cat dist/SHA256SUMS
+            make sbom BOARD="${BOARD}" IMAGE_OUT="$PWD/build/image-a" \
+              SBOM_NAME="ReefOS-DFP34X" SBOM_VERSION="$tag" \
+              SBOM_OUT="$PWD/dist/reefos-${tag}-dfp34x-sbom.cdx.json"
+          fi
+
+          (cd dist && sha256sum -- * > "SHA256SUMS.${BOARD}")
+          cat "dist/SHA256SUMS.${BOARD}"
           ls -lh dist/
 
       - name: Upload release staging artifact
         if: matrix.build == 'a'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: reefos-release-staging
+          name: reefos-release-staging-${{ matrix.board }}
           path: dist/
           if-no-files-found: error
 
@@ -211,16 +225,22 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - name: Compare runner A and runner B outputs
+      - name: Compare runner A and runner B outputs for all boards
         run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name reefos-build-a --dir a
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name reefos-build-b --dir b
-          for f in k0.uImage k0.System.map r0.squashfs update.bin; do
-            cmp "a/$f" "b/$f"
+          for board in ubnt_wave_fiber_onu odi_dfp_34x_2c3; do
+            echo "=== Verifying reproducibility for ${board} ==="
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "reefos-build-${board}-a" --dir "${board}-a"
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "reefos-build-${board}-b" --dir "${board}-b"
+            for f in k0.uImage k0.System.map r0.squashfs update.bin; do
+              cmp "${board}-a/$f" "${board}-b/$f"
+            done
+            if [ -f "${board}-a/web-install.tar" ]; then
+              cmp "${board}-a/web-install.tar" "${board}-b/web-install.tar"
+            fi
+            diff -u "${board}-a/SHA256SUMS" "${board}-b/SHA256SUMS"
+            diff -u "${board}-a/tree.txt" "${board}-b/tree.txt"
+            echo "Verified: ${board} builds are byte-for-byte identical."
           done
-          diff -u a/SHA256SUMS b/SHA256SUMS
-          diff -u a/tree.txt b/tree.txt
-          echo "Verified: both independent builds produced byte-for-byte identical firmware images and rootfs trees."
 
   release:
     name: Sign, Attest & Create Draft Release
@@ -239,8 +259,12 @@ jobs:
     steps:
       - name: Download staged release artifacts
         run: |
-          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name reefos-release-staging --dir dist
-          (cd dist && sha256sum -c SHA256SUMS)
+          mkdir -p dist
+          for board in ubnt_wave_fiber_onu odi_dfp_34x_2c3; do
+            gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name "reefos-release-staging-${board}" --dir dist
+            (cd dist && sha256sum -c "SHA256SUMS.${board}")
+            rm -f "dist/SHA256SUMS.${board}"
+          done
 
       - name: Checkout signing tools
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -248,7 +272,7 @@ jobs:
           path: src
           fetch-depth: 0
 
-      - name: Sign update.bin (Ed25519)
+      - name: Sign update.bin images (Ed25519)
         id: sign
         env:
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
@@ -257,19 +281,28 @@ jobs:
           if [ -n "$RELEASE_SIGNING_KEY" ]; then
             key="$RUNNER_TEMP/release.pem"
             (umask 077 && printf '%s\n' "$RELEASE_SIGNING_KEY" > "$key")
+
             python3 "$board/signupdate.py" sign "$key" dist/update.bin "dist/reefos-${TAG}-update-signed.bin"
+            python3 "$board/signupdate.py" sign "$key" dist/dfp34x-update.bin "dist/reefos-${TAG}-dfp34x-update-signed.bin"
             rm -f "$key"
-            python3 "$board/signupdate.py" check "dist/reefos-${TAG}-update-signed.bin" "$board/overlay/etc/onu-update.keys" |
-              tee "$RUNNER_TEMP/check.txt"
-            grep -qx SIGNATURE=valid "$RUNNER_TEMP/check.txt"
-            rm -f dist/update.bin
+
+            for img in "dist/reefos-${TAG}-update-signed.bin" "dist/reefos-${TAG}-dfp34x-update-signed.bin"; do
+              python3 "$board/signupdate.py" check "$img" "$board/overlay/etc/onu-update.keys" |
+                tee "$RUNNER_TEMP/check.txt"
+              grep -qx SIGNATURE=valid "$RUNNER_TEMP/check.txt"
+            done
+
+            rm -f dist/update.bin dist/dfp34x-update.bin
             echo "signed=true" >> "$GITHUB_OUTPUT"
-            echo "update_file=reefos-${TAG}-update-signed.bin" >> "$GITHUB_OUTPUT"
+            echo "wavefiber_update=reefos-${TAG}-update-signed.bin" >> "$GITHUB_OUTPUT"
+            echo "dfp34x_update=reefos-${TAG}-dfp34x-update-signed.bin" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::secrets.RELEASE_SIGNING_KEY is not set; publishing unsigned reefos-${TAG}-update.bin."
+            echo "::warning::secrets.RELEASE_SIGNING_KEY is not set; publishing unsigned update images."
             mv dist/update.bin "dist/reefos-${TAG}-update.bin"
+            mv dist/dfp34x-update.bin "dist/reefos-${TAG}-dfp34x-update.bin"
             echo "signed=false" >> "$GITHUB_OUTPUT"
-            echo "update_file=reefos-${TAG}-update.bin" >> "$GITHUB_OUTPUT"
+            echo "wavefiber_update=reefos-${TAG}-update.bin" >> "$GITHUB_OUTPUT"
+            echo "dfp34x_update=reefos-${TAG}-dfp34x-update.bin" >> "$GITHUB_OUTPUT"
           fi
           rm -f dist/SHA256SUMS
           (cd dist && sha256sum -- * > SHA256SUMS)
@@ -282,14 +315,19 @@ jobs:
             dist/k0.uImage
             dist/r0.squashfs
             dist/k0.System.map
+            dist/dfp34x-k0.uImage
+            dist/dfp34x-r0.squashfs
+            dist/dfp34x-k0.System.map
             dist/reefos-*-update*.bin
+            dist/reefos-*-web-install.tar
             dist/install-wavefiber.sh
             dist/reefos-*-sbom.cdx.json
             dist/SHA256SUMS
 
       - name: Create Draft GitHub Release
         run: |
-          UPDATE_FILE="${{ steps.sign.outputs.update_file }}"
+          WF_UPDATE="${{ steps.sign.outputs.wavefiber_update }}"
+          SFP_UPDATE="${{ steps.sign.outputs.dfp34x_update }}"
           PREV_TAG=$(git -C src describe --tags --abbrev=0 --match 'v*' --exclude "${TAG}" "${GITHUB_SHA}" 2>/dev/null || true)
           if [ -n "$PREV_TAG" ]; then
             CHANGELOG_HEADING="## Changes Since ${PREV_TAG}"
@@ -303,9 +341,9 @@ jobs:
           [ -n "$CHANGELOG" ] || CHANGELOG="- No code changes since ${PREV_TAG:-previous commit}."
 
           cat > notes.md <<EOF
-          # ReefOS ${TAG} (Ubiquiti Wave Fiber ONU)
+          # ReefOS ${TAG} (Wave Fiber ONU & ODI/Luleey DFP-34X SFP)
 
-          Built directly from source in public GitHub Actions (workflow run \`${GITHUB_RUN_ID}\`, commit \`${GITHUB_SHA}\`), verified **byte-for-byte reproducible** across two independent runners, with **zero proprietary blobs**, **CycloneDX 1.6 SBOM**, and **GitHub SLSA Build Provenance attestations**.
+          Built directly from source in public GitHub Actions (workflow run \`${GITHUB_RUN_ID}\`, commit \`${GITHUB_SHA}\`), verified **byte-for-byte reproducible** across independent runners for **both hardware targets**, with **zero proprietary blobs**, **CycloneDX 1.6 SBOMs**, and **GitHub SLSA Build Provenance attestations**.
 
           ${CHANGELOG_HEADING}
 
@@ -321,21 +359,32 @@ jobs:
              \`\`\`
           2. **Verify GitHub Build Provenance attestation:**
              \`\`\`bash
-             gh attestation verify ${UPDATE_FILE} --repo ${GITHUB_REPOSITORY}
+             gh attestation verify ${WF_UPDATE} --repo ${GITHUB_REPOSITORY}
+             gh attestation verify ${SFP_UPDATE} --repo ${GITHUB_REPOSITORY}
              \`\`\`
-          3. **Verify Ed25519 release signature** *(when signed)*:
+          3. **Verify Ed25519 release signatures** *(when signed)*:
              \`\`\`bash
              python3 br2-external/board/dfp-34x-2c3/signupdate.py check \\
-               ${UPDATE_FILE} \\
+               ${WF_UPDATE} \\
                br2-external/board/dfp-34x-2c3/overlay/etc/onu-update.keys
              \`\`\`
 
           ## Release Artifacts
-          - \`${UPDATE_FILE}\` — ReefOS Web UI / \`onu-update\` dual-bank upgrade package
+
+          ### Ubiquiti Wave Fiber ONU (\`BOARD=ubnt_wave_fiber_onu\`)
+          - \`${WF_UPDATE}\` — ReefOS Web UI / \`onu-update\` dual-bank upgrade package
           - \`k0.uImage\` & \`r0.squashfs\` — Raw kernel + SquashFS rootfs images for initial install via \`install-wavefiber.sh\` or U-Boot TFTP
           - \`k0.System.map\` — Kernel symbol map matching \`k0.uImage\`
           - \`install-wavefiber.sh\` — Safe standby-bank installer script with trial-boot rollback
           - \`reefos-${TAG}-sbom.cdx.json\` — CycloneDX 1.6 Software Bill of Materials (SBOM)
+
+          ### ODI / Luleey DFP-34X-2C2/2C3 GPON SFP (\`BOARD=odi_dfp_34x_2c3\`)
+          - \`${SFP_UPDATE}\` — ReefOS Web UI / \`onu-update\` dual-bank upgrade package
+          - \`reefos-${TAG}-dfp34x-web-install.tar\` — Initial standby-bank installer for stock vendor Web UI
+          - \`dfp34x-k0.uImage\`, \`dfp34x-r0.squashfs\`, \`dfp34x-k0.System.map\` — Raw kernel, rootfs & symbol map
+          - \`reefos-${TAG}-dfp34x-sbom.cdx.json\` — CycloneDX 1.6 Software Bill of Materials (SBOM)
+
+          ### Shared Compliance & Verification
           - \`reefos-${TAG}-sources.tar\` — Complete Buildroot \`legal-info\` licenses, manifest, and source archives
           - \`SHA256SUMS\` — SHA-256 digests of all release files
           EOF
@@ -345,6 +394,6 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --draft \
-            --title "ReefOS ${TAG} (Ubiquiti Wave Fiber ONU)" \
+            --title "ReefOS ${TAG} (Wave Fiber ONU & ODI/Luleey SFP)" \
             --notes-file ../notes.md \
             -- *

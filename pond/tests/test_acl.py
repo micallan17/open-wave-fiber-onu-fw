@@ -21,7 +21,7 @@ OTHERS = {"omcid", "dhcp6d"}
 
 def main():
     onu_utils = sys.argv[1]
-    table = set(re.findall(r'\.name = "([a-z_]+)"', open(onu_utils + "/src/act.c").read()))
+    table = set(re.findall(r'\.name = "([a-z0-9_]+)"', open(onu_utils + "/src/act.c").read()))
     acl = json.load(open("acl.json"))["access"]["onu-act"]["methods"]
     listed = set(acl)
     sources = "".join(open(f).read() for f in glob.glob("src/*.c"))

@@ -993,6 +993,8 @@ export const en = {
     modeAutoHint:
       "The ONU tries 2.5G without negotiation, 1G with it and 1G without it in turn, and keeps the first one the host takes. 2.5G with negotiation has to be chosen by hand.",
     mode2500: "2.5G",
+    modeHsgmiiHint: "2.5 Gb/s HiSGMII PHY mode for 2.5G media converters and switches.",
+    modeSgmiiHint: "1 Gb/s SGMII PHY mode for copper SFP adapters and switches.",
     mode2500Hint:
       "2.5\u00a0Gb/s without negotiation, as most 2.5G ports, e.g. a 10G LAN (2.5GbE)+ port in 2.5G mode. Tested with a host.",
     mode2500anHint:
@@ -2044,8 +2046,8 @@ export const en = {
   },
   hardware: {
     title: "Inside the hardware",
-    subtitle: "Live architectural view of the Ubiquiti Wave Fiber ONU",
-    aria: "Interactive hardware block diagram of the Ubiquiti Wave Fiber ONU",
+    subtitle: "Live architectural view of the GPON ONU",
+    aria: "Interactive hardware block diagram of the GPON ONU",
     online: "Online",
     fibre: "Fiber",
     bosaSub: "Optical transceiver",
@@ -2092,9 +2094,9 @@ export const en = {
   about: {
     community: "Community Edition",
     intro1:
-      "ReefOS (Open-Wave-Fiber) is a dedicated open-source BuchOS port engineered specifically for the Ubiquiti Wave Fiber ONU (UF-Wave-ONU, Lexra LX5281 MIPS architecture).",
+      "ReefOS is a 100% open-source BuchOS-based GPON firmware engineered for Realtek RTL9601D (Lexra LX5281 MIPS32) hardware, including the Ubiquiti Wave Fiber ONU and ODI / Luleey DFP-34X-2C2/2C3 SFP sticks.",
     intro2:
-      "It provides an independent, 100% open-source firmware alternative featuring modern Linux 6.18 LTS, a hardware-offloaded GPON stack with OMCI management, a ground-up GPL-2.0 Realtek RTL8290C BOSA optical driver with per-unit factory calibration loading, full 1GbE/2.5GbE wire-speed switching, and fail-safe dual-bank (A/B) firmware lifecycle management.",
+      "It provides an independent, zero-blob firmware alternative featuring modern Linux 6.18 LTS, a hardware-offloaded GPON stack with OMCI management, open-source GPL-2.0 optical drivers (RTL8290C BOSA & GN25L95 SFP) with per-unit factory calibration loading, full 1GbE/2.5GbE wire-speed switching, and fail-safe dual-bank (A/B) firmware lifecycle management.",
     whyTitle: "Why ReefOS?",
     whyBody:
       "Named after the Belize Barrier Reef — home to the project's maintainer — ReefOS pairs Belizean coastal heritage with open-source fiber-optic engineering.",

@@ -73,6 +73,13 @@ const MODES: {
     an: false,
   },
   {
+    id: "hsgmii",
+    label: "sfp.mode2500",
+    hint: "sfp.modeHsgmiiHint",
+    standard: "HiSGMII",
+    an: false,
+  },
+  {
     id: "2500basex-an",
     label: "sfp.mode2500",
     hint: "sfp.mode2500anHint",
@@ -91,6 +98,13 @@ const MODES: {
     label: "sfp.mode1000",
     hint: "sfp.mode1000anHint",
     standard: "1000BASE-X",
+    an: true,
+  },
+  {
+    id: "sgmii",
+    label: "sfp.mode1000",
+    hint: "sfp.modeSgmiiHint",
+    standard: "SGMII",
     an: true,
   },
 ];
