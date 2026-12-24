@@ -289,10 +289,12 @@ fi
 # procd starts again listens on the pair in use then (onu-mgmt).
 data=${DATA_ADDRESS%/*}
 mgmt=${MGMT_ADDRESS%/*}
-onu-svc start ssh -- /usr/lib/onu/onu-run ssh || {
-	warn "the ssh server is no service of procd: started once"
-	onu-run ssh &
-}
+if ! grep -qx "SSH_ENABLED=0" /config/hwopt.conf 2>/dev/null; then
+	onu-svc start ssh -- /usr/lib/onu/onu-run ssh || {
+		warn "the ssh server is no service of procd: started once"
+		onu-run ssh &
+	}
+fi
 # A change on trial that no one kept goes back (ADR 0011): one keeper of the
 # deadlines for the settings, the SFP lane and the management pair.
 onu-svc start trials -- /usr/lib/onu/onu-change watch ||

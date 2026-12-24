@@ -186,12 +186,6 @@ fi
 
 case ${1:-} in
 ssh)
-	if [ -e "$RUN/dropbear/disabled" ]; then
-		mkdir -p "$RUN/dropbear"
-		echo $$ >"$RUN/dropbear/disabled.pid"
-		exec sleep 3600
-	fi
-	rm -f "$RUN/dropbear/disabled.pid"
 	# The host key that onu-config ssh wrote from the store, or made and
 	# kept there; without one, a key of its own until the next start.
 	if [ ! -s "$KEY" ]; then

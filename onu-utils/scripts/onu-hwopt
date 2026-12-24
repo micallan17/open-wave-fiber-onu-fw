@@ -63,20 +63,12 @@ apply_param() {
 
 apply_ssh() {
 	val=$1
-	mkdir -p /run/dropbear
 	if [ "$val" = "0" ]; then
-		: >/run/dropbear/disabled
-		if [ -r /run/dropbear.pid ]; then
-			pid=$(cat /run/dropbear.pid 2>/dev/null)
-			[ -n "$pid" ] && kill "$pid" 2>/dev/null || true
-		fi
-		killall dropbear 2>/dev/null || true
+		/usr/sbin/onu-svc stop ssh 2>/dev/null || true
+		/usr/bin/killall -9 dropbear 2>/dev/null || true
+		rm -f /run/dropbear.pid
 	else
-		rm -f /run/dropbear/disabled
-		if [ -r /run/dropbear/disabled.pid ]; then
-			pid=$(cat /run/dropbear/disabled.pid 2>/dev/null)
-			[ -n "$pid" ] && kill "$pid" 2>/dev/null || true
-		fi
+		/usr/sbin/onu-svc start ssh -- /usr/lib/onu/onu-run ssh 2>/dev/null || true
 	fi
 }
 
