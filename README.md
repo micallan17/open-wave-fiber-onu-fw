@@ -1,6 +1,6 @@
 # ReefOS — Open-Source GPON Firmware (Wave Fiber ONU & ODI/Luleey DFP-34X SFP)
 
-[![kernel](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/kernel.yml/badge.svg)](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/kernel.yml)
+[![ReefOS Release (FOSS-Verified)](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/reefos-release.yml/badge.svg)](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/reefos-release.yml)
 [![WaveFiber CI & Build](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/wavefiber-ci.yml/badge.svg)](https://github.com/micallan17/open-wave-fiber-onu-fw/actions/workflows/wavefiber-ci.yml)
 [![License: GPL-2.0-only](https://img.shields.io/badge/License-GPL--2.0--only-blue.svg)](LICENSES/preferred/GPL-2.0-only.txt)
 [![Kernel: Linux 6.18 LTS](https://img.shields.io/badge/Kernel-Linux%206.18%20LTS-brightgreen.svg)](#features)
