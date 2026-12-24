@@ -1,0 +1,99 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# SPDX-FileCopyrightText: 2026 Allan & Contributors
+#
+# onu-alert: manage persistent proactive event alerting settings
+# (/config/alert.conf -> /run/onu-alert.json) for unprivileged pond.
+# Supports remote syslog (always logged when triggered) plus an optional
+# HTTP/HTTPS webhook URL (Discord, ntfy, Home Assistant, Slack, JSON).
+
+set -u
+
+CONF=/config/alert.conf
+STATE=/run/onu-alert.json
+
+WEBHOOK_URL=""
+ON_O5_DROP=1
+ON_OPTICS=1
+ON_TEMP=1
+
+json_escape() {
+	printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
+load_conf() {
+	[ -r "$CONF" ] || return 0
+	cval=$(sed -n 's/^WEBHOOK_URL=//p' "$CONF" | tail -n 1)
+	[ -n "$cval" ] && WEBHOOK_URL=$cval
+	cval=$(sed -n 's/^ON_O5_DROP=\([01]\)$/\1/p' "$CONF" | tail -n 1)
+	[ -n "$cval" ] && ON_O5_DROP=$cval
+	cval=$(sed -n 's/^ON_OPTICS=\([01]\)$/\1/p' "$CONF" | tail -n 1)
+	[ -n "$cval" ] && ON_OPTICS=$cval
+	cval=$(sed -n 's/^ON_TEMP=\([01]\)$/\1/p' "$CONF" | tail -n 1)
+	[ -n "$cval" ] && ON_TEMP=$cval
+}
+
+write_state() {
+	o5_b=false; [ "$ON_O5_DROP" = "1" ] && o5_b=true
+	op_b=false; [ "$ON_OPTICS" = "1" ] && op_b=true
+	tp_b=false; [ "$ON_TEMP" = "1" ] && tp_b=true
+	esc_url=$(json_escape "$WEBHOOK_URL")
+	printf '{"webhook_url":"%s","on_o5_drop":%s,"on_optics":%s,"on_temp":%s}\n' \
+		"$esc_url" "$o5_b" "$op_b" "$tp_b" >"$STATE.tmp" &&
+		chmod 644 "$STATE.tmp" &&
+		mv "$STATE.tmp" "$STATE"
+}
+
+save_conf() {
+	if [ -d /config ]; then
+		mount -o remount,rw /config 2>/dev/null || return 0
+		{
+			printf 'WEBHOOK_URL=%s\n' "$WEBHOOK_URL"
+			printf 'ON_O5_DROP=%s\n' "$ON_O5_DROP"
+			printf 'ON_OPTICS=%s\n' "$ON_OPTICS"
+			printf 'ON_TEMP=%s\n' "$ON_TEMP"
+		} >"$CONF.tmp" && chmod 600 "$CONF.tmp" && mv "$CONF.tmp" "$CONF" && sync
+		mount -o remount,ro /config 2>/dev/null || true
+	fi
+}
+
+case ${1:-} in
+apply)
+	load_conf
+	write_state
+	;;
+set)
+	load_conf
+	while IFS= read -r line; do
+		case "$line" in
+		WEBHOOK_URL=*)
+			u=${line#WEBHOOK_URL=}
+			case "$u" in
+			""|http://*|https://*)
+				# Reject whitespace or control characters
+				case "$u" in
+				*[[:space:]]*) echo "onu-alert: invalid webhook URL" >&2; exit 2 ;;
+				esac
+				WEBHOOK_URL=$u
+				;;
+			*)
+				echo "onu-alert: webhook URL must start with http:// or https://" >&2
+				exit 2
+				;;
+			esac
+			;;
+		ON_O5_DROP=0|ON_O5_DROP=1) ON_O5_DROP=${line#ON_O5_DROP=} ;;
+		ON_OPTICS=0|ON_OPTICS=1)   ON_OPTICS=${line#ON_OPTICS=} ;;
+		ON_TEMP=0|ON_TEMP=1)       ON_TEMP=${line#ON_TEMP=} ;;
+		"") ;;
+		*) echo "onu-alert: unknown key" >&2; exit 2 ;;
+		esac
+	done
+	save_conf
+	write_state
+	;;
+*)
+	echo "usage: onu-alert apply | set" >&2
+	exit 2
+	;;
+esac

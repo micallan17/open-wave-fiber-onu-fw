@@ -4,6 +4,7 @@
 /* The providers: every value the API serves, by group. */
 
 #include "prov.h"
+#include "alert.h"
 #include "providers.h"
 
 #include <stddef.h>
@@ -139,6 +140,9 @@ const struct prov pond_provs[] = {
 	  "Opt-in RTL9601D hardware options: gpon_mcast_drop (GPON MAC multicast drop) "
 	  "and sfp_pause (802.3x flow control on the host port)",
 	  prov_hwopt, prov_hwopt_write, PROV_VOLATILE },
+	{ "alerts", "System",
+	  "Proactive SFU event alerting (remote syslog + optional HTTP/HTTPS webhook)",
+	  prov_alerts, prov_alerts_write, PROV_VOLATILE },
 
 	{ "gem_counters", "Data path", "Per-GEM-port counters from the PON MAC",
 	  prov_gem_counters, NULL, 0 },

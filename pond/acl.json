@@ -1,90 +1,91 @@
 {
-    "user": "pond",
-    "access": {
-        "onu-act": {
-            "methods": [
-                "lane_status",
-                "lane_try",
-                "lane_keep",
-                "lane_revert",
-                "pvid_status",
-                "pvid_try",
-                "pvid_keep",
-                "pvid_revert",
-                "crash_clear",
-                "mgmt_status",
-                "mgmt_add",
-                "mgmt_commit",
-                "mgmt_cancel",
-                "changes_confirm",
-                "changes_revert",
-                "system_store",
-                "hostname",
-                "identity_store",
-                "identity_current",
-                "reidentify",
-                "settings_current",
-                "settings_state",
-                "settings_change",
-                "settings_try",
-                "password_check",
-                "password_state",
-                "password_set",
-                "update_status",
-                "update_write",
-                "update_read",
-                "update_read_0",
-                "update_read_1",
-                "update_try",
-                "update_return",
-                "update_commit",
-                "update_copy",
-                "update_backup",
-                "config_backup",
-                "config_restore",
-                "diagnostics",
-                "hwopt",
-                "ssh_state",
-                "ssh_host_key_new",
-                "ssh_key_add",
-                "ssh_key_remove",
-                "ssh_keys_only",
-                "tls_key_new",
-                "tls_own_store",
-                "tls_own_remove",
-                "token_new",
-                "token_off",
-                "monitor_new",
-                "monitor_off",
-                "restart",
-                "mode_bridge",
-                "factory_reset",
-                "date_set",
-                "timed_restart"
-            ]
-        },
-        "omcid": {
-            "methods": [
-                "status",
-                "mib",
-                "frames",
-                "rules",
-                "login",
-                "phone",
-                "phone_secrets",
-                "iptv",
-                "tv_test"
-            ]
-        },
-        "network.interface.*": {
-            "methods": [
-                "status"
-            ]
-        },
-        "dhcp6d.*": {
-            "methods": [
-                "status"
-            ]
-        }
+  "user": "pond",
+  "access": {
+    "onu-act": {
+      "methods": [
+        "lane_status",
+        "lane_try",
+        "lane_keep",
+        "lane_revert",
+        "pvid_status",
+        "pvid_try",
+        "pvid_keep",
+        "pvid_revert",
+        "crash_clear",
+        "mgmt_status",
+        "mgmt_add",
+        "mgmt_commit",
+        "mgmt_cancel",
+        "changes_confirm",
+        "changes_revert",
+        "system_store",
+        "hostname",
+        "identity_store",
+        "identity_current",
+        "reidentify",
+        "settings_current",
+        "settings_state",
+        "settings_change",
+        "settings_try",
+        "password_check",
+        "password_state",
+        "password_set",
+        "update_status",
+        "update_write",
+        "update_read",
+        "update_read_0",
+        "update_read_1",
+        "update_try",
+        "update_return",
+        "update_commit",
+        "update_copy",
+        "update_backup",
+        "config_backup",
+        "config_restore",
+        "diagnostics",
+        "hwopt",
+        "ssh_state",
+        "ssh_host_key_new",
+        "ssh_key_add",
+        "ssh_key_remove",
+        "ssh_keys_only",
+        "tls_key_new",
+        "tls_own_store",
+        "tls_own_remove",
+        "token_new",
+        "token_off",
+        "monitor_new",
+        "monitor_off",
+        "restart",
+        "mode_bridge",
+        "factory_reset",
+        "date_set",
+        "timed_restart",
+        "alert_set"
+      ]
+    },
+    "omcid": {
+      "methods": [
+        "status",
+        "mib",
+        "frames",
+        "rules",
+        "login",
+        "phone",
+        "phone_secrets",
+        "iptv",
+        "tv_test"
+      ]
+    },
+    "network.interface.*": {
+      "methods": [
+        "status"
+      ]
+    },
+    "dhcp6d.*": {
+      "methods": [
+        "status"
+      ]
     }
+  }
 }

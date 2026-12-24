@@ -36,6 +36,7 @@ define ONU_UTILS_INSTALL_TARGET_CMDS
 	$(INSTALL) -D -m 0755 $(@D)/scripts/onu-trial $(TARGET_DIR)/usr/lib/onu/onu-trial
 	$(INSTALL) -D -m 0755 $(@D)/scripts/onu-diag $(TARGET_DIR)/usr/lib/onu/onu-diag
 	$(INSTALL) -D -m 0755 $(@D)/scripts/onu-hwopt $(TARGET_DIR)/usr/lib/onu/onu-hwopt
+	$(INSTALL) -D -m 0755 $(@D)/scripts/onu-alert $(TARGET_DIR)/usr/lib/onu/onu-alert
 	$(INSTALL) -D -m 0755 $(@D)/scripts/onu-cfgbackup $(TARGET_DIR)/usr/lib/onu/onu-cfgbackup
 	$(INSTALL) -D -m 0755 $(@D)/scripts/onu-bridge $(TARGET_DIR)/usr/lib/onu/onu-bridge
 	$(INSTALL) -D -m 0755 $(@D)/scripts/onu-config.sh $(TARGET_DIR)/usr/lib/onu/onu-config.sh

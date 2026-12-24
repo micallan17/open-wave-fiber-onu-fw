@@ -30,6 +30,9 @@ import { request } from "../../api/client";
 import {
   downloadConfig,
   restoreConfig,
+  useAlerts,
+  useAlertsSave,
+  useAlertsTest,
   useClock,
   useCrash,
   useCrashClear,
@@ -972,6 +975,124 @@ function LiveLogsCard() {
   );
 }
 
+
+function AlertsCard() {
+  const { t } = useI18n();
+  const q = useAlerts();
+  const save = useAlertsSave();
+  const test = useAlertsTest();
+  const d = q.data;
+
+  const [url, setUrl] = useState<string | null>(null);
+  const [onO5, setOnO5] = useState<boolean | null>(null);
+  const [onOptics, setOnOptics] = useState<boolean | null>(null);
+  const [onTemp, setOnTemp] = useState<boolean | null>(null);
+
+  const curUrl = url ?? d?.webhook_url ?? "";
+  const curO5 = onO5 ?? d?.on_o5_drop ?? true;
+  const curOptics = onOptics ?? d?.on_optics ?? true;
+  const curTemp = onTemp ?? d?.on_temp ?? true;
+
+  const dirty =
+    d != null &&
+    (curUrl.trim() !== d.webhook_url ||
+      curO5 !== d.on_o5_drop ||
+      curOptics !== d.on_optics ||
+      curTemp !== d.on_temp);
+
+  return (
+    <Card
+      title={t("system.alerts")}
+      action={
+        d?.last_status ? (
+          <Badge tone={d.last_status.startsWith("HTTP 2") || d.last_status === "syslog only" ? "good" : "warn"}>
+            {d.last_event ? `${d.last_event}: ${d.last_status}` : d.last_status}
+          </Badge>
+        ) : undefined
+      }
+    >
+      <div className="grid gap-3">
+            <Hint>{t("system.alertsHint")}</Hint>
+            <Field label={t("system.alertsWebhook")} hint={t("system.alertsWebhookHint")}>
+              <input
+                type="url"
+                className="input input-bordered input-sm w-full font-mono text-xs"
+                placeholder="https://ntfy.sh/my-onu  or  http://192.168.1.10:8123/api/webhook/..."
+                value={curUrl}
+                onChange={(e) => setUrl(e.currentTarget.value)}
+              />
+            </Field>
+            <div className="grid gap-2">
+              <label className="label cursor-pointer justify-start gap-3 py-0.5">
+                <input
+                  type="checkbox"
+                  className="toggle toggle-sm toggle-primary"
+                  checked={curO5}
+                  onChange={(e) => setOnO5(e.currentTarget.checked)}
+                />
+                <span className="label-text text-sm">{t("system.alertsO5")}</span>
+              </label>
+              <label className="label cursor-pointer justify-start gap-3 py-0.5">
+                <input
+                  type="checkbox"
+                  className="toggle toggle-sm toggle-primary"
+                  checked={curOptics}
+                  onChange={(e) => setOnOptics(e.currentTarget.checked)}
+                />
+                <span className="label-text text-sm">{t("system.alertsOptics")}</span>
+              </label>
+              <label className="label cursor-pointer justify-start gap-3 py-0.5">
+                <input
+                  type="checkbox"
+                  className="toggle toggle-sm toggle-primary"
+                  checked={curTemp}
+                  onChange={(e) => setOnTemp(e.currentTarget.checked)}
+                />
+                <span className="label-text text-sm">{t("system.alertsTemp")}</span>
+              </label>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={!dirty || save.isPending}
+                onClick={() =>
+                  save.mutate(
+                    {
+                      webhook_url: curUrl,
+                      on_o5_drop: curO5,
+                      on_optics: curOptics,
+                      on_temp: curTemp,
+                    },
+                    {
+                      onSuccess: () => {
+                        setUrl(null);
+                        setOnO5(null);
+                        setOnOptics(null);
+                        setOnTemp(null);
+                      },
+                    },
+                  )
+                }
+              >
+                {t("system.alertsSave")}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline btn-sm"
+                disabled={test.isPending || dirty}
+                onClick={() => test.mutate()}
+              >
+                {t("system.alertsTest")}
+              </button>
+              {save.error && <span className="text-xs text-error">{String(save.error)}</span>}
+              {test.isSuccess && <span className="text-xs text-success">{t("system.alertsTestSent")}</span>}
+            </div>
+      </div>
+    </Card>
+  );
+}
+
 export function DevicePage() {
   const { t } = useI18n();
   return (
@@ -981,6 +1102,7 @@ export function DevicePage() {
           <Stack>
             <DeviceCard />
             <CrashCard />
+            <AlertsCard />
           </Stack>
           <Stack>
             <ClockCard />

@@ -376,6 +376,7 @@ onu-update digest >/dev/null 2>&1 &
 
 # Apply persisted opt-in hardware options (gpon_mcast_drop, sfp_pause)
 [ -x /usr/lib/onu/onu-hwopt ] && /usr/lib/onu/onu-hwopt apply
+[ -x /usr/lib/onu/onu-alert ] && /usr/lib/onu/onu-alert apply
 
 # Run custom persistent user scripts if present
 if [ -d /config/init.d ]; then

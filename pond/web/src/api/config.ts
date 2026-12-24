@@ -558,6 +558,56 @@ export const useHwOptSet = () => {
   });
 };
 
+export interface AlertSettings {
+  webhook_url: string;
+  on_o5_drop: boolean;
+  on_optics: boolean;
+  on_temp: boolean;
+  last_event: string | null;
+  last_time: number | null;
+  last_status: string | null;
+}
+
+export const useAlerts = () =>
+  useQuery({
+    queryKey: ["alerts"],
+    queryFn: async () => (await request<Value<AlertSettings>>("/api/get/alerts")).value,
+    retry: false,
+  });
+
+export const useAlertsSave = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (arg: {
+      webhook_url: string;
+      on_o5_drop: boolean;
+      on_optics: boolean;
+      on_temp: boolean;
+    }) => {
+      const body = [
+        `WEBHOOK_URL=${arg.webhook_url.trim()}`,
+        `ON_O5_DROP=${arg.on_o5_drop ? "1" : "0"}`,
+        `ON_OPTICS=${arg.on_optics ? "1" : "0"}`,
+        `ON_TEMP=${arg.on_temp ? "1" : "0"}`,
+      ].join("\n") + "\n";
+      await request("/api/set/alerts", body);
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["alerts"] }),
+  });
+};
+
+export const useAlertsTest = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      await request("/api/set/alerts", "TEST=1\n");
+    },
+    onSuccess: () => {
+      setTimeout(() => qc.invalidateQueries({ queryKey: ["alerts"] }), 1500);
+    },
+  });
+};
+
 export interface OpticsSample {
   time_s: number;
   rx_uw: number | null;

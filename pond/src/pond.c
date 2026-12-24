@@ -47,6 +47,7 @@
  * assets cached for good, and index.html for any path of the app.
  */
 
+#include "alert.h"
 #include "auth.h"
 #include "bus.h"
 #include "changes.h"
@@ -1523,6 +1524,7 @@ int main(int argc, char **argv)
 		firmware_poll();
 		iptv_poll();
 		prov_optics_history_poll();
+		alert_poll(&mgr);
 		restart_when_due();
 	}
 

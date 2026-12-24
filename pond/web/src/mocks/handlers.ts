@@ -2030,6 +2030,23 @@ const stick = [
     );
   }),
 
+  http.get("*/api/get/alerts", async () => {
+    return HttpResponse.json({
+      id: "alerts",
+      value: {
+        webhook_url: "",
+        on_o5_drop: true,
+        on_optics: true,
+        on_temp: true,
+        last_event: null,
+        last_time: null,
+        last_status: null,
+      },
+    });
+  }),
+  http.post("*/api/set/alerts", async () => {
+    return HttpResponse.json({ ok: true });
+  }),
   http.post("*/api/set/hwopt", async () => {
     await delay(80);
     return away() ?? (signedIn ? HttpResponse.json({ ok: true }) : unauthorized());
