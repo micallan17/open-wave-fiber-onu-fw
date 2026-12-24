@@ -19,12 +19,12 @@ SSH_ENABLED=1
 
 load_conf() {
 	[ -r "$CONF" ] || return 0
-	val=$(sed -n 's/^GPON_MCAST_DROP=\([01]\)$/\1/p' "$CONF" | tail -n 1)
-	[ -n "$val" ] && GPON_MCAST_DROP=$val
-	val=$(sed -n 's/^SFP_PAUSE=\([01]\)$/\1/p' "$CONF" | tail -n 1)
-	[ -n "$val" ] && SFP_PAUSE=$val
-	val=$(sed -n 's/^SSH_ENABLED=\([01]\)$/\1/p' "$CONF" | tail -n 1)
-	[ -n "$val" ] && SSH_ENABLED=$val
+	cval=$(sed -n 's/^GPON_MCAST_DROP=\([01]\)$/\1/p' "$CONF" | tail -n 1)
+	[ -n "$cval" ] && GPON_MCAST_DROP=$cval
+	cval=$(sed -n 's/^SFP_PAUSE=\([01]\)$/\1/p' "$CONF" | tail -n 1)
+	[ -n "$cval" ] && SFP_PAUSE=$cval
+	cval=$(sed -n 's/^SSH_ENABLED=\([01]\)$/\1/p' "$CONF" | tail -n 1)
+	[ -n "$cval" ] && SSH_ENABLED=$cval
 }
 
 write_state() {
@@ -54,16 +54,16 @@ save_conf() {
 }
 
 apply_param() {
-	key=$1
-	val=$2
+	ap_key=$1
+	ap_val=$2
 	b=false
-	[ "$val" = "1" ] && b=true
-	onu-nl param "$key" "$b"
+	[ "$ap_val" = "1" ] && b=true
+	onu-nl param "$ap_key" "$b"
 }
 
 apply_ssh() {
-	val=$1
-	if [ "$val" = "0" ]; then
+	ssh_val=$1
+	if [ "$ssh_val" = "0" ]; then
 		/usr/sbin/onu-svc stop ssh 2>/dev/null || true
 		/usr/bin/killall -9 dropbear 2>/dev/null || true
 		rm -f /run/dropbear.pid
