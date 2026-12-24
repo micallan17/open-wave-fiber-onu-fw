@@ -32,6 +32,7 @@ define ONU_UTILS_INSTALL_TARGET_CMDS
 	$(INSTALL) -D -m 0755 $(@D)/build/onu-call $(TARGET_DIR)/usr/lib/onu/onu-call
 	$(INSTALL) -D -m 0755 $(@D)/build/onu-fw $(TARGET_DIR)/usr/lib/onu/onu-fw
 	$(INSTALL) -D -m 0755 $(@D)/build/onu-apply $(TARGET_DIR)/usr/sbin/onu-apply
+	$(INSTALL) -D -m 0755 $(@D)/build/ubnt-hwmon $(TARGET_DIR)/usr/sbin/ubnt-hwmon
 	$(INSTALL) -D -m 0755 $(@D)/scripts/onu-trial $(TARGET_DIR)/usr/lib/onu/onu-trial
 	$(INSTALL) -D -m 0755 $(@D)/scripts/onu-diag $(TARGET_DIR)/usr/lib/onu/onu-diag
 	$(INSTALL) -D -m 0755 $(@D)/scripts/onu-hwopt $(TARGET_DIR)/usr/lib/onu/onu-hwopt

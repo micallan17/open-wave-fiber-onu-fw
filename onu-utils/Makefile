@@ -22,7 +22,7 @@ override WARN := -std=gnu11 -Wall -Wextra -Wmissing-prototypes -Wstrict-prototyp
 
 all: $(BUILD)/ponid $(BUILD)/pon $(BUILD)/onu-config $(BUILD)/onu-update $(BUILD)/onu-svc \
 	$(BUILD)/onu-act $(BUILD)/onu-nl $(BUILD)/onu-drop $(BUILD)/onu-call $(BUILD)/onu-fw \
-	$(BUILD)/onu-apply
+	$(BUILD)/onu-apply $(BUILD)/ubnt-hwmon
 
 $(BUILD)/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -33,6 +33,9 @@ $(BUILD)/ponid: $(BUILD)/src/ponid.o $(BUILD)/src/factory.o
 
 $(BUILD)/pon: $(BUILD)/src/pon.o $(BUILD)/src/pondev.o $(BUILD)/src/genl.o \
 	       $(BUILD)/src/gemlink.o
+	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS) -lmnl
+
+$(BUILD)/ubnt-hwmon: $(BUILD)/src/ubnt-hwmon.o $(BUILD)/src/pondev.o $(BUILD)/src/genl.o
 	$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS) -lmnl
 
 # onu-nl sets traffic control and devlink parameters in place of tc and

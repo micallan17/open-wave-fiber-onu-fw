@@ -398,9 +398,8 @@ onu-update digest >/dev/null 2>&1 &
 	echo "Ubiquiti Wave Fiber ONU: ready"
 } >/dev/console
 
-# Start Ubiquiti Hardware Monitors (LEDs & Reset Button)
-/usr/sbin/ubnt-ledmon &
-/usr/sbin/ubnt-btnmon &
+# Start native C Ubiquiti Hardware Monitor (LEDs & Reset Button)
+onu-svc start hwmon -- /usr/sbin/ubnt-hwmon || /usr/sbin/ubnt-hwmon &
 
 # Apply persisted opt-in hardware options (gpon_mcast_drop, sfp_pause)
 [ -x /usr/lib/onu/onu-hwopt ] && /usr/lib/onu/onu-hwopt apply
