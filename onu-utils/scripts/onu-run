@@ -231,6 +231,7 @@ ssh)
 			set -- "$@" -p "$lan_ip:22"
 		done <"$RUN/onu-lan-addrs"
 	fi
+	echo $$ >"$RUN/dropbear.pid"
 	exec dropbear -F $nopw -r "$KEY" -D "$RUN/dropbear" -P "$RUN/dropbear.pid" "$@"
 	;;
 pond)

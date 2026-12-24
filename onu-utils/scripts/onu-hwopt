@@ -70,6 +70,7 @@ apply_ssh() {
 			pid=$(cat /run/dropbear.pid 2>/dev/null)
 			[ -n "$pid" ] && kill "$pid" 2>/dev/null || true
 		fi
+		killall dropbear 2>/dev/null || true
 	else
 		rm -f /run/dropbear/disabled
 		if [ -r /run/dropbear/disabled.pid ]; then
