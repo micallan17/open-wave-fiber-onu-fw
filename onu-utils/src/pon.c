@@ -276,6 +276,11 @@ static void record_o5_drop(const struct pon_dev *d)
 		return;
 
 	was_o5 = false;
+	/* Ignore transient cold-boot registration flickers (< 5 s in O5). */
+	if (last_o5_ms < 5000) {
+		last_o5_ms = 0;
+		return;
+	}
 	drop_count++;
 	f = fopen("/proc/uptime", "r");
 	if (f) {
