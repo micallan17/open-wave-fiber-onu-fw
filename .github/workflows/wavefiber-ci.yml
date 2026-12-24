@@ -64,9 +64,47 @@ jobs:
           (cd pond && python3 tests/test_acl.py ../onu-utils)
           sh onu-utils/tests/test_onu_trial.sh
 
+  web-checks:
+    name: Web UI TypeScript, Unit Tests & Build
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: pond/web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: pond/web
+        run: npm ci
+
+      - name: TypeScript typecheck
+        working-directory: pond/web
+        run: npx tsc --noEmit
+
+      - name: Run ReefOS Web UI unit tests
+        working-directory: pond/web
+        run: |
+          npx vitest run \
+            src/lib/optics.test.ts \
+            src/lib/packetwalk.test.ts \
+            src/lib/firmware.test.ts \
+            src/lib/vlans.test.ts \
+            src/lib/state.test.ts \
+            src/lib/switch.test.ts \
+            src/lib/ports.test.ts
+
+      - name: Build production Web UI bundle
+        working-directory: pond/web
+        run: npm run build
+
   firmware-build:
     name: Build Firmware (On Demand / Release)
-    needs: sanity-checks
+    needs: [sanity-checks, web-checks]
     if: github.event.inputs.build_full_image == 'true' || startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     container:
