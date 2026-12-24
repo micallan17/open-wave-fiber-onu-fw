@@ -459,6 +459,16 @@ If you run into an OLT interoperability quirk, link negotiation issue, or UI bug
 
 ---
 
+## Support the Project
+
+ReefOS is and will always remain **100% free and open-source (`GPL-2.0-only`)** with zero paywalled features or binaries. If ReefOS saved you time or you'd like to help fund spare GPON ONUs, SFP sticks, and test gear for ongoing development, optional support is always appreciated:
+
+[![Support on Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20ReefOS-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/allanromero)
+
+*(ReefOS builds directly on **Paweł Phan's** upstream [open-dfp-34x-2c / BuchOS](https://github.com/saquili/open-dfp-34x-2c) — please also star and support upstream!)*
+
+---
+
 ## License
 
 Released under the **GNU General Public License v2.0 only** (`GPL-2.0-only`), preserving all upstream copyrights and licenses:
