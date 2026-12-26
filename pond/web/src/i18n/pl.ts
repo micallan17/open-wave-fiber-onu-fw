@@ -468,6 +468,7 @@ export const pl: Dictionary = {
     useSession: "Niesie sesję PPPoE wkładki, VLAN {vlan}",
     useSessionNoVlan: "Niesie sesję PPPoE wkładki, bez VLAN-u",
     useBridged: "Most do portu SFP",
+    useBridgedSfp: "Most do portu SFP",
     useEnds: "Kończy się na wkładce; nie idzie na port SFP",
     svcSessions: "Sesje PPPoE wkładki",
     svcBridged: "Most do portu SFP",

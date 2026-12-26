@@ -476,6 +476,7 @@ export const es: Dictionary = {
     useSession: "Lleva la sesión PPPoE de la ONU, VLAN {vlan}",
     useSessionNoVlan: "Lleva la sesión PPPoE de la ONU, sin etiqueta",
     useBridged: "En puente hacia el puerto LAN (2.5GbE)",
+    useBridgedSfp: "En puente hacia el puerto host SFP",
     useEnds: "Termina en la ONU; no se pasa al puerto LAN (2.5GbE)",
     svcSessions: "Sesiones PPPoE de la ONU",
     svcBridged: "En puente hacia el puerto LAN (2.5GbE)",

@@ -207,7 +207,258 @@ export function HardwareCutaway({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      {/* Mobile Vertical Hardware Flow (< md) — zero horizontal clipping on narrow screens */}
+      <div className="space-y-2 md:hidden" aria-label={t("hardware.aria")}>
+        <div className="rounded-xl border border-base-300 bg-base-200/60 p-3 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-[11px] font-bold tracking-wider uppercase opacity-80">
+              {live?.model ?? "ReefOS GPON ONU"} · {isSfp ? "GPON SFP 2.5G" : "GPON 2.5GbE"}
+            </span>
+            {!isSfp && (
+              <span className="flex items-center gap-2.5 text-[10px] font-semibold tracking-wider opacity-85">
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ background: lanActive ? "var(--color-success)" : "var(--color-base-300)" }}
+                  />
+                  LAN
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span
+                    className="h-2 w-2 rounded-full"
+                    style={{ background: uplinkActive ? "var(--color-success)" : "var(--color-warning)" }}
+                  />
+                  PON
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full" style={{ background: "var(--color-success)" }} />
+                  PWR
+                </span>
+              </span>
+            )}
+          </div>
+
+          {/* 1. Fiber + 2. BOSA */}
+          <div className="grid grid-cols-1 gap-2">
+            <Link
+              to="/switch/fibre"
+              className="flex items-center justify-between rounded-lg border bg-base-100 px-3 py-2 text-xs transition-colors hover:bg-base-200"
+              style={{ borderColor: TONE_STROKE[opticalActive ? "good" : "neutral"] }}
+            >
+              <div>
+                <div className="font-semibold">{t("hardware.fibre")}</div>
+                <div className="text-[10px] opacity-75">SC/APC · OLT</div>
+              </div>
+              <div className="text-right tabular">
+                <div className="text-sm font-bold">
+                  {f.rxDbm != null ? `${decimal(f.rxDbm, 1, lang)} dBm` : "–"}
+                </div>
+                <div className="text-[10px] opacity-75">1490 nm ↓ · 1310 nm ↑</div>
+              </div>
+            </Link>
+
+            <div className="flex items-center justify-center gap-3 text-[10px] opacity-75" aria-hidden="true">
+              <span style={{ color: DL_COLOR }}>↓ 1490 nm</span>
+              <span className="h-3 w-px bg-base-300" />
+              <span style={{ color: UL_COLOR }}>↑ 1310 nm</span>
+            </div>
+
+            <Link
+              to="/switch/fibre"
+              className="rounded-lg border bg-base-100 px-3 py-2.5 text-xs transition-colors hover:bg-base-200"
+              style={{ borderColor: TONE_STROKE[opticalActive ? "good" : "bad"] }}
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-semibold">{isSfp ? "GN25L95 · BOSA" : "RTL8290C · BOSA"}</span>
+                <span className="tabular text-[11px] font-medium" style={{ color: TONE_STROKE[bosaTempTone] }}>
+                  BOSA {bosaTemp != null ? `${decimal(bosaTemp, 1, lang)} °C` : "–"}
+                </span>
+              </div>
+              <div className="mt-1.5 grid grid-cols-2 gap-2 tabular">
+                <div className="rounded bg-base-200/70 px-2 py-1.5">
+                  <div className="text-[10px] opacity-75">
+                    <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full" style={{ background: DL_COLOR }} />
+                    RX · 1490 nm
+                  </div>
+                  <div className="mt-0.5 text-sm font-bold">
+                    {f.rxDbm != null ? `${decimal(f.rxDbm, 1, lang)} dBm` : "–"}
+                  </div>
+                </div>
+                <div className="rounded bg-base-200/70 px-2 py-1.5">
+                  <div className="text-[10px] opacity-75">
+                    <span className="mr-1 inline-block h-1.5 w-1.5 rounded-full" style={{ background: UL_COLOR }} />
+                    TX · 1310 nm{biasMa != null ? ` · ${decimal(biasMa, 1, lang)} mA` : ""}
+                  </div>
+                  <div className="mt-0.5 text-sm font-bold">
+                    {f.txDbm != null
+                      ? `${f.txDbm >= 0 ? "+" : ""}${decimal(f.txDbm, 1, lang)} dBm`
+                      : "–"}
+                  </div>
+                </div>
+              </div>
+            </Link>
+          </div>
+
+          <div className="flex justify-center" aria-hidden="true">
+            <div className="h-3 w-0.5 rounded-full bg-base-300" />
+          </div>
+
+          {/* 3. RTL9601D GPON SoC + RAM + Flash */}
+          <div
+            className="rounded-xl border bg-base-100 p-2.5 space-y-2"
+            style={{ borderColor: TONE_STROKE[uplinkActive ? "good" : "warn"] }}
+          >
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-xs font-semibold">RTL9601D · GPON SoC</span>
+              <span className="tabular text-[11px] font-medium" style={{ color: TONE_STROKE[dieTempTone] }}>
+                SoC {dieTemp != null ? `${decimal(dieTemp, 0, lang)} °C` : "–"}
+              </span>
+            </div>
+
+            {/* RAM + Flash mini row */}
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
+              <Link
+                to="/system"
+                className="rounded-lg border bg-base-200/50 px-2.5 py-1.5 transition-colors hover:bg-base-200"
+                style={{ borderColor: TONE_STROKE[memTone] }}
+              >
+                <div className="font-semibold">RAM · {memTotalMib} MB DDR</div>
+                <div className="tabular text-[10px] opacity-80">
+                  {memAvailMib != null ? `${memAvailMib} MiB ${t("hardware.available")}` : "–"}
+                </div>
+              </Link>
+              <Link
+                to="/system/software"
+                className="rounded-lg border border-base-300 bg-base-200/50 px-2.5 py-1.5 transition-colors hover:bg-base-200"
+              >
+                <div className="font-semibold">Flash · {totalFlashMib} MB</div>
+                <div className="truncate tabular text-[10px] opacity-80">
+                  {runningBankLabel}{versionText ? ` · ${versionText}` : ""}
+                </div>
+              </Link>
+            </div>
+
+            {/* GPON MAC + HW ASIC */}
+            <div className="grid grid-cols-2 gap-2 text-[11px]">
+              <Link
+                to="/switch/fibre"
+                className="rounded-lg border bg-base-200/50 px-2.5 py-2 transition-colors hover:bg-base-200"
+                style={{ borderColor: TONE_STROKE[uplinkActive ? "good" : "warn"] }}
+              >
+                <div className="font-semibold">GPON MAC</div>
+                <div className="text-[10px] opacity-75">2.49G ↓ · 1.24G ↑</div>
+                <div className="mt-1 tabular text-xs font-bold">
+                  {f.state.toUpperCase()}
+                  {onuId != null ? ` · ID ${onuId}` : ""}
+                </div>
+                <div className="tabular text-[10px] opacity-75">
+                  {gemCount} GEMs{eqd != null ? ` · EqD ${integer(eqd, lang)}` : ""}
+                </div>
+              </Link>
+              <Link
+                to="/system"
+                className="rounded-lg border bg-base-200/50 px-2.5 py-2 transition-colors hover:bg-base-200"
+                style={{ borderColor: TONE_STROKE[cpuTone] }}
+              >
+                <div className="flex items-center justify-between gap-1">
+                  <span className="font-semibold">HW ASIC</span>
+                  <span className="tabular text-[10px] opacity-80">
+                    CPU {cpuBusy != null ? `${Math.round(cpuBusy * 100)}%` : "–"}
+                  </span>
+                </div>
+                <div className="mt-1 tabular text-xs font-semibold" style={{ color: DL_COLOR }}>
+                  ↓ {bitrate(downBps, lang)}
+                </div>
+                <div className="tabular text-xs font-semibold" style={{ color: UL_COLOR }}>
+                  ↑ {bitrate(upBps, lang)}
+                </div>
+                <div className="mt-0.5 tabular text-[10px] opacity-75">
+                  {hwOffload
+                    ? t("overview.inHardware")
+                    : rate
+                      ? `${integer(rate.cpuFrames, lang)} fps CPU`
+                      : "–"}
+                </div>
+              </Link>
+            </div>
+          </div>
+
+          {/* Golden SFP edge contact strip on SFP targets */}
+          {isSfp ? (
+            <div className="flex items-center justify-center gap-1.5 py-0.5" aria-hidden="true">
+              {[0, 1, 2, 3, 4, 5].map((pin) => (
+                <span
+                  key={pin}
+                  className="h-2.5 w-3 rounded-[2px] border border-yellow-700/70 bg-yellow-500"
+                  style={{ opacity: lanActive ? 0.95 : 0.6 }}
+                />
+              ))}
+              <span className="ml-1 text-[10px] font-medium opacity-75">SFP edge</span>
+            </div>
+          ) : (
+            <div className="flex justify-center" aria-hidden="true">
+              <div className="h-3 w-0.5 rounded-full bg-base-300" />
+            </div>
+          )}
+
+          {/* 4. PHY / SFP SerDes + Router / SFP Host */}
+          <div className="grid grid-cols-2 gap-2 text-xs">
+            <Link
+              to="/switch/sfp"
+              className="rounded-lg border bg-base-100 px-2.5 py-2 transition-colors hover:bg-base-200"
+              style={{ borderColor: TONE_STROKE[lanActive ? "good" : "bad"] }}
+            >
+              <div className="font-semibold">{isSfp ? "SFP SerDes" : "RTL8221B"}</div>
+              <div className="text-[10px] opacity-75">
+                {isSfp ? t("hardware.sfpHostLane") : "2.5GbE PHY"}
+              </div>
+              <div className="mt-1 tabular text-sm font-bold">
+                {linkSpeed(link.speedMbit, lang) ?? "–"}
+              </div>
+              <div className="flex items-center gap-1.5 text-[10px] opacity-80">
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ background: TONE_STROKE[lanActive ? "good" : "bad"] }}
+                />
+                <span>{lane ?? "2500Base-X"}</span>
+              </div>
+            </Link>
+
+            <Link
+              to="/switch/sfp"
+              className="rounded-lg border bg-base-100 px-2.5 py-2 transition-colors hover:bg-base-200"
+              style={{ borderColor: TONE_STROKE[lanActive ? "good" : "neutral"] }}
+            >
+              <div className="font-semibold">{t("hardware.router")}</div>
+              <div className="text-[10px] opacity-75">{isSfp ? "SFP Host" : "RJ45 LAN"}</div>
+              <div className="mt-1 tabular text-sm font-bold">
+                {lanActive ? (linkSpeed(link.speedMbit, lang) ?? t("sfp.up")) : t("sfp.down")}
+              </div>
+              <div className="truncate tabular text-[10px] opacity-75">
+                {s.up && s.address
+                  ? s.address
+                  : lanActive
+                    ? t("hardware.connected")
+                    : t("hardware.noLink")}
+              </div>
+            </Link>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[11px] opacity-80">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full" style={{ background: DL_COLOR }} />
+            1490 nm · {t("hardware.legendDown")}
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full" style={{ background: UL_COLOR }} />
+            1310 nm · {t("hardware.legendUp")}
+          </span>
+        </div>
+      </div>
+
+      {/* Desktop / Tablet Horizontal SVG Cutaway (>= md) */}
+      <div className="hidden overflow-x-auto md:block">
         <svg
           viewBox="0 0 1120 336"
           role="img"
@@ -856,7 +1107,7 @@ export function HardwareCutaway({
                 >
                   <div className="flex items-center justify-between gap-1 font-medium">
                     <span className="tabular">
-                      {v.gem.port_id} {dir} {gemText.use(v)}
+                      {v.gem.port_id} {dir} {gemText.use(v, isSfp)}
                     </span>
                     {v.gem.tcont != null && (
                       <span className="rounded bg-base-300/70 px-1.5 py-0.5 text-[10px] font-medium text-base-content/75 tabular">

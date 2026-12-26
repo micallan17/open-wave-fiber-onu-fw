@@ -19,13 +19,13 @@ export function useGemText() {
           ? t("fibre.downstream")
           : t("fibre.upstream");
 
-  const use = (v: GemView) =>
+  const use = (v: GemView, isSfp = false) =>
     v.use === "session"
       ? v.vlan
         ? t("fibre.useSession", { vlan: v.vlan })
         : t("fibre.useSessionNoVlan")
       : v.use === "bridged"
-        ? t("fibre.useBridged")
+        ? t(isSfp ? "fibre.useBridgedSfp" : "fibre.useBridged")
         : t("fibre.useEnds");
 
   /** A word or two for the drawing. */

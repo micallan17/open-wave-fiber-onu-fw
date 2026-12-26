@@ -474,6 +474,7 @@ export const en = {
     useSession: "Carries the ONU's PPPoE session, VLAN {vlan}",
     useSessionNoVlan: "Carries the ONU's PPPoE session, untagged",
     useBridged: "Bridged to the LAN (2.5GbE) port",
+    useBridgedSfp: "Bridged to the SFP host port",
     useEnds: "Ends on the ONU; not passed to the LAN (2.5GbE) port",
     svcSessions: "The ONU's PPPoE sessions",
     svcBridged: "Bridged to the LAN (2.5GbE) port",
