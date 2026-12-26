@@ -91,7 +91,7 @@ ReefOS builds from a single source tree for both Realtek RTL9601D GPON targets w
 | **Diagnostics, Live Logs & Telemetry History** | Verified Live | Zero-flash-wear **24h in-RAM optics & thermal sparklines** with inline color legend, flash-safe persisted **Last O5 Drop** recorder (`/config/pon-last-drop`, brief `rw/ro` remount, **Switch → Fiber** card), live **Kernel + Services (`/run/messages`) + OMCI (`/run/omcid.log`)** log viewer (`GET /api/get/logs`) with filtering & sensitive-line redaction, browser-timezone timestamps with UTC hover tooltips, and **Quick summary (`.txt`)** / **Full report (`.json`)** exports |
 | **Configuration Backup & Restore** | Verified Live | Password-gated **`.tar.gz` config bundles** (`manifest.txt`, `config.env`, and `hwopt.conf` when present; legacy `.txt` still accepted on restore) with optional **zero-lock-in client-side AES-256-GCM (`.reefos`)** encryption (Web Crypto API, `REEFOS01` header + PBKDF2-HMAC-SHA256 200k iterations) and standalone offline decryptor ([`tools/decrypt-backup.py`](tools/decrypt-backup.py)) |
 | **Web Panel, AI Agent & Telemetry** | Verified Live | HTTPS/HTTP panel (`pond`) with **True Dark / Light / System** themes, **EN / ES / PL** localization, interactive hardware cutaway, live traffic flow diagram, **AI Agent Bearer Token API** (`/api/schema`, `/api/getm`), Prometheus `/api/metrics`, and **Network Optimizer** relay |
-| **LEDs & Physical Reset Button** | Verified Live | `ubnt-ledmon` optical bargraph (3/2/1 white LEDs + red LOS) & `ubnt-btnmon` short-press reboot / long-press factory reset |
+| **LEDs & Physical Reset Button** | Verified Live | Native C `ubnt-hwmon` daemon (`procd`-supervised, zero shell forks): optical bargraph (3/2/1 white LEDs + red LOS) & GPIO 531 short-press reboot / long-press factory reset |
 | **GitHub CI & FOSS-Verified Releases** | Passing | `kernel` (`checkpatch --strict`, `W=1`, `dtbs_check`), `WaveFiber CI`, and `ReefOS Release (FOSS-Verified)` (dual-runner reproducibility, `isa-gate`, `qemu-mips` `check-applets`, CycloneDX 1.6 SBOM, SLSA provenance) |
 
 ### Combined Live-Fiber Reliability & Soak Results (`v1.0.0` → `v1.7.0` · Huawei `HWTC` OLT)
@@ -110,6 +110,20 @@ Verified continuously on a live production **Huawei GPON OLT (`HWTC · 10`)** ac
 | **Open-Source `rtl8290c` Optics** | Calibrated **RX `−18.0` to `−18.3 dBm`**, **TX `+3.5 dBm`**, **`14 mA`** laser bias with closed-loop APC compensation, **`3.29 V`** VCC, **3× solid white** front signal LEDs |
 | **Resources & Thermals** | **`8–9%`** average idle CPU, **`41–44 MiB`** free/available RAM (`0` memory leaks), **`65%+`** free rootfs flash headroom (`1.89 MB / 5.31 MB`), **`67–72 °C`** SoC/BOSA with light 5V airflow (`80–82 °C` passive) |
 | **Dual-Bank & Upgrade Resilience** | Live zero-reboot **Bank A → Bank B copy** (`SIGNATURE=valid`), full **16 MiB 1:1 raw SPI NOR backup**, and watchdog-protected trial upgrades (`v1.5.1 → v1.6.0 → v1.7.0`) with automatic commit |
+
+### Live-Fiber Soak Results — ODI / Luleey `DFP-34X-2C2` SFP (`v1.12.1` → `v1.13.0` · Huawei `HWTC` OLT)
+
+Verified continuously in a **UniFi UCG Fiber** (`SFP+` port, SFU transparent L2 bridge, tagged ISP VLAN + untagged `sfp_pvid 4094` management) across four consecutive releases (`v1.12.1`, `v1.12.2`, `v1.12.3`, and `v1.13.0`):
+
+| Metric | Observed Live-Fiber Result (`v1.12.1` → `v1.13.0`) |
+| :--- | :--- |
+| **Combined Live-Fiber Runtime** | **`~71 hours`** (`~3 days` production ISP operation: `45h 16m+` continuous on `v1.13.0` + `25.5h` across `v1.12.1–v1.12.3`) |
+| **Unplanned O5 Drops / Alarms** | **`0` unplanned O5 drops** (`pon_drop: null` with `v1.13.0` 5 s dwell filter) · **`0` GPON alarms** |
+| **Real Subscriber Traffic Forwarded** | **`121.3 GB+`** on `v1.13.0` alone (`97.4 GB` down / `23.9 GB` up, **`0` missed RX packets** on `pon` & `eth0`) |
+| **GPON Framing & Error Counters** | **`5.21B+` BWmap grants** (`0` CRC / `0` overflows), **`859M+` GEM frames**, **`0` FEC uncorrectable codewords**, **`0` steady-state BIP errors** |
+| **OMCI Conversation (`ITU-T G.988`)** | **`22,447+` frames (`21+` ring wraps)** with clean `200` live + `200` boot frame history and `0` rejected messages |
+| **Open-Source `gn25l95` Optics (24h)** | Flat **RX `−20.97 dBm`**, **TX `+2.18` to `+2.46 dBm`** (`10 mA`, `3.295 V`), **BOSA `38.6–40.3 °C`**, **SoC `66–67 °C`** |
+| **Resources & Hardening** | **`1.17%`** average CPU, **`11.7 MB`** available RAM (`0` leaks), **NTP locked** (`+159 µs`), **SSH toggle** verified (`22/tcp` closed), proactive **Event Alerts** armed |
 
 ### OLT Compatibility & Testing Disclaimer
 
