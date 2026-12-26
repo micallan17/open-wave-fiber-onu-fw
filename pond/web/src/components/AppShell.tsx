@@ -46,6 +46,7 @@ import { ReefLogo } from "./ReefLogo";
 import { THEMES, type Theme, useTheme } from "../lib/theme";
 import { confirmable, trialsToConfirm } from "../lib/trial";
 import { INTERNET_PAGES, useInternetCounts } from "../pages/Internet";
+import { Menu as HeaderMenu } from "./Menu";
 import { Busy, Reading, Retry, useKept } from "./Read";
 
 /** A page of the menu. */
@@ -201,42 +202,22 @@ function ThemeMenu() {
   const { t } = useI18n();
   const [theme, setTheme] = useTheme();
   const label = t("theme.label", { name: t(`theme.${theme}`) });
-  const shut = () => (document.activeElement as HTMLElement | null)?.blur();
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: Escape from within the menu's buttons
-    <div
-      className="dropdown dropdown-end"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") shut();
-      }}
-    >
-      <button
-        type="button"
-        className="btn btn-ghost btn-sm btn-square"
-        aria-label={label}
-        title={label}
-      >
-        {THEME_ICON[theme]}
-      </button>
-      <ul className="menu dropdown-content z-30 mt-2 w-44 rounded-box border border-base-300 bg-base-100 p-1">
-        {THEMES.map((x) => (
-          <li key={x}>
-            <button
-              type="button"
-              aria-pressed={x === theme}
-              className={x === theme ? "menu-active" : ""}
-              onClick={() => {
-                setTheme(x);
-                shut();
-              }}
-            >
-              {THEME_ICON[x]}
-              {t(`theme.${x}`)}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <HeaderMenu label={label} title={label} face={THEME_ICON[theme]} square width="w-44">
+      {THEMES.map((x) => (
+        <li key={x}>
+          <button
+            type="button"
+            aria-pressed={x === theme}
+            className={x === theme ? "menu-active" : ""}
+            onClick={() => setTheme(x)}
+          >
+            {THEME_ICON[x]}
+            {t(`theme.${x}`)}
+          </button>
+        </li>
+      ))}
+    </HeaderMenu>
   );
 }
 
@@ -481,58 +462,52 @@ export function AppShell({ children }: { children?: ReactNode }) {
           <LastAnswer now={now} />
           <Clock now={now} />
           <ThemeMenu />
-          <div className="dropdown dropdown-end">
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm gap-1"
-              aria-label={t("nav.language")}
-            >
-              <Globe className="size-4" />
-              <span className="uppercase">{lang}</span>
-            </button>
-            <ul className="menu dropdown-content z-30 mt-2 w-36 rounded-box border border-base-300 bg-base-100 p-1">
-              <li>
-                <button type="button" onClick={() => setLang("en")}>
-                  English
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => setLang("es")}>
-                  Español
-                </button>
-              </li>
-              <li>
-                <button type="button" onClick={() => setLang("pl")}>
-                  Polski
-                </button>
-              </li>
-            </ul>
-          </div>
-          <div className="dropdown dropdown-end">
-            <button type="button" className="btn btn-ghost btn-sm btn-square" aria-label="user">
-              <KeyRound className="size-4" />
-            </button>
-            <ul className="menu dropdown-content z-30 mt-2 w-52 rounded-box border border-base-300 bg-base-100 p-1">
-              <li>
-                <Link to="/system/panel">
-                  <KeyRound className="size-4" />
-                  {t("nav.changePassword")}
-                </Link>
-              </li>
-              <li>
-                <button
-                  type="button"
-                  disabled={signOut.isPending}
-                  onClick={() =>
-                    signOut.mutate(undefined, { onSettled: () => navigate({ to: "/login" }) })
-                  }
-                >
-                  <LogOut className="size-4" />
-                  {t("nav.signOut")}
-                </button>
-              </li>
-            </ul>
-          </div>
+          <HeaderMenu
+            label={t("nav.language")}
+            face={
+              <>
+                <Globe className="size-4" />
+                <span className="uppercase">{lang}</span>
+              </>
+            }
+            width="w-36"
+          >
+            <li>
+              <button type="button" onClick={() => setLang("en")}>
+                English
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={() => setLang("es")}>
+                Español
+              </button>
+            </li>
+            <li>
+              <button type="button" onClick={() => setLang("pl")}>
+                Polski
+              </button>
+            </li>
+          </HeaderMenu>
+          <HeaderMenu label="user" face={<KeyRound className="size-4" />} square width="w-52">
+            <li>
+              <Link to="/system/panel">
+                <KeyRound className="size-4" />
+                {t("nav.changePassword")}
+              </Link>
+            </li>
+            <li>
+              <button
+                type="button"
+                disabled={signOut.isPending}
+                onClick={() =>
+                  signOut.mutate(undefined, { onSettled: () => navigate({ to: "/login" }) })
+                }
+              >
+                <LogOut className="size-4" />
+                {t("nav.signOut")}
+              </button>
+            </li>
+          </HeaderMenu>
         </header>
         <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col p-4 sm:p-6 lg:min-h-0 lg:overflow-auto">
           <LiveBar />
