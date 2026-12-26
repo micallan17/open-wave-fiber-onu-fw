@@ -58,6 +58,21 @@ export const OLT_PRESETS: readonly OltPreset[] = [
     },
   },
   {
+    id: "huawei-b650g",
+    name: "Huawei B650G-8E8P3W",
+    vendor: "HWTC",
+    verified: false,
+    values: {
+      vendor_id: "HWTC",
+      equipment_id: "B650G-8E8P3W",
+      version: "1F50.E",
+      omcc_version: "0xB0",
+      tm_option: "0",
+      sw_version0: "V5R022C00S300",
+      sw_version1: "V5R022C00S300",
+    },
+  },
+  {
     id: "ubnt-wave",
     name: "Ubiquiti UF-Wave-ONU",
     vendor: "UBNT",
