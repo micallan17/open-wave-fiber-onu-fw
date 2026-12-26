@@ -1039,6 +1039,8 @@ export const en = {
     pvidOnTrial: "{pvid} (on trial)",
     pvidKeep: "Keep this PVID",
     pvidLabel: "The LAN port's PVID",
+    pvidIspWarning:
+      "Not for ISP WAN VLAN tagging: PVID controls the untagged management VLAN (default 4094). In SFU bridge mode, configure your ISP's service VLAN on your router's WAN interface instead — changing PVID to your ISP VLAN will drop untagged access to this panel.",
     pvidWhatService: "operator's service",
     pvidWhatTv: "operator's television",
     pvidOtherChoice: "another number…",

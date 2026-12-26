@@ -1032,6 +1032,8 @@ export const pl: Dictionary = {
     pvidOnTrial: "{pvid} (na próbę)",
     pvidKeep: "Zostaw ten PVID",
     pvidLabel: "PVID portu SFP",
+    pvidIspWarning:
+      "Nie służy do tagowania VLAN-u WAN operatora: PVID określa nietagowany VLAN zarządzania (domyślnie 4094). W trybie mostu SFU ustaw VLAN usługi operatora na interfejsie WAN swojego routera — zmiana PVID na VLAN operatora odetnie nietagowany dostęp do tego panelu.",
     pvidWhatService: "usługa operatora",
     pvidWhatTv: "telewizja operatora",
     pvidOtherChoice: "inny numer…",

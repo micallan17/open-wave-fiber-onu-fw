@@ -669,6 +669,9 @@ function PvidCard() {
               <option value="other">{t("sfp.pvidOtherChoice")}</option>
             </select>
           </label>
+          <p className="rounded-lg border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-warning">
+            {t("sfp.pvidIspWarning")}
+          </p>
           {chosen === "other" && (
             <Field
               label={t("sfp.pvidOtherLabel")}

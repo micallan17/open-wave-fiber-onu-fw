@@ -1041,6 +1041,8 @@ export const es: Dictionary = {
     pvidOnTrial: "{pvid} (a prueba)",
     pvidKeep: "Conservar este PVID",
     pvidLabel: "PVID del puerto LAN",
+    pvidIspWarning:
+      "No es para etiquetar la VLAN WAN del ISP: el PVID controla la VLAN de gestión sin etiqueta (por defecto 4094). En modo puente SFU, configure la VLAN de servicio del ISP en la interfaz WAN de su router; cambiar el PVID a la VLAN del ISP cortará el acceso sin etiqueta a este panel.",
     pvidWhatService: "servicio del operador",
     pvidWhatTv: "televisión del operador",
     pvidOtherChoice: "otro número…",
