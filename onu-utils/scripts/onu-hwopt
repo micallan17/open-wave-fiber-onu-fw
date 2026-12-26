@@ -58,6 +58,8 @@ apply_param() {
 	ap_val=$2
 	b=false
 	[ "$ap_val" = "1" ] && b=true
+	# Setting a switch/SerDes param even to its current value may renegotiate the link.
+	[ "$(onu-nl param "$ap_key" 2>/dev/null)" = "$b" ] && return 0
 	onu-nl param "$ap_key" "$b"
 }
 
