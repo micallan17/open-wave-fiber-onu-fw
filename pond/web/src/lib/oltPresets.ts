@@ -140,3 +140,36 @@ export const OLT_PRESETS: readonly OltPreset[] = [
     },
   },
 ];
+
+const VENDOR_LABELS: Record<string, string> = {
+  HWTC: "Huawei (HWTC)",
+  UBNT: "Ubiquiti (UBNT)",
+  ZTEG: "ZTE (ZTEG)",
+  ALCL: "Nokia / Alcatel (ALCL)",
+  FHTT: "FiberHome (FHTT)",
+};
+
+export interface OltPresetGroup {
+  vendor: string;
+  label: string;
+  presets: OltPreset[];
+}
+
+export function oltPresetGroups(): OltPresetGroup[] {
+  const groups: OltPresetGroup[] = [];
+  const byVendor = new Map<string, OltPresetGroup>();
+  for (const preset of OLT_PRESETS) {
+    let g = byVendor.get(preset.vendor);
+    if (!g) {
+      g = {
+        vendor: preset.vendor,
+        label: VENDOR_LABELS[preset.vendor] ?? preset.vendor,
+        presets: [],
+      };
+      byVendor.set(preset.vendor, g);
+      groups.push(g);
+    }
+    g.presets.push(preset);
+  }
+  return groups;
+}

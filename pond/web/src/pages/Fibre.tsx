@@ -15,7 +15,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { Check, CircleAlert, Eye, Minus, Network, X } from "lucide-react";
+import { Check, CircleAlert, Eye, Minus, Network, RotateCw, X } from "lucide-react";
 import { Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { Controller, type Resolver, useForm } from "react-hook-form";
 import {
@@ -27,6 +27,7 @@ import {
   useHwOptSet,
   useOpticsHistory,
   usePonDrop,
+  useRestart,
   useServiceRuleChange,
 } from "../api/config";
 import { useLive, useTraffic } from "../api/live";
@@ -45,7 +46,7 @@ import { Badge, Card, Detail, Facts, Figure, GroupRow, Stat, TABLE } from "../co
 import { type Key, useI18n } from "../i18n";
 import { bitrate, dbmText, decimal, duration, integer, localDateTime, utcTooltip } from "../lib/format";
 import { handOltLogin } from "../lib/handoff";
-import { OLT_PRESETS, type OltPreset } from "../lib/oltPresets";
+import { OLT_PRESETS, type OltPreset, oltPresetGroups } from "../lib/oltPresets";
 import { detectRxDip, eqdEstimate, GPON_DOWN_FEC_BPS } from "../lib/optics";
 import {
   type Channel,
@@ -1654,6 +1655,8 @@ function ReregisterFoot({
   onDiscard: () => void;
 }) {
   const { t } = useI18n();
+  const confirm = useConfirm();
+  const restart = useRestart();
   const yes = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (asking) yes.current?.focus();
@@ -1688,13 +1691,38 @@ function ReregisterFoot({
               {t("form.discard")}
             </button>
           )}
-          <SaveState {...state} />
+          {restart.isSuccess ? (
+            <SaveState state="ok" message={t("system.restarting")} />
+          ) : (
+            <>
+              <SaveState {...state} />
+              {state.state === "ok" && !dirty && (
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm gap-1.5"
+                  disabled={restart.isPending}
+                  onClick={() =>
+                    confirm.open({
+                      title: t("system.restart"),
+                      body: t("system.restartConfirm"),
+                      action: t("system.restartAction"),
+                      run: () => restart.mutateAsync(),
+                    })
+                  }
+                >
+                  <RotateCw className="size-3.5" aria-hidden />
+                  {t("system.restart")}
+                </button>
+              )}
+            </>
+          )}
           <span className="flex min-w-0 flex-1 basis-64 items-start gap-1.5 text-xs text-base-content/70">
             <CircleAlert className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
             {t("fibre.identityWarning")}
           </span>
         </>
       )}
+      {confirm.dialog}
     </div>
   );
 }
@@ -1918,55 +1946,55 @@ function IdentityForm({ identity }: { identity: Identity }) {
     <form onSubmit={ask} noValidate className="grid gap-4">
       <div className="rounded-xl border border-base-300 bg-base-200/45 p-3">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-base-content/80">
-              {t("fibre.presetsTitle")}
-            </span>
-            <span
-              className={`badge badge-xs font-medium ${
-                matchedPreset ? "badge-primary" : "badge-secondary"
-              }`}
-            >
-              {matchedPreset ? matchedPreset.name : t("fibre.presetCustom")}
-            </span>
-          </div>
+          <label
+            htmlFor="olt-preset-select"
+            className="text-xs font-semibold uppercase tracking-wide text-base-content/80"
+          >
+            {t("fibre.presetsTitle")}
+          </label>
           <span className="text-xs text-base-content/65">{t("fibre.presetsHint")}</span>
         </div>
-        <div className="flex flex-wrap gap-1.5">
-          {OLT_PRESETS.map((p) => {
-            const selected = activePreset === p.id;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => applyPreset(p)}
-                className={`btn btn-xs gap-1.5 font-medium ${selected ? "btn-primary" : "btn-outline border-base-300"}`}
-                title={`${p.vendor} · OMCC ${p.values.omcc_version}`}
-              >
-                <span>{p.name}</span>
-                <span
-                  className={`rounded px-1 text-[10px] ${
-                    p.verified
-                      ? selected
-                        ? "bg-primary-content/20 text-primary-content"
-                        : "bg-success/15 text-success"
-                      : selected
-                        ? "bg-primary-content/20 text-primary-content"
-                        : "bg-base-300 text-base-content/70"
-                  }`}
-                >
-                  {p.verified ? t("fibre.presetVerified") : t("fibre.presetCommunity")}
-                </span>
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            disabled={activePreset === "custom"}
-            className={`btn btn-xs font-medium ${activePreset === "custom" ? "btn-secondary" : "btn-ghost"}`}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            id="olt-preset-select"
+            className="select select-bordered select-sm w-full max-w-sm"
+            value={activePreset}
+            onChange={(e) => {
+              const p = OLT_PRESETS.find((x) => x.id === e.currentTarget.value);
+              if (p) applyPreset(p);
+            }}
           >
-            {t("fibre.presetCustom")}
-          </button>
+            {oltPresetGroups().map((group) => (
+              <optgroup key={group.vendor} label={group.label}>
+                {group.presets.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {`${p.name} (${p.verified ? t("fibre.presetVerified") : t("fibre.presetCommunity")} · OMCC ${p.values.omcc_version})`}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+            <option value="custom" disabled>
+              {t("fibre.presetCustom")}
+            </option>
+          </select>
+          {matchedPreset ? (
+            <>
+              <span
+                className={`badge badge-sm font-medium ${
+                  matchedPreset.verified ? "badge-success badge-soft" : "badge-ghost"
+                }`}
+              >
+                {matchedPreset.verified ? t("fibre.presetVerified") : t("fibre.presetCommunity")}
+              </span>
+              <span className="text-xs text-base-content/65">
+                {`${matchedPreset.vendor} · OMCC ${matchedPreset.values.omcc_version}`}
+              </span>
+            </>
+          ) : (
+            <span className="badge badge-sm badge-secondary font-medium">
+              {t("fibre.presetCustom")}
+            </span>
+          )}
         </div>
       </div>
 
