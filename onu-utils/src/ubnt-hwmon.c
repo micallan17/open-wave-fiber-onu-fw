@@ -258,12 +258,18 @@ static void update_leds(struct mnl_socket *nl, uint16_t fam_id, uint32_t *seq,
 		led_set(LED_P1_W, false);
 		led_set(LED_P2_W, false);
 		led_set(LED_P3_W, false);
-		led_set(LED_P1_R, true);
-		led_set(LED_P2_R, false);
-		led_set(LED_P3_R, false);
+		*cycle = 1;
 		*last_mode = MODE_LOS;
 	}
-	*next_ticks = LED_O5_TICKS;
+	{
+		bool on = (*cycle & 1) != 0;
+
+		led_set(LED_P1_R, on);
+		led_set(LED_P2_R, on);
+		led_set(LED_P3_R, on);
+		*cycle = on ? 0 : 1;
+	}
+	*next_ticks = LED_RANGE_TICKS;
 }
 
 static void factory_reset_and_reboot(void)
