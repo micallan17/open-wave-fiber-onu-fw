@@ -1011,44 +1011,45 @@ function AlertsCard() {
         ) : undefined
       }
     >
-      <div className="grid gap-3">
+      <div className="grid min-w-0 gap-3">
             <Hint>{t("system.alertsHint")}</Hint>
             <Field label={t("system.alertsWebhook")} hint={t("system.alertsWebhookHint")}>
               <input
                 type="url"
-                className="input input-bordered input-sm w-full font-mono text-xs"
+                className="input input-bordered input-sm w-full min-w-0 font-mono text-xs"
                 placeholder="https://ntfy.sh/my-onu  or  http://192.168.1.10:8123/api/webhook/..."
                 value={curUrl}
+                onInput={(e) => setUrl(e.currentTarget.value)}
                 onChange={(e) => setUrl(e.currentTarget.value)}
               />
             </Field>
-            <div className="grid gap-2">
-              <label className="label cursor-pointer justify-start gap-3 py-0.5">
+            <div className="grid min-w-0 gap-2">
+              <label className="flex min-w-0 cursor-pointer items-start gap-3 py-0.5">
                 <input
                   type="checkbox"
-                  className="toggle toggle-sm toggle-primary"
+                  className="toggle toggle-sm toggle-primary mt-0.5 shrink-0"
                   checked={curO5}
                   onChange={(e) => setOnO5(e.currentTarget.checked)}
                 />
-                <span className="label-text text-sm">{t("system.alertsO5")}</span>
+                <span className="min-w-0 text-sm leading-snug whitespace-normal break-words">{t("system.alertsO5")}</span>
               </label>
-              <label className="label cursor-pointer justify-start gap-3 py-0.5">
+              <label className="flex min-w-0 cursor-pointer items-start gap-3 py-0.5">
                 <input
                   type="checkbox"
-                  className="toggle toggle-sm toggle-primary"
+                  className="toggle toggle-sm toggle-primary mt-0.5 shrink-0"
                   checked={curOptics}
                   onChange={(e) => setOnOptics(e.currentTarget.checked)}
                 />
-                <span className="label-text text-sm">{t("system.alertsOptics")}</span>
+                <span className="min-w-0 text-sm leading-snug whitespace-normal break-words">{t("system.alertsOptics")}</span>
               </label>
-              <label className="label cursor-pointer justify-start gap-3 py-0.5">
+              <label className="flex min-w-0 cursor-pointer items-start gap-3 py-0.5">
                 <input
                   type="checkbox"
-                  className="toggle toggle-sm toggle-primary"
+                  className="toggle toggle-sm toggle-primary mt-0.5 shrink-0"
                   checked={curTemp}
                   onChange={(e) => setOnTemp(e.currentTarget.checked)}
                 />
-                <span className="label-text text-sm">{t("system.alertsTemp")}</span>
+                <span className="min-w-0 text-sm leading-snug whitespace-normal break-words">{t("system.alertsTemp")}</span>
               </label>
             </div>
             <div className="flex flex-wrap items-center gap-2 pt-1">
