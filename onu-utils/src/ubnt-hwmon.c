@@ -43,6 +43,7 @@
 #define TICK_MS		200
 #define LED_O5_TICKS	25	/* 5.0 s */
 #define LED_RANGE_TICKS	5	/* 1.0 s */
+#define LED_LOS_TICKS	2	/* 0.4 s */
 #define BTN_SHORT_TICKS	2	/* 0.4 s */
 #define BTN_LONG_TICKS	20	/* 4.0 s */
 
@@ -269,7 +270,7 @@ static void update_leds(struct mnl_socket *nl, uint16_t fam_id, uint32_t *seq,
 		led_set(LED_P3_R, on);
 		*cycle = on ? 0 : 1;
 	}
-	*next_ticks = LED_RANGE_TICKS;
+	*next_ticks = LED_LOS_TICKS;
 }
 
 static void factory_reset_and_reboot(void)
