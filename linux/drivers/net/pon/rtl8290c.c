@@ -36,6 +36,7 @@
 #include <linux/gpio/consumer.h>
 #include <linux/hwmon.h>
 #include <linux/i2c.h>
+#include <linux/jiffies.h>
 #include <linux/kernel.h>
 #include <linux/math64.h>
 #include <linux/mod_devicetable.h>
@@ -142,6 +143,23 @@ struct rtl8290c_params {
 	u8 tx_shift_c;
 };
 
+#define RTL8290C_HWMON_CACHE_MS		2000
+
+enum rtl8290c_cache_id {
+	RTL8290C_CACHE_TEMP = 0,
+	RTL8290C_CACHE_VDD,
+	RTL8290C_CACHE_BIAS,
+	RTL8290C_CACHE_TX,
+	RTL8290C_CACHE_RX,
+	RTL8290C_CACHE_NR,
+};
+
+struct rtl8290c_cache_entry {
+	bool valid;
+	unsigned long updated;
+	long val;
+};
+
 struct rtl8290c {
 	struct i2c_client *client;
 	struct i2c_client *a2;
@@ -156,6 +174,7 @@ struct rtl8290c {
 	struct rtl8290c_params p;
 	u8 calib_buf[RTL8290C_CALIB_SIZE];
 	size_t calib_len;
+	struct rtl8290c_cache_entry cache[RTL8290C_CACHE_NR];
 };
 
 static void rtl8290c_lock(struct rtl8290c *rc)
@@ -551,7 +570,7 @@ static int rtl8290c_read_rssi_current(struct rtl8290c *rc, u32 *i_rssi)
 
 static int rtl8290c_read_rx_power_uw(struct rtl8290c *rc, long *rx_uw)
 {
-	const unsigned int samples = 8;
+	const unsigned int samples = 4;
 	u32 sum = 0, i_avg, scaled, sh;
 	s64 t_a = 0, t_b = 0, t_c = 0, total, pwr_0p1uw;
 	int sh_a, sh_b;
@@ -635,7 +654,7 @@ static int rtl8290c_read_mpd_current(struct rtl8290c *rc, u32 *i_mpd)
 
 static int rtl8290c_read_tx_power_uw(struct rtl8290c *rc, long *tx_uw)
 {
-	const unsigned int samples = 4;
+	const unsigned int samples = 2;
 	u32 sum = 0, i_avg, scaled, sh;
 	s64 t_a = 0, t_b = 0, total, pwr_0p1uw;
 	int sh_a;
@@ -1160,12 +1179,58 @@ static const struct bin_attribute rtl8290c_calib_attr = {
 #define RTL8290C_RX_LCRIT_UW		1	/* -30.0 dBm (Class B+ sens -28 dBm) */
 #define RTL8290C_RX_CRIT_UW		251	/* -6.0 dBm (Class B+ ovld -8 dBm) */
 
+static int rtl8290c_read_cached(struct rtl8290c *rc, enum rtl8290c_cache_id id,
+				long *val)
+{
+	struct rtl8290c_cache_entry *e = &rc->cache[id];
+	u32 bias_ua;
+	long v = 0;
+	int err;
+
+	guard(rtl8290c)(rc);
+
+	if (e->valid &&
+	    time_before(jiffies,
+			e->updated + msecs_to_jiffies(RTL8290C_HWMON_CACHE_MS))) {
+		*val = e->val;
+		return 0;
+	}
+
+	switch (id) {
+	case RTL8290C_CACHE_TEMP:
+		err = rtl8290c_read_temp_mc(rc, &v);
+		break;
+	case RTL8290C_CACHE_VDD:
+		err = rtl8290c_read_vdd_mv(rc, &v);
+		break;
+	case RTL8290C_CACHE_BIAS:
+		err = rtl8290c_read_bias_ua(rc, &bias_ua);
+		if (!err)
+			v = DIV_ROUND_CLOSEST(bias_ua, 1000U);
+		break;
+	case RTL8290C_CACHE_TX:
+		err = rtl8290c_read_tx_power_uw(rc, &v);
+		break;
+	case RTL8290C_CACHE_RX:
+		err = rtl8290c_read_rx_power_uw(rc, &v);
+		break;
+	default:
+		return -EINVAL;
+	}
+	if (err)
+		return err;
+
+	e->val = v;
+	e->updated = jiffies;
+	e->valid = true;
+	*val = v;
+	return 0;
+}
+
 static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 			       u32 attr, int channel, long *val)
 {
 	struct rtl8290c *rc = dev_get_drvdata(dev);
-	u32 bias_ua;
-	int err;
 
 	switch (type) {
 	case hwmon_temp:
@@ -1179,9 +1244,7 @@ static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 		}
 		if (attr != hwmon_temp_input)
 			return -EOPNOTSUPP;
-		scoped_guard(rtl8290c, rc)
-			err = rtl8290c_read_temp_mc(rc, val);
-		return err;
+		return rtl8290c_read_cached(rc, RTL8290C_CACHE_TEMP, val);
 	case hwmon_in:
 		if (attr == hwmon_in_lcrit) {
 			*val = RTL8290C_VCC_LCRIT_MV;
@@ -1193,9 +1256,7 @@ static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 		}
 		if (attr != hwmon_in_input)
 			return -EOPNOTSUPP;
-		scoped_guard(rtl8290c, rc)
-			err = rtl8290c_read_vdd_mv(rc, val);
-		return err;
+		return rtl8290c_read_cached(rc, RTL8290C_CACHE_VDD, val);
 	case hwmon_curr:
 		if (attr == hwmon_curr_crit) {
 			*val = RTL8290C_BIAS_CRIT_MA;
@@ -1203,11 +1264,7 @@ static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 		}
 		if (attr != hwmon_curr_input)
 			return -EOPNOTSUPP;
-		scoped_guard(rtl8290c, rc)
-			err = rtl8290c_read_bias_ua(rc, &bias_ua);
-		if (!err)
-			*val = DIV_ROUND_CLOSEST(bias_ua, 1000U);
-		return err;
+		return rtl8290c_read_cached(rc, RTL8290C_CACHE_BIAS, val);
 	case hwmon_power:
 		if (channel == 0) {
 			if (attr == hwmon_power_lcrit) {
@@ -1220,9 +1277,7 @@ static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 			}
 			if (attr != hwmon_power_input)
 				return -EOPNOTSUPP;
-			scoped_guard(rtl8290c, rc)
-				err = rtl8290c_read_tx_power_uw(rc, val);
-			return err;
+			return rtl8290c_read_cached(rc, RTL8290C_CACHE_TX, val);
 		}
 		if (channel == 1) {
 			if (attr == hwmon_power_lcrit) {
@@ -1235,9 +1290,7 @@ static int rtl8290c_hwmon_read(struct device *dev, enum hwmon_sensor_types type,
 			}
 			if (attr != hwmon_power_input)
 				return -EOPNOTSUPP;
-			scoped_guard(rtl8290c, rc)
-				err = rtl8290c_read_rx_power_uw(rc, val);
-			return err;
+			return rtl8290c_read_cached(rc, RTL8290C_CACHE_RX, val);
 		}
 		return -EOPNOTSUPP;
 	default:
