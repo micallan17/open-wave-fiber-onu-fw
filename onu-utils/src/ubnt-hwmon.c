@@ -219,9 +219,12 @@ static void update_leds(struct mnl_socket *nl, uint16_t fam_id, uint32_t *seq,
 		long rx_uw = read_sys_long(rx_path, 0);
 		enum led_mode mode;
 
-		if (rx_uw >= 10 || rx_uw == 0)
+		/* Match Ubiquiti Wave Fiber LED guide: 3 bars >= -25 dBm (~3 uW),
+		 * 2 bars >= -27 dBm (~2 uW), 1 bar < -27 dBm (near -28 dBm floor).
+		 */
+		if (rx_uw >= 3 || rx_uw == 0)
 			mode = MODE_O5_3;
-		else if (rx_uw >= 3)
+		else if (rx_uw >= 2)
 			mode = MODE_O5_2;
 		else
 			mode = MODE_O5_1;
