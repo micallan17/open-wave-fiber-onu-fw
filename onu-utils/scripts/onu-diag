@@ -33,9 +33,11 @@ pon 2>/dev/null || true
 section "LAST O5 DROP"
 if [ -r /run/pon-last-drop ]; then
 	cat /run/pon-last-drop
+	echo "Hint: drop < 1 s after O5 usually indicates PLOAM password rejection; drop after several seconds usually indicates Vendor/Equipment ID or SW version mismatch."
 elif [ -r /config/pon-last-drop ]; then
 	echo "(persisted from previous boot)"
 	cat /config/pon-last-drop
+	echo "Hint: drop < 1 s after O5 usually indicates PLOAM password rejection; drop after several seconds usually indicates Vendor/Equipment ID or SW version mismatch."
 else
 	echo "None since boot"
 fi
@@ -90,4 +92,5 @@ dmesg 2>/dev/null | grep -i 'mtdoops\|ramoops' | tail -n 10 || true
 
 section "DMESG (LAST 120 LINES, SANITIZED)"
 dmesg 2>/dev/null | tail -n 120 | sed -E \
-	-e 's/(password|token|secret)=[^ ,;]+/\1=<REDACTED>/gi'
+	-e 's/(password|token|secret)=[^ ,;]+/\1=<REDACTED>/gi' \
+	-e 's/(SHA256|MD5):[A-Za-z0-9+/=:-]{16,}/\1:<REDACTED>/g'
