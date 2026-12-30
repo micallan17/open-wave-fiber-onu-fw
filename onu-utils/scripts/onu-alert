@@ -12,6 +12,7 @@ set -u
 CONF=/config/alert.conf
 STATE=/run/onu-alert.json
 
+SYSLOG_SERVER=""
 WEBHOOK_URL=""
 ON_O5_DROP=1
 ON_OPTICS=1
@@ -23,6 +24,8 @@ json_escape() {
 
 load_conf() {
 	[ -r "$CONF" ] || return 0
+	cval=$(sed -n 's/^SYSLOG_SERVER=//p' "$CONF" | tail -n 1)
+	[ -n "$cval" ] && SYSLOG_SERVER=$cval
 	cval=$(sed -n 's/^WEBHOOK_URL=//p' "$CONF" | tail -n 1)
 	[ -n "$cval" ] && WEBHOOK_URL=$cval
 	cval=$(sed -n 's/^ON_O5_DROP=\([01]\)$/\1/p' "$CONF" | tail -n 1)
@@ -37,9 +40,10 @@ write_state() {
 	o5_b=false; [ "$ON_O5_DROP" = "1" ] && o5_b=true
 	op_b=false; [ "$ON_OPTICS" = "1" ] && op_b=true
 	tp_b=false; [ "$ON_TEMP" = "1" ] && tp_b=true
+	esc_sys=$(json_escape "$SYSLOG_SERVER")
 	esc_url=$(json_escape "$WEBHOOK_URL")
-	printf '{"webhook_url":"%s","on_o5_drop":%s,"on_optics":%s,"on_temp":%s}\n' \
-		"$esc_url" "$o5_b" "$op_b" "$tp_b" >"$STATE.tmp" &&
+	printf '{"syslog_server":"%s","webhook_url":"%s","on_o5_drop":%s,"on_optics":%s,"on_temp":%s}\n' \
+		"$esc_sys" "$esc_url" "$o5_b" "$op_b" "$tp_b" >"$STATE.tmp" &&
 		chmod 644 "$STATE.tmp" &&
 		mv "$STATE.tmp" "$STATE"
 }
@@ -48,6 +52,7 @@ save_conf() {
 	if [ -d /config ]; then
 		mount -o remount,rw /config 2>/dev/null || return 0
 		{
+			printf 'SYSLOG_SERVER=%s\n' "$SYSLOG_SERVER"
 			printf 'WEBHOOK_URL=%s\n' "$WEBHOOK_URL"
 			printf 'ON_O5_DROP=%s\n' "$ON_O5_DROP"
 			printf 'ON_OPTICS=%s\n' "$ON_OPTICS"
@@ -57,15 +62,41 @@ save_conf() {
 	fi
 }
 
+apply_syslog() {
+	command -v onu-svc >/dev/null 2>&1 || return 0
+	[ -x /sbin/syslogd ] || return 0
+	log_srv=$SYSLOG_SERVER
+	if [ -z "$log_srv" ] && [ -r /run/onu-system ]; then
+		log_srv=$(sed -n 's/^LOG_SERVER=//p' /run/onu-system | tail -n 1)
+	fi
+	if [ -n "$log_srv" ]; then
+		onu-svc start syslogd -- /sbin/syslogd -n -O /run/messages -s 64 -L -R "$log_srv" >/dev/null 2>&1 || true
+	else
+		onu-svc start syslogd -- /sbin/syslogd -n -O /run/messages -s 64 >/dev/null 2>&1 || true
+	fi
+}
+
 case ${1:-} in
 apply)
 	load_conf
 	write_state
+	[ -n "$SYSLOG_SERVER" ] && apply_syslog
 	;;
 set)
 	load_conf
 	while IFS= read -r line; do
 		case "$line" in
+		SYSLOG_SERVER=*)
+			srv=${line#SYSLOG_SERVER=}
+			case "$srv" in
+			"") SYSLOG_SERVER="" ;;
+			-*|*[!A-Za-z0-9.:-]*)
+				echo "onu-alert: invalid syslog server (use IP or host[:port])" >&2
+				exit 2
+				;;
+			*) SYSLOG_SERVER=$srv ;;
+			esac
+			;;
 		WEBHOOK_URL=*)
 			u=${line#WEBHOOK_URL=}
 			case "$u" in
@@ -91,6 +122,7 @@ set)
 	done
 	save_conf
 	write_state
+	apply_syslog
 	;;
 *)
 	echo "usage: onu-alert apply | set" >&2

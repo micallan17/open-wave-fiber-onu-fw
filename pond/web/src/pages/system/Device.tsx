@@ -983,11 +983,13 @@ function AlertsCard() {
   const test = useAlertsTest();
   const d = q.data;
 
+  const [syslog, setSyslog] = useState<string | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [onO5, setOnO5] = useState<boolean | null>(null);
   const [onOptics, setOnOptics] = useState<boolean | null>(null);
   const [onTemp, setOnTemp] = useState<boolean | null>(null);
 
+  const curSyslog = syslog ?? d?.syslog_server ?? "";
   const curUrl = url ?? d?.webhook_url ?? "";
   const curO5 = onO5 ?? d?.on_o5_drop ?? true;
   const curOptics = onOptics ?? d?.on_optics ?? true;
@@ -995,7 +997,8 @@ function AlertsCard() {
 
   const dirty =
     d != null &&
-    (curUrl.trim() !== d.webhook_url ||
+    (curSyslog.trim() !== (d.syslog_server ?? "") ||
+      curUrl.trim() !== d.webhook_url ||
       curO5 !== d.on_o5_drop ||
       curOptics !== d.on_optics ||
       curTemp !== d.on_temp);
@@ -1013,6 +1016,16 @@ function AlertsCard() {
     >
       <div className="grid min-w-0 gap-3">
             <Hint>{t("system.alertsHint")}</Hint>
+            <Field label={t("system.alertsSyslog")} hint={t("system.alertsSyslogHint")}>
+              <input
+                type="text"
+                className="input input-bordered input-sm w-full min-w-0 font-mono text-xs"
+                placeholder="192.168.3.143  or  192.168.3.143:514"
+                value={curSyslog}
+                onInput={(e) => setSyslog(e.currentTarget.value)}
+                onChange={(e) => setSyslog(e.currentTarget.value)}
+              />
+            </Field>
             <Field label={t("system.alertsWebhook")} hint={t("system.alertsWebhookHint")}>
               <input
                 type="url"
@@ -1060,6 +1073,7 @@ function AlertsCard() {
                 onClick={() =>
                   save.mutate(
                     {
+                      syslog_server: curSyslog,
                       webhook_url: curUrl,
                       on_o5_drop: curO5,
                       on_optics: curOptics,
@@ -1067,6 +1081,7 @@ function AlertsCard() {
                     },
                     {
                       onSuccess: () => {
+                        setSyslog(null);
                         setUrl(null);
                         setOnO5(null);
                         setOnOptics(null);

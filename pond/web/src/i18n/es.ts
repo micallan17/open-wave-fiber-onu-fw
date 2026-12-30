@@ -1358,6 +1358,8 @@ export const es: Dictionary = {
     maintenance: "Mantenimiento",
     alerts: "Alertas de eventos",
     alertsHint: "Notificaciones proactivas para despliegues SFU. Las alertas siempre se registran en syslog (y servidor syslog remoto si está configurado) y opcionalmente envían JSON a un webhook.",
+    alertsSyslog: "Servidor syslog remoto (opcional)",
+    alertsSyslogHint: "IP o host[:puerto] (UDP 514 por defecto), ej. Synology DSM Log Center. Se aplica al instante y persiste al reiniciar.",
     alertsWebhook: "URL del webhook (opcional)",
     alertsWebhookHint: "Endpoint HTTP o HTTPS (Discord, ntfy, Home Assistant, Slack o JSON genérico). Déjalo vacío para solo syslog.",
     alertsO5: "Alertar si el enlace GPON sale de O5 (caídas reales >= 5 s)",

@@ -559,6 +559,7 @@ export const useHwOptSet = () => {
 };
 
 export interface AlertSettings {
+  syslog_server?: string;
   webhook_url: string;
   on_o5_drop: boolean;
   on_optics: boolean;
@@ -579,12 +580,14 @@ export const useAlertsSave = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (arg: {
+      syslog_server: string;
       webhook_url: string;
       on_o5_drop: boolean;
       on_optics: boolean;
       on_temp: boolean;
     }) => {
       const body = [
+        `SYSLOG_SERVER=${arg.syslog_server.trim()}`,
         `WEBHOOK_URL=${arg.webhook_url.trim()}`,
         `ON_O5_DROP=${arg.on_o5_drop ? "1" : "0"}`,
         `ON_OPTICS=${arg.on_optics ? "1" : "0"}`,

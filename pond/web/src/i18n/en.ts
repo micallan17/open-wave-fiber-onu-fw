@@ -1356,6 +1356,8 @@ export const en = {
     maintenance: "Maintenance",
     alerts: "Event alerts",
     alertsHint: "Proactive notifications for headless SFU deployments. Alerts always write to syslog (and your remote syslog server if set) and optionally POST JSON to a webhook.",
+    alertsSyslog: "Remote syslog server (optional)",
+    alertsSyslogHint: "IP or host[:port] (default UDP 514), e.g. Synology DSM Log Center. Applied live and persists across reboots.",
     alertsWebhook: "Webhook URL (optional)",
     alertsWebhookHint: "HTTP or HTTPS endpoint (Discord, ntfy, Home Assistant, Slack, or generic JSON). Leave blank for syslog-only.",
     alertsO5: "Alert when GPON link leaves O5 (real drops >= 5 s)",

@@ -27,6 +27,7 @@
 #define ALERT_SOC_HIGH_MC	90000L	/* 90.0 C */
 
 struct alert_cfg {
+	char syslog_server[128];
 	char webhook_url[256];
 	bool on_o5_drop;
 	bool on_optics;
@@ -40,6 +41,7 @@ struct alert_job {
 };
 
 static struct alert_cfg g_cfg = {
+	.syslog_server = "",
 	.webhook_url = "",
 	.on_o5_drop = true,
 	.on_optics = true,
@@ -110,6 +112,9 @@ static void reload_cfg(void)
 
 	if (prov_slurp(ALERT_STATE_FILE, buf, sizeof(buf), NULL) != 0)
 		return;
+	g_cfg.syslog_server[0] = '\0';
+	(void)extract_json_str(buf, "syslog_server", g_cfg.syslog_server,
+			       sizeof(g_cfg.syslog_server));
 	g_cfg.webhook_url[0] = '\0';
 	(void)extract_json_str(buf, "webhook_url", g_cfg.webhook_url,
 			       sizeof(g_cfg.webhook_url));
@@ -310,6 +315,7 @@ int prov_alerts(struct prov_buf *out)
 {
 	reload_cfg();
 	pv_open(out, '{');
+	pv_key(out, "syslog_server"); pv_str(out, g_cfg.syslog_server); pv_comma(out);
 	pv_key(out, "webhook_url"); pv_str(out, g_cfg.webhook_url); pv_comma(out);
 	pv_key(out, "on_o5_drop"); pv_bool(out, g_cfg.on_o5_drop); pv_comma(out);
 	pv_key(out, "on_optics"); pv_bool(out, g_cfg.on_optics); pv_comma(out);

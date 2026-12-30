@@ -1346,6 +1346,8 @@ export const pl: Dictionary = {
     maintenance: "Konserwacja",
     alerts: "Alerty zdarzeń",
     alertsHint: "Proaktywne powiadomienia dla wdrożeń SFU. Alerty zawsze trafiają do sysloga (oraz zdalnego sysloga, jeśli ustawiono) i opcjonalnie wysyłają JSON na webhook.",
+    alertsSyslog: "Zdalny serwer syslog (opcjonalnie)",
+    alertsSyslogHint: "IP lub host[:port] (domyślnie UDP 514), np. Synology DSM Log Center. Działa od razu i przetrwa restart.",
     alertsWebhook: "Adres URL webhooka (opcjonalnie)",
     alertsWebhookHint: "Endpoint HTTP lub HTTPS (Discord, ntfy, Home Assistant, Slack lub zwykły JSON). Zostaw puste dla samego sysloga.",
     alertsO5: "Alert przy utracie stanu O5 (realne spadki >= 5 s)",
