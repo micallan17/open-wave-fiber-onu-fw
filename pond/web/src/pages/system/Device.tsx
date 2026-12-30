@@ -1016,26 +1016,24 @@ function AlertsCard() {
     >
       <div className="grid min-w-0 gap-3">
             <Hint>{t("system.alertsHint")}</Hint>
-            <Field label={t("system.alertsSyslog")} hint={t("system.alertsSyslogHint")}>
-              <input
-                type="text"
-                className="input input-bordered input-sm w-full min-w-0 font-mono text-xs"
-                placeholder="192.168.3.143  or  192.168.3.143:514"
-                value={curSyslog}
-                onInput={(e) => setSyslog(e.currentTarget.value)}
-                onChange={(e) => setSyslog(e.currentTarget.value)}
-              />
-            </Field>
-            <Field label={t("system.alertsWebhook")} hint={t("system.alertsWebhookHint")}>
-              <input
-                type="url"
-                className="input input-bordered input-sm w-full min-w-0 font-mono text-xs"
-                placeholder="https://ntfy.sh/my-onu  or  http://192.168.1.10:8123/api/webhook/..."
-                value={curUrl}
-                onInput={(e) => setUrl(e.currentTarget.value)}
-                onChange={(e) => setUrl(e.currentTarget.value)}
-              />
-            </Field>
+            <Field
+              label={t("system.alertsSyslog")}
+              hint={t("system.alertsSyslogHint")}
+              mono
+              placeholder="192.168.3.143  or  192.168.3.143:514"
+              value={curSyslog}
+              onInput={(e) => setSyslog(e.currentTarget.value)}
+              onChange={(e) => setSyslog(e.currentTarget.value)}
+            />
+            <Field
+              label={t("system.alertsWebhook")}
+              hint={t("system.alertsWebhookHint")}
+              mono
+              placeholder="https://ntfy.sh/my-onu  or  http://192.168.1.10:8123/api/webhook/..."
+              value={curUrl}
+              onInput={(e) => setUrl(e.currentTarget.value)}
+              onChange={(e) => setUrl(e.currentTarget.value)}
+            />
             <div className="grid min-w-0 gap-2">
               <label className="flex min-w-0 cursor-pointer items-start gap-3 py-0.5">
                 <input
