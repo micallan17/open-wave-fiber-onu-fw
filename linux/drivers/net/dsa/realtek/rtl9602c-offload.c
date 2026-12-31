@@ -396,6 +396,43 @@ static int rtl9602c_cf_xlate_flow(const struct rtl9602c_priv *p,
  * the EtherType of an untagged frame, which takes an entry of pattern 1,
  * compares it in rule word 1.
  */
+/*
+ * Upstream GEM flow for an untagged EtherType pass-through rule (such as
+ * 802.1X EAPOL) that leaves the frame untagged (out_vid == VLAN_N_VID):
+ * inherit the flow of the port's untagged-to-VLAN rule when present, else the
+ * first priority-0 GEM flow in gem_vid_flow[].
+ */
+static int rtl9602c_cf_xlate_untagged_flow(const struct rtl9602c_priv *p,
+					   int port)
+{
+	unsigned int idx, vid;
+
+	for_each_set_bit(idx, p->cf_used, RTL9602C_CLS_ENTRIES) {
+		const struct rtl9602c_cf_xlate *o;
+		int flow;
+
+		if (test_bit(idx, p->cf_sid_owned))
+			continue;
+		o = &p->cf_xlate[idx];
+		if (o->port != port || o->out_vid >= VLAN_N_VID)
+			continue;
+		if ((o->care & (RTL9602C_CLS_RULE_CTAG | RTL9602C_CLS_RULE_STAG)) !=
+		    (RTL9602C_CLS_RULE_CTAG | RTL9602C_CLS_RULE_STAG))
+			continue;
+		if (o->value & (RTL9602C_CLS_RULE_CTAG | RTL9602C_CLS_RULE_STAG))
+			continue;
+		flow = rtl9602c_cf_xlate_flow(p, o);
+		if (flow >= 0)
+			return flow;
+	}
+
+	for (vid = 1; vid < VLAN_N_VID; vid++) {
+		if (p->gem_vid_flow[vid][0])
+			return p->gem_vid_flow[vid][0] - 1;
+	}
+	return -1;
+}
+
 static void rtl9602c_cf_xlate_entry(const struct rtl9602c_priv *p,
 				    unsigned int idx,
 				    struct rtl9602c_cf_entry *e)
@@ -423,6 +460,8 @@ static void rtl9602c_cf_xlate_entry(const struct rtl9602c_priv *p,
 		flow = rtl9602c_cf_xlate_flow(p, x);
 		if (flow == -1 && x->port < RTL9602C_NUM_PORTS)
 			flow = p->cf_sid_flow[x->port];
+		if (flow == -1 && x->out_vid >= VLAN_N_VID && x->etype)
+			flow = rtl9602c_cf_xlate_untagged_flow(p, x->port);
 	}
 	if (flow >= 0)
 		e->act[0] |= RTL9602C_CLS_ACT_FLOW_SET |
@@ -3788,9 +3827,16 @@ static int rtl9602c_flower_vlan_act1(const struct flow_action_entry *act,
 			return -EOPNOTSUPP;
 		}
 		return 0;
+	case FLOW_ACTION_ACCEPT:
+		if (outer) {
+			NL_SET_ERR_MSG_MOD(extack,
+					   "only an untagged frame can be passed unchanged by the classifier");
+			return -EOPNOTSUPP;
+		}
+		return 0;
 	default:
 		NL_SET_ERR_MSG_MOD(extack,
-				   "the offloadable actions are vlan modify, push and pop");
+				   "the offloadable actions are vlan modify, push, pop and accept");
 		return -EOPNOTSUPP;
 	}
 }
@@ -3972,10 +4018,14 @@ static int rtl9602c_flower_replace(struct rtl9602c_priv *p, int port,
 			return rtl9602c_acl_replace(p, port, cls,
 						    RTL9602C_ACL_ACT_FWD_TRAP,
 						    0);
-		if (act->id == FLOW_ACTION_ACCEPT)
+		if (act->id == FLOW_ACTION_ACCEPT) {
+			if (flow_rule_match_key(rule,
+						FLOW_DISSECTOR_KEY_NUM_OF_VLANS))
+				return rtl9602c_flower_vlan(p, port, cls);
 			return rtl9602c_acl_replace(p, port, cls,
 						    RTL9602C_ACL_ACT_FWD_MIRROR,
 						    0);
+		}
 	}
 
 	if (!flow_rule_match_key(rule, FLOW_DISSECTOR_KEY_VLAN) &&

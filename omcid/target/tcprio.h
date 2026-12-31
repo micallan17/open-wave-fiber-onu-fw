@@ -68,6 +68,8 @@
 #define TC_PRIO_WATCH_N 16u
 #define TC_PRIO_FIREWALL 400u
 #define TC_PRIO_FIREWALL_N 100u
+#define TC_PRIO_EAPOL 990u
+#define TC_PRIO_EAPOL_N 4u
 #define TC_PRIO_VLAN 1000u
 #define TC_PRIO_VLAN_N 16u
 
@@ -89,7 +91,9 @@ _Static_assert(TC_PRIO_FILTER + TC_PRIO_FILTER_N <= TC_PRIO_WATCH,
 	       "the filters' priorities overlap the counting rules");
 _Static_assert(TC_PRIO_WATCH + TC_PRIO_WATCH_N <= TC_PRIO_FIREWALL,
 	       "the counting rules' priorities overlap the firewall's");
-_Static_assert(TC_PRIO_FIREWALL + TC_PRIO_FIREWALL_N <= TC_PRIO_VLAN,
-	       "the firewall's priorities overlap the VLAN rules");
+_Static_assert(TC_PRIO_FIREWALL + TC_PRIO_FIREWALL_N <= TC_PRIO_EAPOL,
+	       "the firewall's priorities overlap the EAPOL rules");
+_Static_assert(TC_PRIO_EAPOL + TC_PRIO_EAPOL_N <= TC_PRIO_VLAN,
+	       "the EAPOL rules' priorities overlap the VLAN rules");
 
 #endif

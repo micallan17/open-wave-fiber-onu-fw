@@ -897,6 +897,11 @@ export const pl: Dictionary = {
     vlanHint:
       "Numer, pod którym operator podaje usługę hostowi. Po nim wkładka rozpoznaje połączenie.",
     vlanVia: "Wkładka wysyła go na światłowód jako VLAN {fibre}, kanałem GEM {gem}.",
+    oltAutoVlan:
+      "Aktywna automatyczna translacja VLAN OLT: nietagowane ramki LAN ↔ VLAN PON {vlan} (sprzętowo).",
+    hwoptEapol: "Przepuszczanie 802.1X EAPOL bez tagu",
+    hwoptEapolHint:
+      "Przepuszcza EAPOL (0x888e) bez tagu w obie strony i zdejmuje VID 0 w dół (dla AT&T Fiber i operatorów z 802.1X). Działa na żywo bez utraty O5.",
     vlanSame: "Na światłowodzie ten sam VLAN, kanał GEM {gem}.",
     vlanAbsent:
       "Operator nie podaje VLAN-u {vid}. Połączenie się zapisze, ale nie zadziała, dopóki operator go nie poda.",

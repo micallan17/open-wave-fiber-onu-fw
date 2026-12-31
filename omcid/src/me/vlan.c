@@ -277,7 +277,8 @@ bool omci_vlan_decode(const uint8_t *row, size_t len,
 		if (out->treat_inner_vid == VLAN_VID_WILDCARD)
 			return true;
 
-		if (!vid_is_programmable(out->filter_inner_vid) ||
+		if ((out->filter_inner_vid != 0u &&
+		     !vid_is_programmable(out->filter_inner_vid)) ||
 		    !vid_is_programmable(out->treat_inner_vid))
 			return refuse(out, OMCI_VLAN_REJECT_VID_RANGE);
 
@@ -1224,7 +1225,14 @@ static size_t gather(const struct omci_mib *mib, uint16_t class_id,
 					continue;
 				}
 
-				if (v == SLOT_UP_ONLY) {
+				if (cand.kind == OMCI_HW_VLAN_CVID_XLATE &&
+				    cand.match_cvid == 0u) {
+					cand.up_only = true;
+					if (warn)
+						OMCI_INFO(
+							"me171: priority-tagged C-VID 0 -> %u works upstream only",
+							net_vid);
+				} else if (v == SLOT_UP_ONLY) {
 					cand.up_only = true;
 					if (warn)
 						OMCI_INFO(

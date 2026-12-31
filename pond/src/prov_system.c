@@ -565,8 +565,11 @@ int prov_hwopt_write(const char *val, char *err, size_t errcap,
 		key = "sfp_pause";
 	} else if (line_of(val, "SSH_ENABLED", v, sizeof(v))) {
 		key = "ssh_enabled";
+	} else if (line_of(val, "EAPOL_UNTAGGED", v, sizeof(v))) {
+		key = "eapol_untagged";
 	} else {
-		snprintf(err, errcap, "GPON_MCAST_DROP=0|1, SFP_PAUSE=0|1 or SSH_ENABLED=0|1");
+		snprintf(err, errcap,
+			 "GPON_MCAST_DROP=0|1, SFP_PAUSE=0|1, SSH_ENABLED=0|1 or EAPOL_UNTAGGED=0|1");
 		return -EINVAL;
 	}
 	if (strcmp(v, "0") && strcmp(v, "1")) {

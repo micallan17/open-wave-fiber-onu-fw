@@ -486,6 +486,8 @@ interface VlanRow {
  */
 function PvidCard() {
   const { t } = useI18n();
+  const hw = useHwOpt();
+  const setHw = useHwOptSet();
   const { data: live, dataUpdatedAt } = useLive();
   const mgmt = useMgmt();
   const pvid = useSfpPvid();
@@ -603,6 +605,32 @@ function PvidCard() {
         </table>
       </div>
       <p className="text-xs text-base-content/70">{t("sfp.vlansLegend")}</p>
+
+      {u?.service != null && (
+        <div role="status" className="alert alert-info alert-soft text-base-content">
+          <Info className="size-4 shrink-0 text-info" aria-hidden />
+          <span className="text-sm">{t("sfp.oltAutoVlan", { vlan: u.service })}</span>
+        </div>
+      )}
+
+      <div className="border-t border-base-300 pt-3">
+        <label className="flex min-w-0 cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            className="toggle toggle-primary toggle-sm mt-0.5 shrink-0"
+            checked={Boolean(hw.data?.eapol_untagged)}
+            disabled={!hw.data || setHw.isPending}
+            onChange={(e) =>
+              setHw.mutate({ key: "EAPOL_UNTAGGED", on: e.currentTarget.checked })
+            }
+          />
+          <span className="min-w-0">
+            <span className="block text-sm font-medium">{t("sfp.hwoptEapol")}</span>
+            <span className="block text-xs text-base-content/70">{t("sfp.hwoptEapolHint")}</span>
+          </span>
+        </label>
+        {setHw.isError && <QueryNote error={setHw.error} />}
+      </div>
 
       {p && m && u?.clash && u.host != null && (
         <div role="alert" className="alert alert-warning alert-soft text-base-content">

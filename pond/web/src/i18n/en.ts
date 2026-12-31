@@ -905,6 +905,11 @@ export const en = {
     vlanHint:
       "The number the operator gives the service to the host by. The ONU knows the connection by it.",
     vlanVia: "The ONU sends it on the fiber as VLAN {fiber}, on GEM channel {gem}.",
+    oltAutoVlan:
+      "Automatic OLT VLAN translation active: untagged LAN frames ↔ PON VLAN {vlan} (hardware-offloaded).",
+    hwoptEapol: "802.1X EAPOL untagged pass-through",
+    hwoptEapolHint:
+      "Pass EAPOL (0x888e) untagged both ways and strip downstream VID 0 tags (for AT&T Fiber and 802.1X ISPs). Applied live without leaving O5.",
     vlanSame: "The same VLAN on the fiber, GEM channel {gem}.",
     vlanAbsent:
       "The operator does not give VLAN {vid}. The connection is saved, but will not work until the operator gives it.",

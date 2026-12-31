@@ -2304,10 +2304,10 @@ static void bridge_vlans_complete(void)
 				const uint16_t sub = g_br_xlate[r].match_cvid;
 				const uint16_t net = g_br_xlate[r].assign_cvid;
 
-				if (vid_in(want, n_want, sub))
+				if (sub > 0u && vid_in(want, n_want, sub))
 					grew |= vid_put(want, &n_want,
 							ARRAY_SIZE(want), net);
-				else if (vid_in(want, n_want, net))
+				else if (sub > 0u && vid_in(want, n_want, net))
 					grew |= vid_put(want, &n_want,
 							ARRAY_SIZE(want), sub);
 			}
@@ -3514,6 +3514,126 @@ static const char *ethertype_name(uint8_t code)
 }
 
 /* Replace the VLAN rules, each with its filters (see vlan_filters()). */
+/*
+ * Opt-in 802.1X EAPOL untagged pass-through (written by onu-hwopt to
+ * /run/onu-eapol-untagged as "1" or "0"): when enabled alongside an untagged
+ * service push rule (e.g. AT&T Fiber), three higher-priority classifier rules
+ * let EAPOL (EtherType 0x888e) cross untagged in both directions and strip
+ * downstream priority-tagged VID 0 frames so the router receives EAPOL
+ * untagged.
+ */
+#define EAPOL_UNTAGGED_PATH "/run/onu-eapol-untagged"
+#define ETH_P_EAPOL 0x888eu
+
+static bool g_eapol_untagged_seen;
+
+static bool kernel_eapol_untagged(void)
+{
+	char text[8] = "";
+	FILE *f = fopen(EAPOL_UNTAGGED_PATH, "re");
+
+	if (f) {
+		text[fread(text, 1, sizeof(text) - 1, f)] = '\0';
+		fclose(f);
+	}
+	return text[0] == '1' && (text[1] == '\0' || text[1] == '\n');
+}
+
+static bool eapol_changed(void)
+{
+	const bool on = kernel_eapol_untagged();
+
+	if (on == g_eapol_untagged_seen)
+		return false;
+	g_eapol_untagged_seen = on;
+	return true;
+}
+
+static int tc_eapol_pass_add(int ifindex, unsigned int prio)
+{
+	uint8_t req[512] __aligned(4);
+	struct tcmsg tcm = {
+		.tcm_family = AF_UNSPEC,
+		.tcm_ifindex = ifindex,
+		.tcm_parent = TC_H_MAKE(TC_H_CLSACT, TC_H_MIN_INGRESS),
+		.tcm_info = tc_info(prio, ETH_P_ALL),
+	};
+	struct tc_gact gact = { .action = TC_ACT_OK };
+	uint32_t flags = OMCID_TC_FLAGS;
+	uint8_t none = 0;
+	uint16_t proto = htons(ETH_P_EAPOL);
+	size_t off, opts, acts, act1, aopts;
+
+	memset(req, 0, sizeof(req));
+	*(uint16_t *)&req[4] = RTM_NEWTFILTER;
+	*(uint16_t *)&req[6] = NLM_F_REQUEST | NLM_F_ACK | NLM_F_CREATE |
+			       NLM_F_EXCL;
+	*(uint32_t *)&req[8] = 24;
+	memcpy(req + NL_HDRLEN, &tcm, sizeof(tcm));
+	off = NL_HDRLEN + sizeof(tcm);
+
+	off = nla_put(req, off, TCA_KIND, "flower", sizeof("flower"));
+	opts = off;
+	off += NLA_HDRLEN_;
+	off = nla_put(req, off, TCA_FLOWER_KEY_NUM_OF_VLANS, &none,
+		      sizeof(none));
+	off = nla_put(req, off, TCA_FLOWER_KEY_ETH_TYPE, &proto, sizeof(proto));
+	off = nla_put(req, off, TCA_FLOWER_FLAGS, &flags, sizeof(flags));
+
+	acts = off;
+	off += NLA_HDRLEN_;
+	act1 = off;
+	off += NLA_HDRLEN_;
+	off = nla_put(req, off, TCA_ACT_KIND, "gact", sizeof("gact"));
+	aopts = off;
+	off += NLA_HDRLEN_;
+	off = nla_put(req, off, TCA_GACT_PARMS, &gact, sizeof(gact));
+	*(uint16_t *)(req + aopts) = (uint16_t)(off - aopts);
+	*(uint16_t *)(req + aopts + 2) = TCA_ACT_OPTIONS | NLA_F_NESTED;
+	*(uint16_t *)(req + act1) = (uint16_t)(off - act1);
+	*(uint16_t *)(req + act1 + 2) = 1 | NLA_F_NESTED;
+	*(uint16_t *)(req + acts) = (uint16_t)(off - acts);
+	*(uint16_t *)(req + acts + 2) = TCA_FLOWER_ACT | NLA_F_NESTED;
+	*(uint16_t *)(req + opts) = (uint16_t)(off - opts);
+	*(uint16_t *)(req + opts + 2) = TCA_OPTIONS | NLA_F_NESTED;
+	*(uint32_t *)&req[0] = (uint32_t)off;
+
+	return rtnl_talk(req, off, NULL, 0, NULL);
+}
+
+static void eapol_rules_sync(int uni, int pon, bool has_untagged_push)
+{
+	const bool on = kernel_eapol_untagged();
+	const struct tc_vlan_filter down_vid0 = {
+		.match_vid = 0,
+		.n_act = 1,
+		.act = { { .v_action = TCA_VLAN_ACT_POP } },
+	};
+	int err_up, err_dn, err_v0;
+
+	g_eapol_untagged_seen = on;
+	for (unsigned int k = 0; k < TC_PRIO_EAPOL_N; k++) {
+		if (uni)
+			(void)tc_filter_del(uni, TC_PRIO_EAPOL + k);
+		if (pon)
+			(void)tc_filter_del(pon, TC_PRIO_EAPOL + k);
+	}
+	if (!on || !has_untagged_push || !uni || !pon)
+		return;
+
+	err_up = tc_eapol_pass_add(uni, TC_PRIO_EAPOL);
+	err_dn = tc_eapol_pass_add(pon, TC_PRIO_EAPOL);
+	err_v0 = tc_filter_add(pon, TC_PRIO_EAPOL + 1u, &down_vid0);
+	if (err_up || err_dn || err_v0) {
+		OMCI_WARN(
+			"vlan: 802.1X EAPOL pass-through partial failure (up=%d down=%d vid0=%d)",
+			err_up, err_dn, err_v0);
+		return;
+	}
+	OMCI_INFO(
+		"vlan: 802.1X EAPOL untagged pass-through active (eapol-up, eapol-down, eapol-down-vid0)");
+}
+
 static enum omci_status
 kernel_vlan_apply(const struct omci_hw_vlan_xlate *rules, size_t n,
 		  struct omci_hw_reject *rejected)
@@ -3640,7 +3760,7 @@ kernel_vlan_apply(const struct omci_hw_vlan_xlate *rules, size_t n,
 		if (r->kind == OMCI_HW_VLAN_CVID_XLATE)
 			xlate[n_xlate++] = *r;
 		if (r->kind != OMCI_HW_VLAN_CVID_PUSH &&
-		    r->kind != OMCI_HW_VLAN_SCVID_PUSH)
+		    r->kind != OMCI_HW_VLAN_SCVID_PUSH && r->match_cvid > 0u)
 			sub[n_sub++] = r->match_cvid;
 
 		char pri[32] = "";
@@ -3684,6 +3804,18 @@ kernel_vlan_apply(const struct omci_hw_vlan_xlate *rules, size_t n,
 	g_br_xlate_n = n_xlate;
 	memcpy(g_br_sub, sub, n_sub * sizeof(*sub));
 	g_br_sub_n = n_sub;
+	{
+		bool has_untagged_push = false;
+
+		for (size_t i = 0; i < n; i++) {
+			if (rules[i].kind == OMCI_HW_VLAN_CVID_PUSH ||
+			    rules[i].kind == OMCI_HW_VLAN_SCVID_PUSH) {
+				has_untagged_push = true;
+				break;
+			}
+		}
+		eapol_rules_sync((int)uni, (int)pon, has_untagged_push);
+	}
 	g_br_discard = discard;
 	bridge_vlans_complete();
 
@@ -3707,6 +3839,12 @@ static void bridge_remove(void)
 			(void)tc_filter_del(uni, prio);
 		if (pon)
 			(void)tc_filter_del(pon, prio);
+	}
+	for (unsigned int k = 0; k < TC_PRIO_EAPOL_N; k++) {
+		if (uni)
+			(void)tc_filter_del(uni, TC_PRIO_EAPOL + k);
+		if (pon)
+			(void)tc_filter_del(pon, TC_PRIO_EAPOL + k);
 	}
 	for (unsigned int k = 0; uni && k < OMCI_HW_VLAN_MAX_RULES; k++)
 		(void)tc_filter_del(uni, TC_PRIO_VLAN_DISCARD + k);
@@ -3799,12 +3937,16 @@ static bool kernel_reprogram_due(void)
 {
 	const bool rules = rules_changed();
 	const bool pvid = pvid_changed();
-	const bool due = g_reprogram_due || rules || pvid;
+	const bool eapol = eapol_changed();
+	const bool due = g_reprogram_due || rules || pvid || eapol;
 
 	if (rules && !g_reprogram_due)
 		OMCI_INFO("vlan: the rules of the services changed");
 	if (pvid && !g_reprogram_due)
 		OMCI_INFO("vlan: the SFP port's PVID is %u now", g_pvid_seen);
+	if (eapol && !g_reprogram_due)
+		OMCI_INFO("vlan: 802.1X EAPOL untagged pass-through is %s now",
+			  g_eapol_untagged_seen ? "on" : "off");
 	g_reprogram_due = false;
 	return due;
 }

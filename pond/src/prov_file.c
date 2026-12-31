@@ -838,7 +838,7 @@ int prov_hwopt(struct prov_buf *out)
 
 	if (prov_slurp("/run/onu-hwopt.json", buf, sizeof(buf), NULL) ||
 	    buf[0] != '{') {
-		pv_raw(out, "{\"gpon_mcast_drop\":false,\"sfp_pause\":true}");
+		pv_raw(out, "{\"gpon_mcast_drop\":false,\"sfp_pause\":true,\"ssh_enabled\":true,\"eapol_untagged\":false}");
 		return 0;
 	}
 	pv_raw(out, buf);
