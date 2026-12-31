@@ -465,10 +465,18 @@ static bool same_family(const struct omci_hw_vlan_xlate *a,
  * Whether two rules take the same frames: one VID, one priority or any, and
  * one EtherType or any.
  */
+/* True for rules that match untagged frames (match_cvid 0 means no tag, not VID 0). */
+static bool is_untagged(const struct omci_hw_vlan_xlate *r)
+{
+	return r->kind == OMCI_HW_VLAN_CVID_PUSH ||
+	       r->kind == OMCI_HW_VLAN_SCVID_PUSH;
+}
+
 static bool same_match(const struct omci_hw_vlan_xlate *a,
 		       const struct omci_hw_vlan_xlate *b)
 {
-	return same_family(a, b) && a->match_cvid == b->match_cvid &&
+	return same_family(a, b) && is_untagged(a) == is_untagged(b) &&
+	       a->match_cvid == b->match_cvid &&
 	       a->match_has_pri == b->match_has_pri &&
 	       (!a->match_has_pri || a->match_pri == b->match_pri) &&
 	       a->ethertype == b->ethertype;
@@ -479,6 +487,7 @@ static bool covers(const struct omci_hw_vlan_xlate *earlier,
 		   const struct omci_hw_vlan_xlate *later)
 {
 	return same_family(earlier, later) &&
+	       is_untagged(earlier) == is_untagged(later) &&
 	       earlier->match_cvid == later->match_cvid &&
 	       (!earlier->match_has_pri ||
 		(later->match_has_pri &&

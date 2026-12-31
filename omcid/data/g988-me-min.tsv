@@ -72,6 +72,7 @@
 #class	280	Traffic descriptor	OLT	4,6,8,9	-	-	set by create; unique number	g988:9.2.12
 #class	281	Multicast GEM interworking termination point	OLT	4,6,8,9,26,29	0:Deprecated	6	set by create; 0xFFFF is reserved	g988:9.2.5
 #class	287	OMCI	ONU	9,26	-	-	single instance, number 0	g988:9.12.8
+#class	290	Dot1X port extension package	ONU	8,9	-	-	one per PPTP Ethernet UNI	g988:9.3.14
 #class	296	Ethernet performance monitoring history data 3	OLT	4,6,8,9,28	0:Drop events;1:Undersize packets;2:Fragments;3:Jabbers	-	set by create; the same value as the PPTP Ethernet UNI it monitors (implicit link)	g988:9.5.4
 #class	298	Dot1 rate limiter	OLT	4,6,8,9	-	-	set by create; unique number	g988:9.3.18
 #class	307	Octet string	OLT	4,6,8,9	-	-	set by create; 0 and 0xFFFF are reserved	g988:9.12.11
@@ -576,6 +577,18 @@
 281	Multicast GEM interworking termination point	10	IPv6 multicast address table	24	R,W	optional	yes	g988:9.2.5
 287	OMCI	1	ME type table	2	R	mandatory	yes	g988:9.12.8
 287	OMCI	2	Message type table	1	R	mandatory	yes	g988:9.12.8
+290	Dot1X port extension package	1	Dot1x enable	1	R,W	mandatory	no	g988:9.3.14
+290	Dot1X port extension package	2	Action register	1	R,W	mandatory	no	g988:9.3.14
+290	Dot1X port extension package	3	Authenticator PAE state	1	R	optional	no	g988:9.3.14
+290	Dot1X port extension package	4	Backend authentication state	1	R	optional	no	g988:9.3.14
+290	Dot1X port extension package	5	Admin controlled directions	1	R,W	optional	no	g988:9.3.14
+290	Dot1X port extension package	6	Operational controlled directions	1	R	optional	no	g988:9.3.14
+290	Dot1X port extension package	7	Authenticator controlled port status	1	R	optional	no	g988:9.3.14
+290	Dot1X port extension package	8	Quiet period	2	R,W	optional	no	g988:9.3.14
+290	Dot1X port extension package	9	Server timeout period	2	R,W	optional	no	g988:9.3.14
+290	Dot1X port extension package	10	Re-authentication period	2	R	optional	no	g988:9.3.14
+290	Dot1X port extension package	11	Re-authentication enabled	1	R	optional	no	g988:9.3.14
+290	Dot1X port extension package	12	Key transmission enabled	1	R,W	optional	no	g988:9.3.14
 296	Ethernet performance monitoring history data 3	1	Interval end time	1	R	mandatory	no	g988:9.5.4
 296	Ethernet performance monitoring history data 3	2	Threshold data 1/2 ID	2	R,W,C	mandatory	no	g988:9.5.4
 296	Ethernet performance monitoring history data 3	3	Drop events	4	R	mandatory	no	g988:9.5.4

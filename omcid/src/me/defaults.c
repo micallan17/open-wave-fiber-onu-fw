@@ -37,6 +37,7 @@ enum {
 	ME_PRIORITY_QUEUE = 277,
 	ME_TRAFFIC_SCHED = 278,
 	ME_OMCI = 287,
+	ME_DOT1X_PORT_EXT = 290,
 	ME_VEIP = 329,
 	ME_IPV6_HOST = 347,
 	ME_ONU_MANUFACTURING = 456,
@@ -298,6 +299,21 @@ static void make_uni_g(struct build *b, const struct omci_hw_port *p)
 }
 
 /*
+ * Dot1X port extension package (G.988 9.3.14): one per PPTP Ethernet UNI.
+ * The ONU runs no local 802.1X authenticator (the router behind it does),
+ * so port status stays authorized (1) and server timeout defaults to 30 s.
+ */
+static void make_dot1x_port_ext(struct build *b, const struct omci_hw_port *p)
+{
+	begin(b, ME_DOT1X_PORT_EXT, p->pptp_instance);
+
+	put_u8(b, 7, 1);
+	put_u16(b, 9, 30);
+
+	finish(b);
+}
+
+/*
  * A phone socket: its POTS UNI, unlocked, of 600 ohm, full-time on-hook
  * transmission, no gain, enabled and on hook, with every value G.988 9.9.1
  * gives at its instantiation; and its VoIP line status, of no session yet
@@ -340,6 +356,7 @@ static void make_slot(struct build *b, const struct omci_hw_caps *caps,
 	} else if (p->pptp_instance != 0) {
 		make_pptp(b, p);
 		make_uni_g(b, p);
+		make_dot1x_port_ext(b, p);
 	}
 }
 

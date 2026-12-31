@@ -1314,6 +1314,28 @@ static const struct omci_me_attr attrs_class_287[] = {
 	  OMCI_ME_ATTR_MANDATORY | OMCI_ME_ATTR_TABLE }, /* 2 */
 };
 
+/* Class 290: Dot1X port extension package (ITU-T G.988 9.3.14) */
+static const struct omci_me_attr attrs_class_290[] = {
+	{ "Dot1x enable", 1, OMCI_ME_ACC_READ | OMCI_ME_ACC_WRITE,
+	  OMCI_ME_ATTR_MANDATORY }, /* 1 */
+	{ "Action register", 1, OMCI_ME_ACC_READ | OMCI_ME_ACC_WRITE,
+	  OMCI_ME_ATTR_MANDATORY }, /* 2 */
+	{ "Authenticator PAE state", 1, OMCI_ME_ACC_READ, 0 }, /* 3 */
+	{ "Backend authentication state", 1, OMCI_ME_ACC_READ, 0 }, /* 4 */
+	{ "Admin controlled directions", 1,
+	  OMCI_ME_ACC_READ | OMCI_ME_ACC_WRITE, 0 }, /* 5 */
+	{ "Operational controlled directions", 1, OMCI_ME_ACC_READ, 0 }, /* 6 */
+	{ "Authenticator controlled port status", 1, OMCI_ME_ACC_READ,
+	  0 }, /* 7 */
+	{ "Quiet period", 2, OMCI_ME_ACC_READ | OMCI_ME_ACC_WRITE, 0 }, /* 8 */
+	{ "Server timeout period", 2, OMCI_ME_ACC_READ | OMCI_ME_ACC_WRITE,
+	  0 }, /* 9 */
+	{ "Re-authentication period", 2, OMCI_ME_ACC_READ, 0 }, /* 10 */
+	{ "Re-authentication enabled", 1, OMCI_ME_ACC_READ, 0 }, /* 11 */
+	{ "Key transmission enabled", 1, OMCI_ME_ACC_READ | OMCI_ME_ACC_WRITE,
+	  0 }, /* 12 */
+};
+
 /* Class 296: Ethernet performance monitoring history data 3 */
 static const struct omci_me_attr attrs_class_296[] = {
 	{ "Interval end time", 1, OMCI_ME_ACC_READ,
@@ -2299,6 +2321,16 @@ const struct omci_me_class omci_me_classes[] = {
 		.alarms = 0x00000000u,
 		.attr_count = 2,
 		.attrs = attrs_class_287,
+	},
+	{
+		.class_id = 290,
+		.name = "Dot1X port extension package",
+		.creator = OMCI_ME_CREATED_BY_ONU,
+		/* Set, Get */
+		.actions = 0x00000300u,
+		.alarms = 0x00000000u,
+		.attr_count = 12,
+		.attrs = attrs_class_290,
 	},
 	{
 		.class_id = 296,

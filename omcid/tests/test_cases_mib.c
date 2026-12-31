@@ -109,12 +109,12 @@ static void test_every_axis_is_what_it_was_when_it_was_pinned(void)
 		uint32_t cases;
 		uint32_t digest;
 	} pin[] = {
-		{ OMCI_CASE_ENVELOPE, 1672u, 0x7b54b131u },
+		{ OMCI_CASE_ENVELOPE, 1673u, 0xef85cd6cu },
 		{ OMCI_CASE_MUTATE, 36864u, 0x7ce87501u },
 		{ OMCI_CASE_MSGTYPE, 256u, 0x7b94fe45u },
 		{ OMCI_CASE_MTCLASS, 896u, 0x321cec05u },
-		{ OMCI_CASE_REACH, 9489u, 0xc9b9e284u },
-		{ OMCI_CASE_POPULATED, 648u, 0xdcaceb47u },
+		{ OMCI_CASE_REACH, 9499u, 0x56b189b0u },
+		{ OMCI_CASE_POPULATED, 662u, 0x414006d0u },
 	};
 	for (size_t k = 0; k < ARRAY_SIZE(pin); k++) {
 		CHECK_EQ(omci_case_count(pin[k].axis), pin[k].cases);
@@ -131,12 +131,12 @@ static void test_every_axis_is_what_it_was_when_it_was_pinned(void)
 		enum omci_case_axis axis;
 		uint32_t digest;
 	} label_pin[] = {
-		{ OMCI_CASE_ENVELOPE, 0x89030223u },
+		{ OMCI_CASE_ENVELOPE, 0xebd0e46eu },
 		{ OMCI_CASE_MUTATE, 0xaceb5285u },
 		{ OMCI_CASE_MSGTYPE, 0xb6b6d2f5u },
 		{ OMCI_CASE_MTCLASS, 0x26e548e5u },
-		{ OMCI_CASE_REACH, 0x74e29ddcu },
-		{ OMCI_CASE_POPULATED, 0x62f7975fu },
+		{ OMCI_CASE_REACH, 0xca1f870du },
+		{ OMCI_CASE_POPULATED, 0xefcff62eu },
 	};
 	for (size_t k = 0; k < ARRAY_SIZE(label_pin); k++) {
 		const uint32_t d = label_digest(label_pin[k].axis);
@@ -152,8 +152,8 @@ static void test_every_axis_is_what_it_was_when_it_was_pinned(void)
 	CHECK(populated());
 	omci_case_prepare(OMCI_CASE_REACH, g_mib);
 	omci_case_prepare(OMCI_CASE_POPULATED, g_mib);
-	CHECK_EQ(axis_digest(OMCI_CASE_REACH), 0xc9b9e284u);
-	CHECK_EQ(axis_digest(OMCI_CASE_POPULATED), 0xdcaceb47u);
+	CHECK_EQ(axis_digest(OMCI_CASE_REACH), 0x56b189b0u);
+	CHECK_EQ(axis_digest(OMCI_CASE_POPULATED), 0x414006d0u);
 	omci_mib_fini(g_mib);
 }
 
@@ -169,10 +169,10 @@ static void test_a_second_preparation_leaves_nothing_of_the_first(void)
 		uint32_t cases;
 		uint32_t digest;
 	} without[] = {
-		{ 5u, 3u, 9453u, 0x23447d53u },
-		{ 256u, 1u, 9480u, 0xe0a0be6au },
-		{ 263u, 1u, 9475u, 0xb64a32e8u },
-		{ 2u, 1u, 9485u, 0x3cf24b00u },
+		{ 5u, 3u, 9463u, 0x339944e7u },
+		{ 256u, 1u, 9490u, 0x5a8c42d5u },
+		{ 263u, 1u, 9485u, 0x8013c272u },
+		{ 2u, 1u, 9495u, 0x02f60872u },
 	};
 	for (size_t k = 0; k < ARRAY_SIZE(without); k++) {
 		CHECK(populated());
@@ -278,10 +278,10 @@ test_reach_has_the_families_it_was_counted_with_and_is_answered_as_it_was(void)
 		const char *family;
 		unsigned int n;
 	} families[] = {
-		{ "create", 49 }, { "get", 44 },	{ "mibreset", 1 },
-		{ "set", 247 },	  { "setagain", 5 },	{ "setback", 5 },
+		{ "create", 49 }, { "get", 45 },	{ "mibreset", 1 },
+		{ "set", 253 },	  { "setagain", 5 },	{ "setback", 5 },
 		{ "swdl", 35 },	  { "synctime", 8820 }, { "table", 69 },
-		{ "test", 116 },  { "upload", 98 },
+		{ "test", 118 },  { "upload", 99 },
 	};
 	unsigned int tally[11] = { 0 };
 	unsigned int total_families = 0;
@@ -324,13 +324,13 @@ test_reach_has_the_families_it_was_counted_with_and_is_answered_as_it_was(void)
 	CHECK_EQ(total_families, n);
 	CHECK_EQ(answered, n);
 
-	CHECK_EQ(no_result_byte, 98u);
-	CHECK_EQ(results[0], 789u);
-	CHECK_EQ(results[2], 145u);
+	CHECK_EQ(no_result_byte, 99u);
+	CHECK_EQ(results[0], 795u);
+	CHECK_EQ(results[2], 147u);
 	CHECK_EQ(results[3], 8411u);
 	CHECK_EQ(results[4], 1u);
 	CHECK_EQ(results[5], 5u);
-	CHECK_EQ(results[9], 40u);
+	CHECK_EQ(results[9], 41u);
 	CHECK_EQ(results[1] + results[6] + results[7] + results[8], 0u);
 }
 
@@ -416,7 +416,7 @@ static void test_populated_asks_for_what_the_model_holds_and_gets_it_back(void)
 	omci_engine_fini(eng);
 	omci_mib_fini(g_mib);
 
-	CHECK_EQ(getall, 41u);
+	CHECK_EQ(getall, 42u);
 	CHECK_EQ(getall_ok, getall_full);
 	CHECK(getall_ok > 0u && getall_ok < getall);
 	CHECK(getpart >= getall);
