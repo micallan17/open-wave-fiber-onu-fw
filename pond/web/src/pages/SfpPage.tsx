@@ -629,7 +629,11 @@ function PvidCard() {
             <span className="block text-xs text-base-content/70">{t("sfp.hwoptEapolHint")}</span>
           </span>
         </label>
-        {setHw.isError && <QueryNote error={setHw.error} />}
+        {setHw.isError && (
+          <span className="mt-1 block text-xs text-error">
+            {setHw.error instanceof Error ? setHw.error.message : String(setHw.error)}
+          </span>
+        )}
       </div>
 
       {p && m && u?.clash && u.host != null && (

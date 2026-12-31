@@ -907,11 +907,6 @@ export const es: Dictionary = {
     vlanHint:
       "El número con el que el operador entrega el servicio al host. La ONU identifica la conexión por él.",
     vlanVia: "La ONU lo envía por la fibra como VLAN {fiber}, en el canal GEM {gem}.",
-    oltAutoVlan:
-      "Traducción VLAN automática del OLT activa: tramas LAN sin etiqueta ↔ VLAN PON {vlan} (en hardware).",
-    hwoptEapol: "Paso sin etiqueta de 802.1X EAPOL",
-    hwoptEapolHint:
-      "Pasa EAPOL (0x888e) sin etiqueta en ambos sentidos y quita VID 0 entrante (para AT&T Fiber y proveedores con 802.1X). Se aplica en vivo sin perder O5.",
     vlanSame: "La misma VLAN en la fibra, canal GEM {gem}.",
     vlanAbsent:
       "El operador no entrega la VLAN {vid}. La conexión queda guardada, pero no funcionará hasta que el operador la entregue.",
@@ -1041,6 +1036,11 @@ export const es: Dictionary = {
     vlanOperatorUntagged: "el tráfico sin etiqueta del operador",
     vlanMgmt: "gestión",
     vlanOltUntagged: "el servicio del operador configurado sin etiqueta",
+    oltAutoVlan:
+      "Traducción VLAN automática del OLT activa: tramas LAN sin etiqueta ↔ VLAN PON {vlan} (en hardware).",
+    hwoptEapol: "Paso sin etiqueta de 802.1X EAPOL",
+    hwoptEapolHint:
+      "Pasa EAPOL (0x888e) sin etiqueta en ambos sentidos y quita VID 0 entrante (para AT&T Fiber y proveedores con 802.1X). Se aplica en vivo sin perder O5.",
     vlanVia: "{what} (VLAN {fiber} en la fibra)",
     vlanNothing: "nada detrás",
     pvidOnTrial: "{pvid} (a prueba)",
