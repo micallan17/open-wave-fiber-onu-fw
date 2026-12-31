@@ -1371,6 +1371,9 @@ export const en = {
     alertsSave: "Save",
     alertsTest: "Send test alert",
     alertsTestSent: "Test alert queued",
+    netoptStats: "Network Optimizer PON stats (HTTP :10012)",
+    netoptStatsHint:
+      "Serve read-only PON and optics JSON on HTTP port 10012 for Ozark-Connect Network Optimizer ('Network Optimizer Custom (HTTP JSON)'). Applied live on management interface only; no authentication.",
     restarting: "The ONU is restarting. This page reconnects by itself.",
     factoryReset: "Restore factory settings",
     factoryResetConfirm:

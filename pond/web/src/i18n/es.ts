@@ -1373,6 +1373,9 @@ export const es: Dictionary = {
     alertsSave: "Guardar",
     alertsTest: "Enviar alerta de prueba",
     alertsTestSent: "Alerta de prueba enviada",
+    netoptStats: "Estadísticas PON para Network Optimizer (HTTP :10012)",
+    netoptStatsHint:
+      "Expone JSON de solo lectura de PON y óptica en el puerto HTTP 10012 para Ozark-Connect Network Optimizer ('Network Optimizer Custom (HTTP JSON)'). Se aplica en vivo solo en gestión; sin autenticación.",
     restarting: "La ONU se está reiniciando. Esta página volverá a conectarse por sí sola.",
     factoryReset: "Restaurar ajustes de fábrica",
     factoryResetConfirm:

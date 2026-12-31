@@ -31,6 +31,8 @@ import {
   downloadConfig,
   restoreConfig,
   useAlerts,
+  useHwOpt,
+  useHwOptSet,
   useAlertsSave,
   useAlertsTest,
   useClock,
@@ -978,6 +980,8 @@ function LiveLogsCard() {
 
 function AlertsCard() {
   const { t } = useI18n();
+  const hw = useHwOpt();
+  const setHw = useHwOptSet();
   const q = useAlerts();
   const save = useAlertsSave();
   const test = useAlertsTest();
@@ -1101,6 +1105,30 @@ function AlertsCard() {
               </button>
               {save.error && <span className="text-xs text-error">{String(save.error)}</span>}
               {test.isSuccess && <span className="text-xs text-success">{t("system.alertsTestSent")}</span>}
+            </div>
+            <div className="border-t border-base-300 pt-3">
+              <label className="flex min-w-0 cursor-pointer items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="toggle toggle-primary toggle-sm mt-0.5 shrink-0"
+                  checked={Boolean(hw.data?.netopt_stats)}
+                  disabled={!hw.data || setHw.isPending}
+                  onChange={(e) =>
+                    setHw.mutate({ key: "NETOPT_STATS", on: e.currentTarget.checked })
+                  }
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium">{t("system.netoptStats")}</span>
+                  <span className="block text-xs text-base-content/70">
+                    {t("system.netoptStatsHint")}
+                  </span>
+                </span>
+              </label>
+              {setHw.isError && (
+                <span className="mt-1 block text-xs text-error">
+                  {setHw.error instanceof Error ? setHw.error.message : String(setHw.error)}
+                </span>
+              )}
             </div>
       </div>
     </Card>

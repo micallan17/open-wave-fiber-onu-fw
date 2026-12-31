@@ -540,6 +540,7 @@ export interface HwOpt {
   sfp_pause: boolean;
   ssh_enabled?: boolean;
   eapol_untagged?: boolean;
+  netopt_stats?: boolean;
 }
 
 export const useHwOpt = () =>
@@ -552,7 +553,7 @@ export const useHwOpt = () =>
 export const useHwOptSet = () => {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (arg: { key: "GPON_MCAST_DROP" | "SFP_PAUSE" | "SSH_ENABLED" | "EAPOL_UNTAGGED"; on: boolean }) => {
+    mutationFn: async (arg: { key: "GPON_MCAST_DROP" | "SFP_PAUSE" | "SSH_ENABLED" | "EAPOL_UNTAGGED" | "NETOPT_STATS"; on: boolean }) => {
       await request("/api/set/hwopt", `${arg.key}=${arg.on ? "1" : "0"}\n`);
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: ["hwopt"] }),

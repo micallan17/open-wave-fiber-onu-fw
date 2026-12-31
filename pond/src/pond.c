@@ -64,6 +64,7 @@
 #include "mongoose.h"
 
 #include <errno.h>
+#include <math.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
@@ -832,6 +833,394 @@ static void api_metrics(struct mg_connection *c)
 		      "%s", out);
 }
 
+/*
+ * Network Optimizer Custom PON Stats - JSON Contract v1
+ * (https://github.com/Ozark-Connect/NetworkOptimizer, port 10012).
+ *
+ * Opt-in read-only telemetry endpoint (disabled by default, controlled by
+ * /run/onu-netopt-stats written by onu-hwopt). Serves optics, PLOAM, GTC,
+ * host-link counters, CPU, and uptime directly from pond's providers with
+ * zero secrets (no serials, passwords, MACs, or tokens).
+ */
+#define NETOPT_FLAG_PATH "/run/onu-netopt-stats"
+#define NETOPT_LISTEN_URL "http://0.0.0.0:10012"
+
+static struct mg_connection *g_netopt_listener;
+static time_t g_netopt_last_check;
+
+static bool netopt_enabled(void)
+{
+	char buf[8] = "";
+	FILE *f = fopen(NETOPT_FLAG_PATH, "re");
+
+	if (!f)
+		return false;
+	buf[fread(buf, 1, sizeof(buf) - 1, f)] = '\0';
+	fclose(f);
+	return buf[0] == '1' && (buf[1] == '\0' || buf[1] == '\n');
+}
+
+static size_t netopt_append_str_escaped(char *out, size_t cap, size_t len,
+					const char *val)
+{
+	if (len >= cap)
+		return len;
+	out[len++] = '"';
+	for (; *val && len + 2 < cap; val++) {
+		unsigned char ch = (unsigned char)*val;
+
+		if (ch == '"' || ch == '\\') {
+			out[len++] = '\\';
+			out[len++] = (char)ch;
+		} else if (ch >= 0x20) {
+			out[len++] = (char)ch;
+		}
+	}
+	if (len + 1 < cap)
+		out[len++] = '"';
+	out[len < cap ? len : cap - 1] = '\0';
+	return len;
+}
+
+static void api_netopt(struct mg_connection *c)
+{
+	char raw[8192];
+	char out[4096];
+	size_t len = 0;
+	bool first_top = true;
+	struct prov_buf b;
+	double v = 0;
+
+#define TOP_SEP() do { \
+	if (!first_top && len + 1 < sizeof(out)) \
+		out[len++] = ','; \
+	first_top = false; \
+} while (0)
+
+	out[len++] = '{';
+
+	/* optics */
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_optics(&b) == 0 && !b.overflow) {
+		struct mg_str js = mg_str_n(raw, b.len);
+		bool f = true;
+
+		TOP_SEP();
+		len += (size_t)snprintf(out + len, sizeof(out) - len, "\"optics\":{");
+		if (mg_json_get_num(js, "$.rx_power_uw", &v) && v > 0.0) {
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"%s\"rx_power_dbm\":%.2f",
+						f ? "" : ",", 10.0 * log10(v / 1000.0));
+			f = false;
+		}
+		if (mg_json_get_num(js, "$.tx_power_uw", &v) && v > 0.0) {
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"%s\"tx_power_dbm\":%.2f",
+						f ? "" : ",", 10.0 * log10(v / 1000.0));
+			f = false;
+		}
+		if (mg_json_get_num(js, "$.temperature_c", &v)) {
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"%s\"temperature_c\":%.2f",
+						f ? "" : ",", v);
+			f = false;
+		}
+		if (mg_json_get_num(js, "$.vcc_v", &v)) {
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"%s\"voltage_v\":%.3f",
+						f ? "" : ",", v);
+			f = false;
+		}
+		if (mg_json_get_num(js, "$.bias_ma", &v)) {
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"%s\"bias_ma\":%.2f",
+						f ? "" : ",", v);
+			f = false;
+		}
+		len += (size_t)snprintf(out + len, sizeof(out) - len, "}");
+	}
+
+	/* lan & lan_counters */
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_port_counters(&b) == 0 && !b.overflow) {
+		struct mg_str js = mg_str_n(raw, b.len);
+		const char *pfx = mg_json_get(js, "$.sfp", NULL) >= 0 ? "$.sfp" :
+				  mg_json_get(js, "$.eth0", NULL) >= 0 ? "$.eth0" : NULL;
+
+		TOP_SEP();
+		len += (size_t)snprintf(out + len, sizeof(out) - len,
+					"\"lan\":{\"link_up\":1}");
+		if (pfx) {
+			char path[64];
+			bool f = true;
+
+			TOP_SEP();
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"\"lan_counters\":{");
+			snprintf(path, sizeof(path), "%s.tx_packets", pfx);
+			if (mg_json_get_num(js, path, &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"tx_frames\":%.0f",
+							f ? "" : ",", v);
+				f = false;
+			}
+			snprintf(path, sizeof(path), "%s.rx_packets", pfx);
+			if (mg_json_get_num(js, path, &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"rx_frames\":%.0f",
+							f ? "" : ",", v);
+				f = false;
+			}
+			snprintf(path, sizeof(path), "%s.tx_discards", pfx);
+			if (mg_json_get_num(js, path, &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"tx_drop_events\":%.0f",
+							f ? "" : ",", v);
+				f = false;
+			}
+			snprintf(path, sizeof(path), "%s.rx_crc_errors", pfx);
+			if (mg_json_get_num(js, path, &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"rx_fcs_err\":%.0f",
+							f ? "" : ",", v);
+				f = false;
+			}
+			len += (size_t)snprintf(out + len, sizeof(out) - len, "}");
+		}
+	}
+
+	/* gem_ports count (for gtc_status.gem_ports) */
+	int gem_count = 0;
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_gem_ports(&b) == 0 && !b.overflow) {
+		const char *gp = raw;
+		while ((gp = strstr(gp, "\"port_id\"")) != NULL) {
+			gem_count++;
+			gp += 9;
+		}
+	}
+
+	/* ploam, ploam_counters, gtc_status, gtc_counters */
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_onu(&b) == 0 && !b.overflow) {
+		struct mg_str js = mg_str_n(raw, b.len);
+		char *st = mg_json_get_str(js, "$.state");
+		int state_n = 0;
+
+		if (st && (st[0] == 'o' || st[0] == 'O') &&
+		    st[1] >= '1' && st[1] <= '7')
+			state_n = st[1] - '0';
+		free(st);
+
+		if (state_n > 0) {
+			TOP_SEP();
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"\"ploam\":{\"curr_state\":%d", state_n);
+			if (mg_json_get_num(js, "$.state_ms", &v))
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							",\"elapsed_msec\":%.0f", v);
+			len += (size_t)snprintf(out + len, sizeof(out) - len, "}");
+		}
+
+		if (mg_json_get_num(js, "$.counters.ranging_requests", &v)) {
+			TOP_SEP();
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"\"ploam_counters\":{\"ranging_time\":%.0f}", v);
+		}
+
+		{
+			bool f = true;
+
+			TOP_SEP();
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"\"gtc_status\":{");
+			if (state_n >= 5) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"\"ds_state\":3");
+				f = false;
+			}
+			if (mg_json_get_num(js, "$.onu_id", &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"onu_id\":%.0f",
+							f ? "" : ",", v);
+				f = false;
+			}
+			if (mg_json_get_num(js, "$.eqd", &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"eqd_bits\":%.0f,\"onu_response_time\":%.0f",
+							f ? "" : ",", v, v);
+				f = false;
+			}
+			if (gem_count > 0 || state_n >= 5) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"gem_ports\":%d",
+							f ? "" : ",",
+							gem_count + (state_n >= 5 ? 1 : 0));
+				f = false;
+			}
+			len += (size_t)snprintf(out + len, sizeof(out) - len, "}");
+		}
+
+		{
+			bool f = true;
+
+			TOP_SEP();
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"\"gtc_counters\":{");
+			if (mg_json_get_num(js, "$.counters.bip_errors", &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"bip\":%.0f", f ? "" : ",", v);
+				f = false;
+			}
+			if (mg_json_get_num(js, "$.counters.bwmap_crc_errors", &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"bwmap_error_uncorr\":%.0f",
+							f ? "" : ",", v);
+				f = false;
+			}
+			if (mg_json_get_num(js, "$.counters.fec_corrected_bytes", &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"fec_error_corr\":%.0f",
+							f ? "" : ",", v * 8.0);
+				f = false;
+			}
+			if (mg_json_get_num(js, "$.counters.fec_corrected_codewords", &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"fec_words_corr\":%.0f",
+							f ? "" : ",", v);
+				f = false;
+			}
+			if (mg_json_get_num(js, "$.counters.fec_uncorrectable_codewords", &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"fec_words_uncorr\":%.0f",
+							f ? "" : ",", v);
+				f = false;
+			}
+			if (mg_json_get_num(js, "$.counters.fec_codewords", &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"fec_words_total\":%.0f",
+							f ? "" : ",", v);
+				f = false;
+			}
+			if (mg_json_get_num(js, "$.counters.gem_frames", &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"rx_gem_frames_total\":%.0f",
+							f ? "" : ",", v);
+				f = false;
+			}
+			if (mg_json_get_num(js, "$.counters.bwmap_rx", &v)) {
+				len += (size_t)snprintf(out + len, sizeof(out) - len,
+							"%s\"allocations_total\":%.0f",
+							f ? "" : ",", v);
+				f = false;
+			}
+			len += (size_t)snprintf(out + len, sizeof(out) - len, "}");
+		}
+	}
+
+	/* cpu */
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_cpu(&b) == 0 && !b.overflow) {
+		struct mg_str js = mg_str_n(raw, b.len);
+		double u = 0, ni = 0, sy = 0, id = 0, io = 0, iq = 0, si = 0, st = 0;
+
+		if (mg_json_get_num(js, "$.ticks.idle", &id)) {
+			(void)mg_json_get_num(js, "$.ticks.user", &u);
+			(void)mg_json_get_num(js, "$.ticks.nice", &ni);
+			(void)mg_json_get_num(js, "$.ticks.system", &sy);
+			(void)mg_json_get_num(js, "$.ticks.iowait", &io);
+			(void)mg_json_get_num(js, "$.ticks.irq", &iq);
+			(void)mg_json_get_num(js, "$.ticks.softirq", &si);
+			(void)mg_json_get_num(js, "$.ticks.steal", &st);
+			double busy = (u + ni + sy + iq + si + st) / 100.0;
+			double total = (u + ni + sy + id + io + iq + si + st) / 100.0;
+
+			TOP_SEP();
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"\"cpu\":{\"busy_s\":%.2f,\"total_s\":%.2f}",
+						busy, total);
+		}
+	}
+
+	/* sfp_uptime_s */
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_uptime(&b) == 0 && !b.overflow) {
+		struct mg_str js = mg_str_n(raw, b.len);
+
+		if (mg_json_get_num(js, "$.up_s", &v)) {
+			TOP_SEP();
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"\"sfp_uptime_s\":%.0f", v);
+		}
+	}
+
+	/* sfp_fw_version */
+	b = (struct prov_buf){ .buf = raw, .cap = sizeof(raw) };
+	if (prov_image(&b) == 0 && !b.overflow) {
+		struct mg_str js = mg_str_n(raw, b.len);
+		char *ver = mg_json_get_str(js, "$.version");
+
+		if (ver && ver[0]) {
+			TOP_SEP();
+			len += (size_t)snprintf(out + len, sizeof(out) - len,
+						"\"sfp_fw_version\":");
+			len = netopt_append_str_escaped(out, sizeof(out), len, ver);
+		}
+		free(ver);
+	}
+
+	if (len + 2 < sizeof(out)) {
+		out[len++] = '}';
+		out[len] = '\0';
+	}
+
+#undef TOP_SEP
+
+	mg_http_reply(c, 200,
+		      "Content-Type: application/json; charset=utf-8\r\n"
+		      "Cache-Control: no-store\r\n",
+		      "%s", out);
+}
+
+static void netopt_handler(struct mg_connection *c, int ev, void *ev_data)
+{
+	if (ev == MG_EV_HTTP_MSG) {
+		struct mg_http_message *hm = ev_data;
+
+		if (mg_strcmp(hm->method, mg_str("GET")) != 0) {
+			mg_http_reply(c, 405,
+				      "Content-Type: application/json\r\n",
+				      "{\"error\":\"method_not_allowed\",\"message\":\"use GET\"}");
+			return;
+		}
+		api_netopt(c);
+	} else if (ev == MG_EV_CLOSE && c == g_netopt_listener) {
+		g_netopt_listener = NULL;
+	}
+}
+
+static void netopt_poll(struct mg_mgr *mgr)
+{
+	time_t now = time(NULL);
+
+	if (now == g_netopt_last_check)
+		return;
+	g_netopt_last_check = now;
+
+	if (netopt_enabled()) {
+		if (!g_netopt_listener) {
+			g_netopt_listener = mg_http_listen(mgr, NETOPT_LISTEN_URL,
+							   netopt_handler, NULL);
+			if (g_netopt_listener)
+				fprintf(stderr, "pond: Network Optimizer PON stats listening on :10012\n");
+		}
+	} else if (g_netopt_listener) {
+		g_netopt_listener->is_closing = 1;
+		g_netopt_listener = NULL;
+		fprintf(stderr, "pond: Network Optimizer PON stats listener closed\n");
+	}
+}
+
 /* Restart the stick a moment after the reply has gone. */
 
 /* Set the system clock from a client-provided timestamp. */
@@ -1222,6 +1611,8 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 			reply_err(c, 403, "read_only", "the monitoring key can only read status");
 		} else if (mg_match(hm->uri, mg_str("/api/metrics"), NULL)) {
 			api_metrics(c);
+		} else if (mg_match(hm->uri, mg_str("/api/netopt"), NULL)) {
+			api_netopt(c);
 		} else if (mg_match(hm->uri, mg_str("/api/getm"), NULL)) {
 			if (monitor_getm_allowed(hm->query))
 				api_getm(c, hm->query);
@@ -1287,6 +1678,10 @@ static void handler(struct mg_connection *c, int ev, void *ev_data)
 	}
 	if (mg_match(hm->uri, mg_str("/api/metrics"), NULL)) {
 		api_metrics(c);
+		return;
+	}
+	if (mg_match(hm->uri, mg_str("/api/netopt"), NULL)) {
+		api_netopt(c);
 		return;
 	}
 	/* The servers' keys: answered now, or once onu-act has done the change. */
@@ -1525,6 +1920,7 @@ int main(int argc, char **argv)
 		iptv_poll();
 		prov_optics_history_poll();
 		alert_poll(&mgr);
+		netopt_poll(&mgr);
 		restart_when_due();
 	}
 

@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: 2026 Allan & Contributors
 #
 # onu-hwopt: manage persistent opt-in RTL9601D hardware & access options
-# (gpon_mcast_drop, sfp_pause, ssh_enabled, eapol_untagged) backed by /config/hwopt.conf
+# (gpon_mcast_drop, sfp_pause, ssh_enabled, eapol_untagged, netopt_stats) backed by /config/hwopt.conf
 # and mirrored to /run/onu-hwopt.json for unprivileged pond reads.
 #
 # Inspired by AndreZiviani/odi-oss (GPL-2.0).
@@ -13,11 +13,13 @@ set -u
 CONF=/config/hwopt.conf
 STATE=/run/onu-hwopt.json
 EAPOL_FLAG=/run/onu-eapol-untagged
+NETOPT_FLAG=/run/onu-netopt-stats
 
 GPON_MCAST_DROP=0
 SFP_PAUSE=1
 SSH_ENABLED=1
 EAPOL_UNTAGGED=0
+NETOPT_STATS=0
 
 load_conf() {
 	[ -r "$CONF" ] || return 0
@@ -29,6 +31,8 @@ load_conf() {
 	[ -n "$cval" ] && SSH_ENABLED=$cval
 	cval=$(sed -n 's/^EAPOL_UNTAGGED=\([01]\)$/\1/p' "$CONF" | tail -n 1)
 	[ -n "$cval" ] && EAPOL_UNTAGGED=$cval
+	cval=$(sed -n 's/^NETOPT_STATS=\([01]\)$/\1/p' "$CONF" | tail -n 1)
+	[ -n "$cval" ] && NETOPT_STATS=$cval
 }
 
 write_state() {
@@ -40,11 +44,16 @@ write_state() {
 	[ "$SSH_ENABLED" = "1" ] && ssh_bool=true
 	eapol_bool=false
 	[ "$EAPOL_UNTAGGED" = "1" ] && eapol_bool=true
+	netopt_bool=false
+	[ "$NETOPT_STATS" = "1" ] && netopt_bool=true
 	printf '%s\n' "$EAPOL_UNTAGGED" >"$EAPOL_FLAG.tmp" &&
 		chmod 644 "$EAPOL_FLAG.tmp" &&
 		mv "$EAPOL_FLAG.tmp" "$EAPOL_FLAG"
-	printf '{"gpon_mcast_drop":%s,"sfp_pause":%s,"ssh_enabled":%s,"eapol_untagged":%s}\n' \
-		"$mcast_bool" "$pause_bool" "$ssh_bool" "$eapol_bool" >"$STATE.tmp" &&
+	printf '%s\n' "$NETOPT_STATS" >"$NETOPT_FLAG.tmp" &&
+		chmod 644 "$NETOPT_FLAG.tmp" &&
+		mv "$NETOPT_FLAG.tmp" "$NETOPT_FLAG"
+	printf '{"gpon_mcast_drop":%s,"sfp_pause":%s,"ssh_enabled":%s,"eapol_untagged":%s,"netopt_stats":%s}\n' \
+		"$mcast_bool" "$pause_bool" "$ssh_bool" "$eapol_bool" "$netopt_bool" >"$STATE.tmp" &&
 		chmod 644 "$STATE.tmp" &&
 		mv "$STATE.tmp" "$STATE"
 }
@@ -58,6 +67,7 @@ save_conf() {
 			printf 'SFP_PAUSE=%s\n' "$SFP_PAUSE"
 			printf 'SSH_ENABLED=%s\n' "$SSH_ENABLED"
 			printf 'EAPOL_UNTAGGED=%s\n' "$EAPOL_UNTAGGED"
+			printf 'NETOPT_STATS=%s\n' "$NETOPT_STATS"
 		} >"$CONF.tmp" && chmod 644 "$CONF.tmp" && mv "$CONF.tmp" "$CONF" && sync
 		mount -o remount,ro /config 2>/dev/null || true
 	fi
@@ -116,6 +126,9 @@ set)
 	eapol_untagged)
 		EAPOL_UNTAGGED=$val
 		;;
+	netopt_stats)
+		NETOPT_STATS=$val
+		;;
 	*)
 		echo "onu-hwopt: unknown option '$key'" >&2
 		exit 2
@@ -125,7 +138,7 @@ set)
 	write_state
 	;;
 *)
-	echo "usage: onu-hwopt apply | set <gpon_mcast_drop|sfp_pause|ssh_enabled|eapol_untagged> <0|1>" >&2
+	echo "usage: onu-hwopt apply | set <gpon_mcast_drop|sfp_pause|ssh_enabled|eapol_untagged|netopt_stats> <0|1>" >&2
 	exit 2
 	;;
 esac

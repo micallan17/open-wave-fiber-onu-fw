@@ -27,7 +27,7 @@ override WARN := -std=gnu11 -Wall -Wextra -Wmissing-prototypes -Wstrict-prototyp
 # panel sends is a few kilobytes, and an upload holds its reading back at 64
 # KiB (src/firmware.c); a client cannot make one connection hold more.
 MG_FLAGS := -DMG_ENABLE_PACKED_FS=0 -DMG_MAX_RECV_SIZE=98304
-LDLIBS  += -lmnl
+LDLIBS  += -lmnl -lm
 
 PROV := prov.o prov_file.o prov_net.o prov_mtd.o prov_netlink.o prov_settings.o \
         prov_identity.o prov_firmware.o prov_omci.o prov_system.o table.o tls.o cert.o \
