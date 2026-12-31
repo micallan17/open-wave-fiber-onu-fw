@@ -1975,13 +1975,14 @@ static int bridge_set_filtering(int ifindex, bool on)
 	return rtnl_talk(req, off, NULL, 0, NULL);
 }
 
-/* Add a VID to a bridge port, or remove it. */
-static int bridge_vlan(int ifindex, uint16_t vid, bool add)
+/* Add a VID (with optional bridge VLAN flags) to a bridge port, or remove it. */
+static int bridge_vlan_flags(int ifindex, uint16_t vid, uint16_t flags,
+			     bool add)
 {
 	uint8_t req[NL_HDRLEN + sizeof(struct ifinfomsg) + 64] __aligned(4);
 	struct ifinfomsg ifi = { .ifi_family = AF_BRIDGE,
 				 .ifi_index = ifindex };
-	struct bridge_vlan_info vinfo = { .flags = 0, .vid = vid };
+	struct bridge_vlan_info vinfo = { .flags = flags, .vid = vid };
 	size_t off, spec;
 
 	memset(req, 0, sizeof(req));
@@ -1999,6 +2000,12 @@ static int bridge_vlan(int ifindex, uint16_t vid, bool add)
 
 	*(uint32_t *)&req[0] = (uint32_t)off;
 	return rtnl_talk(req, off, NULL, 0, NULL);
+}
+
+/* Add a VID to a bridge port, or remove it. */
+static int bridge_vlan(int ifindex, uint16_t vid, bool add)
+{
+	return bridge_vlan_flags(ifindex, vid, 0, add);
 }
 
 /* The interface of a bridge port: sfp for the UNI, gemN for a GEM port. */
@@ -3618,6 +3625,32 @@ static void eapol_rules_sync(int uni, int pon, bool has_untagged_push)
 		if (pon)
 			(void)tc_filter_del(pon, TC_PRIO_EAPOL + k);
 	}
+	if (has_untagged_push && g_bridge_filtering == 1) {
+		bool stick = false;
+		const uint16_t pvid = kernel_host_pvid(&stick);
+
+		if (pvid == 1u && !stick) {
+			bool ok = true;
+
+			for (size_t i = 0; i < g_br_n; i++) {
+				const unsigned int idx =
+					bridge_port_ifindex(&g_br_ports[i]);
+
+				if (!idx)
+					continue;
+				if (bridge_vlan_flags(
+					    (int)idx, 1u,
+					    BRIDGE_VLAN_INFO_PVID |
+						    BRIDGE_VLAN_INFO_UNTAGGED,
+					    true))
+					ok = false;
+			}
+			if (ok && g_br_n)
+				OMCI_INFO(
+					"vlan: bridge VLAN 1 (pvid untagged) enabled for untagged/EAPOL frames");
+		}
+	}
+
 	if (!on || !has_untagged_push || !uni || !pon)
 		return;
 
