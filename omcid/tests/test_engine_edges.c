@@ -892,8 +892,34 @@ static void test_the_model_keeps_what_the_engine_relies_on(void)
 	}
 }
 
+static void test_fiberhome_profile(void)
+{
+	struct omci_t_fixture fx;
+	const uint8_t profile[] = { 0x80, 0 };
+	const uint8_t other[] = { 0, 0x20 };
+	const uint8_t mixed[] = { 0x80, 0x20 };
+
+	CHECK(fixture(&fx));
+	CHECK_EQ(send_rx(&fx, MT_GET, 0xff53, 0, profile, 2), RES_UNKNOWN_ME);
+	CHECK_EQ(omci_mib_attr_set(fx.mib, 256, 0, 1, "FHTT", 4), OMCI_OK);
+	CHECK_EQ(send_rx(&fx, MT_GET, 0xff53, 0, profile, 2), RES_OK);
+	CHECK_EQ(omci_t_last_tx()[9], 0x80);
+	CHECK_EQ(omci_t_last_tx()[11], 0x5e);
+	CHECK_EQ(send_rx(&fx, MT_GET, 0xff53, 0, other, 2), RES_ATTR_FAILED);
+	CHECK_EQ(omci_t_last_tx()[9], 0);
+	CHECK_EQ(omci_t_last_tx()[37], 0x20);
+	CHECK_EQ(send_rx(&fx, MT_GET, 0xff53, 0, mixed, 2), RES_ATTR_FAILED);
+	CHECK_EQ(omci_t_last_tx()[11], 0x5e);
+	CHECK_EQ(omci_t_last_tx()[37], 0x20);
+	CHECK_EQ(send_rx(&fx, MT_GET, 0xff53, 1, profile, 2), RES_UNKNOWN_INST);
+	CHECK_EQ(send_rx(&fx, MT_SET, 0xff53, 0, profile, 2), RES_UNKNOWN_ME);
+	CHECK(!omci_mib_exists(fx.mib, 0xff53, 0));
+	omci_t_down(&fx);
+}
+
 int main(void)
 {
+	RUN(test_fiberhome_profile);
 	RUN(test_every_answer_of_the_device_has_a_result_code);
 	RUN(test_a_delete_that_cannot_reach_the_device_says_so);
 	RUN(test_a_table_row_that_cannot_reach_the_switch_fails_the_attribute);
