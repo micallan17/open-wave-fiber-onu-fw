@@ -2145,6 +2145,43 @@ static void refuse(struct omci_engine *eng, const struct omci_frame *req,
 	}
 }
 
+/*
+ * An OLT may query the ONU profile before MIB reset. Returning 0x5e
+ * for an FHTT identity allowed standard VLAN and voice provisioning
+ * on the tested line. Keep this read-only probe out of MIB uploads.
+ */
+static bool fiberhome_profile(struct omci_engine *eng,
+			      const struct omci_frame *req,
+			      const uint8_t wire[static OMCI_FRAME_LEN])
+{
+	uint8_t vendor[4];
+
+	if (req->class_id != 0xff53 || req->msg_type != MT_GET ||
+	    omci_mib_attr_get(eng->mib, 256, 0, 1, vendor, sizeof(vendor),
+			      NULL) != OMCI_OK ||
+	    memcmp(vendor, "FHTT", sizeof(vendor)) != 0)
+		return false;
+
+	tap(eng, OMCI_CTL_TAP_RX_DISPATCH, req->msg_type, wire);
+	if (req->instance != 0) {
+		reply(eng, req, RESULT_UNKNOWN_INST, NULL, 0);
+		return true;
+	}
+
+	const uint16_t want = (uint16_t)omci_be16(req->contents);
+	const uint16_t got = want & omci_attr_bit(1);
+	const uint16_t unsupported = want ^ got;
+	uint8_t body[OMCI_CONTENTS_LEN - 1u] = { 0 };
+
+	omci_be16_store(body, got);
+	if (got)
+		body[2] = 0x5e;
+	omci_be16_store(body + sizeof(body) - 4u, unsupported);
+	reply(eng, req, unsupported ? RESULT_ATTR_FAILED : RESULT_OK,
+	      body, sizeof(body));
+	return true;
+}
+
 enum omci_status omci_engine_rx(struct omci_engine *eng,
 				const uint8_t wire[static OMCI_FRAME_LEN])
 {
@@ -2216,6 +2253,9 @@ enum omci_status omci_engine_rx(struct omci_engine *eng,
 		refuse(eng, &req, RESULT_CMD_NOT_SUPPORTED);
 		goto answered;
 	}
+
+	if (fiberhome_profile(eng, &req, wire))
+		goto answered;
 
 	if (omci_me_class_by_id(req.class_id) == NULL) {
 		OMCI_DEBUG("rx: class %u is not implemented by this device",
